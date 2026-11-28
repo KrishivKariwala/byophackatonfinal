@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AISLE_R, DISH_R, DISH_TH, EYE, FOCUS_LEAD, FOCUS_R, TH0, TH1, lerp, polar, smoothstep } from "../components/kitchen/scene/constants";
-import { DINER, HALL, dinerZ, hallSide, hallZ, layoutFor, makeDinerLayout, makeHallLayout, roundLayout } from "../components/kitchen/scene/layouts";
+import { DINER, HALL, dinerZ, hallOvenZ, hallRailZ, hallSide, hallZ, layoutFor, makeDinerLayout, makeHallLayout, roundLayout } from "../components/kitchen/scene/layouts";
 import { KITCHEN_THEMES } from "../lib/kitchen-themes";
 
 describe("the round (Paris Panini) layout still gives the numbers the scene always used", () => {
@@ -110,6 +110,13 @@ describe("the hall (The Pizza Bakery) layout weaves down the aisle, tables on al
       let off = Math.atan2(-dx, -dz) - w.yaw; off = Math.atan2(Math.sin(off), Math.cos(off));
       expect(Math.abs(off)).toBeLessThan(0.2);                                           // under 12 degrees off the middle: in view even on a phone held upright
     }
+  });
+  it("the walk stops in front of the oven's rail and never goes into the oven, however far the visitor scrolls", () => {
+    const rail = hallRailZ(n), oven = hallOvenZ(n);
+    expect(rail).toBeGreaterThan(oven + 1);                                             // the rail stands well in front of the oven
+    for (let k = 0; k <= 400; k++) { const w = L.walk(Math.min(1, k / 400)); expect(w.z).toBeGreaterThanOrEqual(rail + 1.35); }
+    for (const s of [1, 1.2, 5]) expect(L.walk(s).z).toBeGreaterThan(oven + 3);         // even past the end of the track
+    const end = L.walk(1); expect(Math.abs(end.x)).toBeLessThan(0.05); expect(Math.abs(end.yaw)).toBeLessThan(0.05);   // and it ends facing the oven
   });
   it("the nearest dish and the spotlight follow the camera", () => {
     for (let i = 0; i < n; i++) { expect(L.nearest(0, hallZ(i) + HALL.LEAD)).toBe(i); expect(L.spot(i).target[2]).toBe(hallZ(i)); expect(Math.sign(L.spot(i).target[0])).toBe(hallSide(i)); }

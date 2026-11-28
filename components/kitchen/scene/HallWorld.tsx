@@ -7,8 +7,9 @@ import { useMemo, useRef } from "react";
 import type { KitchenTheme } from "@/lib/kitchen-themes";
 import * as TX from "./textures";
 import { prep } from "./materials";
-import { HALL as D, hallSide, hallZ, type Layout } from "./layouts";
-import { LightCone, Sparks } from "./props";
+import { HALL as D, hallOvenZ, hallRailZ, hallSide, hallZ, type Layout } from "./layouts";
+import { LightCone } from "./props";
+import { CoalBed, Embers, Flame, Smoke } from "./fire";
 import { HallDust } from "./DinerWorld";
 
 /**
@@ -63,7 +64,17 @@ function useHallMats(theme: KitchenTheme, L: number) {
       black: new THREE.MeshStandardMaterial({ color: "#17181b", roughness: 0.5, metalness: 0.25 }),
       steel: new THREE.MeshStandardMaterial({ color: "#2a2c31", roughness: 0.4, metalness: 0.85 }),
       stone: new THREE.MeshStandardMaterial({ color: "#3a3b3f", roughness: 0.65, metalness: 0.05 }),
-      brick: new THREE.MeshStandardMaterial({ map: prep(tex.brC, [2.2, 1.4], true), normalMap: prep(tex.brN, [2.2, 1.4], false), roughnessMap: prep(tex.brR, [2.2, 1.4], false), color: "#d89a6c", roughness: 0.9 }),
+      brick: new THREE.MeshStandardMaterial({ map: prep(tex.brC, [2.2, 1.4], true), normalMap: prep(tex.brN, [2.2, 1.4], false), roughnessMap: prep(tex.brR, [2.2, 1.4], false), color: "#b0734a", roughness: 0.9 }),
+      slab: new THREE.MeshStandardMaterial({ color: "#7d7166", roughness: 0.8 }),
+      brickFace: new THREE.MeshStandardMaterial({ map: prep(tex.brC, [1.7, 1.7], true), normalMap: prep(tex.brN, [1.7, 1.7], false), roughnessMap: prep(tex.brR, [1.7, 1.7], false), color: "#b0734a", roughness: 0.9 }),
+      /** the thickness of the oven's front wall (the arch top and the walls of the opening); lit from the screen so it can never come out dark */
+      brickSide: new THREE.MeshStandardMaterial({ color: "#9c6240", roughness: 0.9, flatShading: true, side: THREE.DoubleSide }),
+      /** the inside of the oven's dome: dark, sooty brick that only the fire lights */
+      ovenInner: new THREE.MeshStandardMaterial({ map: prep(tex.brC, [3, 1.6], true), color: "#5a3a26", roughness: 1, side: THREE.BackSide, emissive: "#6a2208", emissiveIntensity: 1.0 }),
+      bark: prep(tex.pnC, [1, 0.5], true),
+      hearth: new THREE.MeshStandardMaterial({ map: prep(tex.brC, [2, 2], true), color: "#8a6a4e", roughness: 0.95 }),
+      log: new THREE.MeshStandardMaterial({ color: "#2a1a10", roughness: 0.95, emissive: "#c43a08", emissiveIntensity: 0.5 }),
+      brass: new THREE.MeshStandardMaterial({ color: "#c9a24b", metalness: 0.9, roughness: 0.3 }),
       brickWall: new THREE.MeshStandardMaterial({ map: prep(tex.brC, [3.2, 2.6], true), normalMap: prep(tex.brN, [3.2, 2.6], false), roughnessMap: prep(tex.brR, [3.2, 2.6], false), color: "#8a5a40", roughness: 0.92 }),
       /** lamp bells: rattan with gaps, glowing from inside */
       bell: new THREE.MeshStandardMaterial({ map: wovenAir, emissiveMap: wovenAir, color: "#f1d9a2", emissive: "#ffae4a", emissiveIntensity: 0.55, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }),
@@ -89,12 +100,12 @@ type M = ReturnType<typeof useHallMats>;
 /** the bell of a pendant lamp (turned on a lathe) */
 const BELL = (() => new THREE.LatheGeometry([[0.035, 0.0], [0.1, -0.08], [0.2, -0.22], [0.31, -0.37], [0.4, -0.5], [0.43, -0.54]].map(([r, y]) => new THREE.Vector2(r, y)), 36))();
 const ARCH_MURAL = archGeometry(1.15, 1.7), ARCH_FRAME = archGeometry(1.32, 1.8), ARCH_WIN = archGeometry(1.1, 1.9), ARCH_WIN_FRAME = archGeometry(1.24, 2.0);
-const ARCH_NICHE = archGeometry(3.1, 2.55), ARCH_NICHE_IN = archGeometry(2.9, 2.45);
+const ARCH_NICHE = archGeometry(3.5, 2.5), ARCH_NICHE_IN = archGeometry(3.3, 2.42);
 
 export default function HallWorld({ theme, fontsReady, layout, children }: { theme: KitchenTheme; fontsReady: boolean; layout: Layout; children?: React.ReactNode }) {
   const N = layout.count;
   const { XL, XR, ZN, H } = { XL: D.X_LEFT, XR: D.X_RIGHT, ZN: D.Z_NEAR, H: D.H };
-  const ZF = hallZ(N - 1) - 2.6, L = ZN - ZF, ZC = (ZN + ZF) / 2, cx = (XL + XR) / 2, W = XR - XL;
+  const ZF = hallOvenZ(N) - 1.0, L = ZN - ZF, ZC = (ZN + ZF) / 2, cx = (XL + XR) / 2, W = XR - XL;
   const m = useHallMats(theme, L);
   const tables = useMemo(() => Array.from({ length: N }, (_, i) => ({ z: hallZ(i), s: hallSide(i) })), [N]);
 
@@ -206,7 +217,7 @@ export default function HallWorld({ theme, fontsReady, layout, children }: { the
       {/* the far wall: a brick niche with the wood-fired oven, the marquee sign, and a mural either side */}
       <mesh position={[cx, H / 2, ZF]}><planeGeometry args={[W, H]} /><primitive object={m.plasterEnd} attach="material" /></mesh>
       <mesh geometry={ARCH_NICHE} position={[0, 0, ZF + 0.012]}><primitive object={m.brickWall} attach="material" /></mesh>
-      <mesh geometry={ARCH_NICHE_IN} position={[0, 0, ZF + 0.02]}><meshStandardMaterial color="#15110e" roughness={1} /></mesh>
+      <mesh geometry={ARCH_NICHE_IN} position={[0, 0, ZF + 0.02]}><meshStandardMaterial color="#5a3826" roughness={1} /></mesh>
       <group position={[0, 3.04, ZF + 0.03]}>
         <mesh position-z={-0.015}><boxGeometry args={[3.9, 1.03, 0.05]} /><primitive object={m.black} attach="material" /></mesh>
         <mesh position-z={0.012}><planeGeometry args={[3.8, 1.0]} /><meshBasicMaterial map={signs.marquee} toneMapped={false} /></mesh>
@@ -218,7 +229,8 @@ export default function HallWorld({ theme, fontsReady, layout, children }: { the
           <mesh geometry={archGeometry(0.78, 1.37)} position={[0, 0.01, 0.004]}><primitive object={s > 0 ? m.muralB : m.muralA} attach="material" /></mesh>
         </group>
       ))}
-      <Oven z={ZF + 1.0} m={m} />
+      <Oven z={hallOvenZ(N)} m={m} />
+      <Rail z={hallRailZ(N)} m={m} />
       <WoodPile p={[-1.7, 0, ZF + 0.55]} m={m} />
       <Peels p={[1.75, 0, ZF + 0.06]} m={m} />
 
@@ -275,32 +287,72 @@ export default function HallWorld({ theme, fontsReady, layout, children }: { the
   );
 }
 
-/** the wood-fired oven: a brick dome on a stone base with a glowing mouth, a flickering fire, sparks and a flue */
+const FACADE = (() => { // the oven's front wall: a brick arch with a real opening in it
+  const r = 0.75, h = 1.12, sh = new THREE.Shape();
+  sh.moveTo(-r, 0); sh.lineTo(-r, h - r); sh.absarc(0, h - r, r, Math.PI, 0, true); sh.lineTo(r, 0); sh.closePath();
+  const hw = 0.44, hh = 0.68, y0 = 0.05, hole = new THREE.Path();
+  hole.moveTo(-hw, y0); hole.lineTo(-hw, y0 + hh - hw); hole.absarc(0, y0 + hh - hw, hw, Math.PI, 0, true); hole.lineTo(hw, y0); hole.closePath(); sh.holes.push(hole);
+  return new THREE.ExtrudeGeometry(sh, { depth: 0.45, bevelEnabled: false, curveSegments: 28 });
+})();
+/** the dome: a half sphere with the front sector left out, where the opening is */
+const DOME = new THREE.SphereGeometry(1, 56, 28, Math.PI / 2 + 0.62, Math.PI * 2 - 1.24, 0, Math.PI / 2);
+
+/** the wood-fired oven: a brick dome and an arched front on a stone base, with a real fire inside (flames, coals, logs, embers) that lights the hearth, the bricks and the hall, and smoke curling up the front */
 function Oven({ z, m }: { z: number; m: M }) {
-  const fl = useRef<THREE.PointLight>(null), flame = useRef<THREE.Mesh>(null);
+  const inner = useRef<THREE.PointLight>(null), outer = useRef<THREE.PointLight>(null), logs = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime, k = 0.78 + Math.sin(t * 9) * 0.1 + Math.sin(t * 5.3) * 0.08 + Math.sin(t * 13.7) * 0.05;
-    if (fl.current) fl.current.intensity = 16 * k;
-    if (flame.current) { flame.current.scale.set(1 + Math.sin(t * 7) * 0.06, k * 1.1, 1); (flame.current.material as THREE.MeshBasicMaterial).opacity = 0.55 + k * 0.3; }
+    const t = clock.elapsedTime, k = 0.8 + Math.sin(t * 9.1) * 0.08 + Math.sin(t * 5.3 + 1) * 0.07 + Math.sin(t * 14.3) * 0.04 + Math.sin(t * 2.1) * 0.05;
+    if (inner.current) inner.current.intensity = 9 * k;
+    if (outer.current) outer.current.intensity = 11 * k;
+    if (logs.current) logs.current.emissiveIntensity = 0.1 + 0.22 * k;
   });
+  const logSpots: [number, number, number, number][] = [[-0.2, 0.17, 0.26, 0.5], [0.16, 0.2, 0.2, -0.45], [0.0, 0.25, 0.12, 1.55]];
   return (
     <group position={[0, 0, z]}>
       <mesh position={[0, 0.425, 0.15]} castShadow><boxGeometry args={[2.5, 0.85, 1.7]} /><primitive object={m.stone} attach="material" /></mesh>
-      <mesh position={[0, 0.88, 0.15]}><boxGeometry args={[2.6, 0.06, 1.8]} /><primitive object={m.steel} attach="material" /></mesh>
-      <mesh position={[0, 0.91, -0.05]} scale={[1.12, 0.84, 0.96]}><sphereGeometry args={[1.0, 40, 22, 0, Math.PI * 2, 0, Math.PI / 2]} /><primitive object={m.brick} attach="material" /></mesh>
-      <mesh position={[0, 1.27, 0.72]}><boxGeometry args={[1.3, 0.76, 0.62]} /><primitive object={m.brick} attach="material" /></mesh>
-      <mesh position={[0, 0.915, 0.72]}><boxGeometry args={[1.42, 0.05, 0.7]} /><primitive object={m.steel} attach="material" /></mesh>
-      {/* the mouth */}
-      <mesh geometry={archGeometry(0.92, 0.66)} position={[0, 0.96, 1.036]}><meshBasicMaterial color="#0c0907" /></mesh>
-      <mesh geometry={archGeometry(0.78, 0.56)} position={[0, 0.98, 1.04]}><primitive object={m.fire} attach="material" /></mesh>
-      <mesh ref={flame} position={[0, 1.18, 1.05]}><planeGeometry args={[0.55, 0.5]} /><meshBasicMaterial map={m.soft} color="#ffb040" transparent opacity={0.7} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
-      <mesh position={[0, 1.25, 1.2]} rotation-x={0}><planeGeometry args={[2.6, 2.0]} /><meshBasicMaterial map={m.soft} color="#ff8a2a" transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
-      <Sparks origin={[0, 1.15, 1.05]} width={0.5} />
-      <pointLight ref={fl} position={[0, 1.3, 1.9]} intensity={14} distance={7} decay={2} color="#ff9a40" />
+      <mesh position={[0, 0.88, 0.15]}><boxGeometry args={[2.6, 0.06, 1.8]} /><primitive object={m.slab} attach="material" /></mesh>
+      {/* dome, outside and inside */}
+      <mesh geometry={DOME} position={[0, 0.91, -0.05]} scale={[1.1, 0.82, 0.95]}><primitive object={m.brick} attach="material" /></mesh>
+      <mesh geometry={DOME} position={[0, 0.91, -0.05]} scale={[1.09, 0.81, 0.94]}><primitive object={m.ovenInner} attach="material" /></mesh>
+      {/* the front wall with its opening */}
+      <mesh geometry={FACADE} position={[0, 0.91, 0.6]} material={[m.brickFace, m.brickSide]} />
+      <mesh position={[0, 0.915, 1.07]}><boxGeometry args={[1.0, 0.04, 0.12]} /><primitive object={m.stone} attach="material" /></mesh>
+      {/* the hearth and the fire */}
+      <mesh position={[0, 0.917, 0.1]} rotation-x={-Math.PI / 2} scale={[1, 0.86, 1]}><circleGeometry args={[0.92, 40]} /><primitive object={m.hearth} attach="material" /></mesh>
+      <CoalBed position={[0, 0.925, 0.2]} radius={0.5} squash={0.85} />
+      {logSpots.map(([x, y, zz, ry], i) => <mesh key={i} position={[x, 0.91 + y * 0.3, zz]} rotation={[0, ry, Math.PI / 2]}><cylinderGeometry args={[0.052 + i * 0.006, 0.05, 0.56, 10]} /><meshStandardMaterial ref={i === 0 ? logs : undefined} map={m.bark} color="#4a3626" roughness={0.95} emissive="#a02e06" emissiveIntensity={0.2} /></mesh>)}
+      <Flame position={[0.0, 0.95, 0.22]} w={0.66} h={0.74} seed={1.3} power={1.15} />
+      <Flame position={[-0.2, 0.95, 0.14]} w={0.5} h={0.58} seed={2.9} power={1.05} rotY={0.35} />
+      <Flame position={[0.21, 0.95, 0.16]} w={0.5} h={0.62} seed={4.2} power={1.05} rotY={-0.35} />
+      <Flame position={[0.06, 0.95, 0.36]} w={0.44} h={0.46} seed={6.1} power={0.95} />
+      <Flame position={[-0.1, 0.95, 0.04]} w={0.5} h={0.66} seed={8.6} power={0.9} rotY={0.7} />
+      <Embers origin={[0, 0.98, 0.2]} spread={[0.5, 0.3]} />
+      <pointLight ref={inner} position={[0, 1.2, 0.35]} intensity={9} distance={3.4} decay={2} color="#ff7a26" />
+      <pointLight ref={outer} position={[0, 1.3, 1.6]} intensity={11} distance={6.5} decay={2} color="#ff8f3a" />
+      {/* smoke leaving the opening and rising up the brick face */}
+      <Smoke origin={[0, 1.6, 1.12]} spread={[0.6, 0.06]} height={1.0} count={26} size={0.36} period={6.5} />
       {/* the flue: up from the dome, then back into the wall under the sign */}
-      <mesh position={[0, 2.05, -0.05]}><cylinderGeometry args={[0.15, 0.17, 0.8, 16]} /><primitive object={m.steel} attach="material" /></mesh>
+      <mesh position={[0, 1.93, -0.05]}><cylinderGeometry args={[0.15, 0.17, 0.52, 16]} /><primitive object={m.steel} attach="material" /></mesh>
       <mesh position={[0, 1.7, -0.05]}><cylinderGeometry args={[0.26, 0.4, 0.3, 16]} /><primitive object={m.steel} attach="material" /></mesh>
-      <mesh position={[0, 2.38, -0.53]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.15, 0.15, 0.96, 16]} /><primitive object={m.steel} attach="material" /></mesh>
+      <mesh position={[0, 2.12, -0.53]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.15, 0.15, 0.96, 16]} /><primitive object={m.steel} attach="material" /></mesh>
+    </group>
+  );
+}
+
+/** the rail that keeps visitors back from the hot oven: black iron posts and bars with brass caps. The walk ends 0.6 m in front of it. */
+function Rail({ z, m }: { z: number; m: M }) {
+  const { iron, brass } = useMemo(() => {
+    const xs = [-1.4, -0.7, 0, 0.7, 1.4];
+    return {
+      iron: bake([...xs.map((x) => ({ g: cyl(0.024, 0.026, 1.0, 12), p: [x, 0.5, 0] as [number, number, number] })), ...xs.map((x) => ({ g: cyl(0.1, 0.11, 0.03, 18), p: [x, 0.015, 0] as [number, number, number] })),
+        { g: box(2.84, 0.038, 0.038), p: [0, 0.96, 0] }, { g: box(2.8, 0.03, 0.03), p: [0, 0.6, 0] }, { g: box(2.8, 0.03, 0.03), p: [0, 0.24, 0] }]),
+      brass: bake(xs.map((x) => ({ g: new THREE.SphereGeometry(0.045, 14, 10), p: [x, 1.03, 0] as [number, number, number] }))),
+    };
+  }, []);
+  return (
+    <group position={[0, 0, z]}>
+      <mesh geometry={iron} castShadow><primitive object={m.black} attach="material" /></mesh>
+      <mesh geometry={brass}><primitive object={m.brass} attach="material" /></mesh>
     </group>
   );
 }

@@ -82,7 +82,8 @@ export function makeDinerLayout(count: number): Layout {
     // each tray is turned a third of the way towards the visitor coming down the hall, so it faces them as they approach instead of standing edge-on
     dish: (i) => ({ x: DINER.TRAY_X, y: DINER.TABLE_TOP, z: dinerZ(i), yaw: -Math.PI / 2 + 0.62 }),
     tag: (i) => [DINER.TRAY_X, DINER.TABLE_TOP + 1.28, dinerZ(i)],
-    walk: (s) => {
+    walk: (s0) => {
+      const s = Math.min(1, Math.max(0, s0)); // never beyond the ends of the track
       const z = lerp(DINER.Z_START, zEnd, s);
       // looking to the right (at the tables) while walking; straighter at the start so the whole hall is seen from the door
       const yaw = lerp(-0.12, -0.72, smoothstep(0, pFor(0), s)); // the turn towards the tables is complete by the first stop, so the first dish is in sight too
@@ -116,13 +117,16 @@ export const HALL = {
   Z_FIRST: 1.0, SPACING: 1.55, LEAD: 1.4, Z_START: 3.0, SWAY: 0.3, FOCUS_BACK: 1.4, LOOK: 0.85,
 } as const;
 export const hallZ = (i: number) => HALL.Z_FIRST - HALL.SPACING * i;
+/** where the wood-fired oven stands (its front, with the fire) and the iron rail that keeps visitors back from it, for a hall of n tables; the walk ends 1.4 m short of the rail, so the rail is in the picture */
+export const hallOvenZ = (n: number) => hallZ(n - 1) - 2.5;
+export const hallRailZ = (n: number) => hallOvenZ(n) + 2.0;
 /** which side of the aisle table i is on: +1 = right (+x), -1 = left */
 export const hallSide = (i: number) => (i % 2 === 0 ? 1 : -1);
 /** where the camera stands, across the aisle from table i */
 const hallStopX = (i: number) => -hallSide(i) * HALL.SWAY;
 
 export function makeHallLayout(count: number): Layout {
-  const zEnd = hallZ(count - 1) + HALL.LEAD - 1.1; // the walk runs a little past the last table, so the last dish is not at the very end of the scroll
+  const lastStop = hallZ(count - 1) + HALL.LEAD, zEnd = Math.max(lastStop - 0.4, hallRailZ(count) + 1.4); // the walk ends a little past the last table, in front of the oven's rail: never inside the oven
   const pFor = (i: number) => (hallZ(i) + HALL.LEAD - HALL.Z_START) / (zEnd - HALL.Z_START);
   /** position along the walk in "stops": 0 at the first stop, 1 at the second, ... (negative before the first) */
   const stops = (z: number) => (HALL.Z_FIRST + HALL.LEAD - z) / HALL.SPACING;
@@ -136,13 +140,14 @@ export function makeHallLayout(count: number): Layout {
     // each tray faces the spot the visitor stands in to look at it
     dish: (i) => { const t = tray(i), s = stand(i); return { x: t.x, y: HALL.TABLE_TOP, z: t.z, yaw: Math.atan2(s.x - t.x, s.z - t.z) }; },
     tag: (i) => [tray(i).x, HALL.TABLE_TOP + 1.28, hallZ(i)],
-    walk: (s) => {
+    walk: (s0) => {
+      const s = Math.min(1, Math.max(0, s0)); // never beyond the ends of the track
       const z = lerp(HALL.Z_START, zEnd, s), f = stops(z), n = count - 1;
       // by the time the camera reaches a stop it already faces the dish (LOOK of the way to the exact view), so the dish is ahead and in sight before the final turn
       const yawAt = (i: number) => HALL.LOOK * Math.atan2(-(tray(i).x - stand(i).x), -(tray(i).z - stand(i).z));
       if (f <= 0) { const t = smoothstep(stops(HALL.Z_START), 0, f); return { x: lerp(0, hallStopX(0), t), y: EYE, z, yaw: lerp(-0.04, yawAt(0), t), pitch: -0.07 }; }
       const i = Math.min(Math.floor(f), n);
-      if (i >= n) return { x: hallStopX(n), y: EYE, z, yaw: yawAt(n), pitch: -0.07 };
+      if (i >= n) { const u = smoothstep(0, 1, Math.min(1, (lastStop - z) / Math.max(0.01, lastStop - zEnd))); return { x: lerp(hallStopX(n), 0, u), y: EYE, z, yaw: lerp(yawAt(n), 0, u), pitch: lerp(-0.07, -0.02, u) }; } // after the last dish: settle in front of the oven
       const e = smoothstep(0, 1, f - i);
       return { x: lerp(hallStopX(i), hallStopX(i + 1), e), y: EYE, z, yaw: lerp(yawAt(i), yawAt(i + 1), e), pitch: -0.07 };
     },
