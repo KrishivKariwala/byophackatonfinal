@@ -47,8 +47,19 @@ export function Price({ original, rescue, size = "md" }: { original: number; res
   );
 }
 
-export function Photo({ title, surprise, className = "" }: { title: string; surprise?: boolean; className?: string }) {
+export function Photo({ title, surprise, className = "", src }: { title: string; surprise?: boolean; className?: string; src?: string }) {
   const { t } = useT();
+  // a real picture: the restaurant's own upload ("Photo from the restaurant") or a demo picture shipped with the app (said so, never passed off as theirs)
+  if (src) {
+    const own = src.startsWith("/api/uploads/");
+    return (
+      <div className={`relative overflow-hidden bg-peach ${className}`} role="img" aria-label={t(own ? "bits.photoVendorAlt" : "bits.photoDemoAlt", { title })}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <span className="absolute bottom-2 left-2 rounded bg-cream/95 px-1.5 py-0.5 text-[10px] font-semibold text-burgundy">{own ? t("bits.photoVendor") : t("bits.photoDemo")}</span>
+      </div>
+    );
+  }
   // No real food photography was supplied; show a clearly labelled representative tile instead of a fake photo.
   return (
     <div className={`relative flex items-end justify-between bg-peach p-3 ${className}`} role="img" aria-label={t("bits.photoAlt", { title })}

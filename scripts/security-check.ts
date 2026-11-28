@@ -14,6 +14,7 @@ const PUBLIC: Record<string, string> = {
   "auth/demo": "demo sign-in (refused outside demo mode, checked separately)",
   "auth/skip": "demo skip (refused outside demo mode)",
   "auth/signup": "phone sign-up with a one-time code, rate limited",
+  "auth/register": "first step of registering as a vendor or NGO: phone verified with a one-time code, rate limited; the application is then checked by an admin",
   "auth/signout": "clears the caller's own cookie",
   "listings": "the public feed",
   "stream": "live stock counts of public listings",

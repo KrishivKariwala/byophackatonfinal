@@ -34,6 +34,11 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [errCode, setErrCode] = useState<string | null>(null);
+  // vendors and NGOs are verified by an admin, so they REGISTER first; signing in is for accounts that already exist (customers just sign up on the spot)
+  const canRegister = role !== "customer";
+  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const reg = canRegister && mode === "register";
   const phoneOk = phone.replace(/\D/g, "").length >= 10;
 
   useGSAP(
@@ -54,14 +59,15 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
   const finish = (home: string) => { router.push(next ?? home); router.refresh(); };
 
   const verify = async () => {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setErrCode(null);
     try {
-      const r = await api<{ home: string }>("/api/auth/signup", { name, phone, otp, role, referralCode: role === "customer" ? referral : undefined });
+      const r = await api<{ home: string }>(reg ? "/api/auth/register" : "/api/auth/signup", { name, phone, otp, role, referralCode: role === "customer" ? referral : undefined });
       finish(r.home);
     } catch (e) {
-      const msg = (e as Error).message;
-      setErr(msg);
-      if ((e as { code?: string }).code === "name_required") { setStep("phone"); setOtp(""); setTimeout(() => nameRef.current?.focus(), 0); }
+      const msg = (e as Error).message, code = (e as { code?: string }).code ?? null;
+      setErr(msg); setErrCode(code);
+      if (code === "name_required") { setStep("phone"); setOtp(""); setTimeout(() => nameRef.current?.focus(), 0); }
+      if (code === "no_account" || code === "already_registered") { setStep("phone"); setOtp(""); }
     } finally { setBusy(false); }
   };
 
@@ -93,9 +99,17 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
       {/* ------------------------------------------------ right: dummy login + verification */}
       <section className="flex items-center justify-center bg-logobg px-4 py-10 sm:px-8">
         <div className="rs-card card flex w-full max-w-md flex-col gap-4 p-6">
+          {canRegister && (
+            <div role="group" aria-label={t("reg.tabs")} className="grid grid-cols-2 gap-1 rounded-xl bg-sand p-1">
+              {(["signin", "register"] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setStep("phone"); setOtp(""); setErr(null); setErrCode(null); }}
+                  className={`min-h-[44px] rounded-lg px-3 text-sm font-bold transition ${mode === m ? "bg-white text-tomato shadow-sm" : "text-muted hover:text-ink"}`}>{t(m === "signin" ? "reg.tab.signIn" : "reg.tab.register")}</button>
+              ))}
+            </div>
+          )}
           <div>
-            <h2 className="editorial text-3xl">{t("rs.signInAs", { role: label })}</h2>
-            <p className="mt-1 text-sm text-muted">{step === "phone" ? t("rs.enterPhone") : t("rs.enterCode", { phone })}</p>
+            <h2 className="editorial text-3xl">{reg ? t("reg.title", { role: label }) : t("rs.signInAs", { role: label })}</h2>
+            <p className="mt-1 text-sm text-muted">{reg && step === "phone" ? t("reg.intro.short") : step === "phone" ? t("rs.enterPhone") : t("rs.enterCode", { phone })}</p>
           </div>
 
           {actor && actor.role !== role && (
@@ -105,19 +119,21 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
           )}
 
           {step === "phone" ? (
-            <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (phoneOk) { setErr(null); setStep("otp"); } }}>
+            <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (phoneOk && !(reg && name.trim().length < 2)) { setErr(null); setStep("otp"); } }}>
               <label className="label">{t("rs.mobile")}
                 <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" inputMode="tel" autoComplete="tel" autoFocus />
               </label>
-              <label className="label">{t("rs.name")} <span className="font-normal">{t("rs.firstTime")}</span>
-                <input ref={nameRef} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
-              </label>
+              {(role === "customer" || reg) && (
+                <label className="label">{reg ? t("reg.name") : t("rs.name")} {!reg && <span className="font-normal">{t("rs.firstTime")}</span>}
+                  <input ref={nameRef} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} required={reg} />
+                </label>
+              )}
               {role === "customer" && (
                 <label className="label">{t("rs.referral")} <span className="font-normal">{t("rs.optionalFirst")}</span>
                   <input className="input uppercase tracking-widest" value={referral} onChange={(e) => setReferral(e.target.value)} maxLength={16} autoComplete="off" />
                 </label>
               )}
-              <button className="btn-primary !min-h-[48px]" disabled={!phoneOk}>{t("rs.sendCode")} <ArrowRight size={16} aria-hidden="true" /></button>
+              <button className="btn-primary !min-h-[48px]" disabled={!phoneOk || (reg && name.trim().length < 2)}>{t("rs.sendCode")} <ArrowRight size={16} aria-hidden="true" /></button>
             </form>
           ) : (
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (otp.length === 6 && !busy) verify(); }}>
@@ -125,12 +141,14 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
               <label className="label">{t("rs.code")}
                 <input className="input tracking-[0.4em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus />
               </label>
-              <button className="btn-primary !min-h-[48px]" disabled={busy || otp.length !== 6}>{busy ? t("rs.checking") : t("rs.verify")}</button>
+              <button className="btn-primary !min-h-[48px]" disabled={busy || otp.length !== 6}>{busy ? t("rs.checking") : reg ? t("reg.verifyCreate") : t("rs.verify")}</button>
               <button type="button" className="btn-quiet" onClick={() => { setStep("phone"); setOtp(""); setErr(null); }}>{t("rs.otherNumber")}</button>
             </form>
           )}
 
           {err && <p role="alert" className="text-sm font-semibold text-tomato">{err}</p>}
+          {err && errCode === "no_account" && <button type="button" className="btn-outline !min-h-[48px]" onClick={() => { setMode("register"); setErr(null); setErrCode(null); }}>{t("reg.registerInstead")}</button>}
+          {err && errCode === "already_registered" && <button type="button" className="btn-outline !min-h-[48px]" onClick={() => { setMode("signin"); setErr(null); setErrCode(null); }}>{t("reg.signInInstead")}</button>}
 
           <div className="flex items-center gap-3 text-xs text-muted" aria-hidden="true"><span className="h-px flex-1 bg-line" />{t("rs.or")}<span className="h-px flex-1 bg-line" /></div>
 

@@ -3,9 +3,10 @@ import { shownName } from "./restaurant-name";
 import { transaction, readDb, now as clockNow, type TxContext } from "./store";
 import {
   iso, t, requireRole, approvedCtx, ngoOf, outletOf, listingIn, audit, notifyT, notifyOutletT, move, emitRes, setResStatus,
-  logNewReservation, createDonationBatchTx, recordImpact, openBatch,
+  logNewReservation, createDonationBatchTx, recordImpact, openBatch, logApplication, adminsOf,
 } from "./core";
 import { notifyFollowers } from "./follows";
+import { DetailsError, cleanNgoDetails, cleanVendorDetails } from "./application-fields";
 import { cancelQuote } from "./cancel";
 import { RULES, RuleError, validatePrices, validateWindow } from "./rules";
 import { cfg } from "./p2/settings";
@@ -315,6 +316,13 @@ function validateListingFields(i: ListingInput, now: number, createdAt: number, 
   if (i.imageUrl && !/^(https:\/\/|\/)/.test(i.imageUrl)) throw new RuleError("image_invalid", "Image must be an https URL.");
 }
 
+/** A listing may show a picture the vendor team uploaded themselves (a private upload named after their user id) or a picture shipped with the app; never someone else's upload. */
+function assertOwnUpload(me: Profile, url?: string) {
+  if (!url?.startsWith("/api/uploads/")) return;
+  const name = url.slice("/api/uploads/".length);
+  if (!name.startsWith(`${me.id}-`) || !/\.(jpg|png|webp)$/.test(name)) throw new RuleError("image_invalid", "Use a photo you uploaded yourself.");
+}
+
 export function createListing(actor: Profile | null, i: ListingInput) {
   return write((tx) => createListingTx(tx, requireRole(actor, "vendor"), i));
 }
@@ -329,9 +337,10 @@ export function createListingTx(tx: TxContext, me: Profile, i: ListingInput) {
     if (i.outletId && !outlet) throw new RuleError("not_found", "That outlet isn't part of your account.", 404, undefined, "not_found_outlet_isn_t");
     if (!outlet) throw new RuleError("no_outlet", "Add your outlet address first.", 409);
     validateListingFields(i, tx.now, tx.now, cfg(tx.db).maxDiscountPct);
+    assertOwnUpload(me, i.imageUrl);
     const l: Listing = {
       id: newId("l"), vendorId: v.id, outletId: outlet.id, title: i.title.trim(), description: (i.description || "").trim(),
-      category: i.category, imageUrl: i.imageUrl || undefined, imageIsRepresentative: true, surpriseBag: !!i.surpriseBag,
+      category: i.category, imageUrl: i.imageUrl || undefined, imageIsRepresentative: !i.imageUrl?.startsWith("/api/uploads/"), surpriseBag: !!i.surpriseBag,
       originalPrice: Number(i.originalPrice) || 0, rescuePrice: i.donationOnly ? 0 : Number(i.rescuePrice), qtyTotal: Number(i.qty), qtyAvailable: 0,
       donationOnly: !!i.donationOnly || undefined, riskTag: i.riskTag || undefined,
       diet: i.diet, allergens: (i.allergens || []).map((a) => a.trim()).filter(Boolean).slice(0, 12),
@@ -369,6 +378,7 @@ export function updateListing(actor: Profile | null, id: string, patch: Partial<
     if (l.vendorId !== v.id) throw new RuleError("forbidden", "Not your listing.", 403, undefined, "forbidden_not_listing");
     assertOutlet(ctx, l.outletId, "Listing not found for your outlet.");
     if (!["Live", "Paused", "Sold Out"].includes(l.status)) throw new RuleError("not_editable", `A ${l.status.toLowerCase()} listing cannot be edited.`, 409, { status: l.status.toLowerCase(), statusKey: `status.${l.status}` });
+    if (patch.imageUrl !== undefined) assertOwnUpload(me, patch.imageUrl);
     const allocated = l.qtyTotal - l.qtyAvailable;
     const merged: ListingInput = {
       title: patch.title ?? l.title, description: patch.description ?? l.description, category: patch.category ?? l.category,
@@ -394,7 +404,7 @@ export function updateListing(actor: Profile | null, id: string, patch: Partial<
     if (newTotal < allocated) throw new RuleError("qty_below_allocated", `${allocated} units are already reserved or held; quantity cannot go below that.`, 409, { count: allocated });
     const before = JSON.stringify({ p: [l.originalPrice, l.rescuePrice], q: l.qtyTotal, d: l.diet, a: l.allergens, w: [l.windowStart, l.windowEnd] });
     Object.assign(l, {
-      title: merged.title.trim(), description: merged.description || "", category: merged.category, imageUrl: merged.imageUrl,
+      title: merged.title.trim(), description: merged.description || "", category: merged.category, imageUrl: merged.imageUrl, imageIsRepresentative: !merged.imageUrl?.startsWith("/api/uploads/"),
       surpriseBag: !!merged.surpriseBag, originalPrice: Number(merged.originalPrice), rescuePrice: Number(merged.rescuePrice), diet: merged.diet,
       allergens: merged.allergens || [], preparedAt: merged.preparedAt, safeUntil: merged.safeUntil, storageNote: merged.storageNote,
       windowStart: merged.windowStart, windowEnd: merged.windowEnd, donateRest: !!merged.donateRest, riskTag: merged.riskTag,
@@ -625,6 +635,23 @@ export function releaseClaim(actor: Profile | null, batchId: string) {
 
 // ---------------------------------------------------------------- onboarding + admin
 
+/** Turns a registration-answers error into the app's rule error. */
+function fromDetails<T>(fn: () => T): T {
+  try { return fn(); } catch (e) {
+    if (e instanceof DetailsError) throw new RuleError(e.code, e.message, 400, e.vars);
+    throw e;
+  }
+}
+/** A document or logo on an application must be a file the applicant uploaded themselves. */
+function assertOwnUploadAny(me: Profile, url: string) {
+  if (!/^\/api\/uploads\/[\w.-]+$/.test(url) || !url.slice("/api/uploads/".length).startsWith(`${me.id}-`)) throw new RuleError("file_invalid", "Use a file you uploaded yourself.");
+}
+/** The timeline, and a note to every admin, when an application is sent (or sent again after the admin asked for details or turned it down). */
+function applicationSubmitted(tx: TxContext, kind: "vendor" | "ngo", id: string, name: string, me: Profile, prev?: { needsInfo: boolean; rejected: boolean }) {
+  if (!prev) { logApplication(tx, kind, id, me, "submitted"); for (const a of adminsOf(tx.db)) notifyT(tx, a.id, "applicationNew", { kind: kind === "vendor" ? "vendor" : "NGO", kindKey: kind === "vendor" ? "signin.role.vendor" : "signin.role.ngo", name, owner: me.name.split(" (")[0] }, "application", { kind, id }); }
+  else if (prev.needsInfo || prev.rejected) { logApplication(tx, kind, id, me, "resubmitted"); for (const a of adminsOf(tx.db)) notifyT(tx, a.id, "applicationUpdated", { name, owner: me.name.split(" (")[0] }, "application", { kind, id }); }
+}
+
 export function createAccount(input: { name: string; phone?: string; email?: string; role: Role }) {
   return write((tx) => {
     if (input.role === "admin") throw new RuleError("forbidden", "Admin access is provisioned, not self-selected.", 403, undefined, "forbidden_admin_access_provisioned");
@@ -636,28 +663,43 @@ export function createAccount(input: { name: string; phone?: string; email?: str
   });
 }
 
-export function submitVendorApplication(actor: Profile | null, i: {
+export type VendorApplicationInput = {
   businessName: string; contactName: string; phone: string; email: string; address: string; neighbourhood: string;
   lat: number; lng: number; fssaiNumber: string; operatingHours: string; payoutUpi: string; documents: string[]; payAtPickup: boolean;
   logoUrl?: string;
-}) {
-  return write((tx) => {
-    const me = requireRole(actor, "vendor");
+  /** registration answers (lib/application-fields.ts); when present the stricter registration checks apply */
+  details?: Record<string, unknown>;
+};
+export function submitVendorApplication(actor: Profile | null, i: VendorApplicationInput) {
+  return write((tx) => submitVendorApplicationTx(tx, requireRole(actor, "vendor"), i));
+}
+export function submitVendorApplicationTx(tx: TxContext, me: Profile, i: VendorApplicationInput) {
+  {
     for (const [k, label] of [["businessName", "Business name"], ["contactName", "Contact name"], ["phone", "Phone"], ["address", "Address"], ["fssaiNumber", "FSSAI number"], ["operatingHours", "Operating hours"], ["payoutUpi", "Payout UPI"]] as const)
       if (!String(i[k] ?? "").trim()) throw new RuleError("field_required", `${label} is required.`, 400, { label, labelKey: `rerr.f.${k}` });
     if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(i.payoutUpi.trim())) throw new RuleError("upi_invalid", "Enter a valid UPI ID, e.g. name@bank.");
     if (!Number.isFinite(Number(i.lat)) || !Number.isFinite(Number(i.lng))) throw new RuleError("pin_required", "Drop a map pin.", 400, undefined, "pin_required_drop_map_pin");
     let v = tx.db.vendors.find((x) => x.ownerId === me.id);
     if (v && v.status === "Approved") throw new RuleError("already_approved", "Already approved.", 409);
+    const prev = v ? { needsInfo: !!v.needsInfo, rejected: v.status === "Rejected" } : undefined;
+    // registration (the new questions are answered): stricter checks, and the answers are kept for the admin
+    let details: Record<string, string | number | boolean> | undefined;
+    if (i.details !== undefined) {
+      if (!/^\d{14}$/.test(i.fssaiNumber.trim())) throw new RuleError("fssai_invalid", "An FSSAI licence number has 14 digits.");
+      if (!i.documents?.length) throw new RuleError("reg_docs_required", "Upload your food licence certificate.");
+      for (const d of [...i.documents, ...(i.logoUrl ? [i.logoUrl] : [])]) assertOwnUploadAny(me, d);
+      details = fromDetails(() => cleanVendorDetails(i.details!, new Date(tx.now).toISOString().slice(0, 10)));
+    }
     const base = {
       businessName: i.businessName.trim(), contactName: i.contactName.trim(), phone: i.phone.trim(), email: i.email.trim(),
       fssaiNumber: i.fssaiNumber.trim(), operatingHours: i.operatingHours.trim(), payoutUpi: i.payoutUpi.trim(), documents: i.documents || [],
     };
     if (i.logoUrl && !/^\/api\/uploads\/[\w.-]+$/.test(i.logoUrl)) throw new RuleError("logo_invalid", "Upload the logo as an image file.");
     if (i.logoUrl) Object.assign(base, { logoUrl: i.logoUrl });
-    if (v) Object.assign(v, base, { status: "Pending" as ApprovalStatus, rejectionReason: undefined });
+    if (details) Object.assign(base, { details });
+    if (v) Object.assign(v, base, { status: "Pending" as ApprovalStatus, rejectionReason: undefined, needsInfo: false });
     else {
-      v = { id: newId("v"), ownerId: me.id, ...base, status: "Pending", createdAt: iso(tx.now) };
+      v = { id: newId("v"), ownerId: me.id, ...base, status: "Pending", needsInfo: false, createdAt: iso(tx.now) };
       tx.db.vendors.push(v);
       tx.db.memberships.push({ id: newId("m"), userId: me.id, vendorId: v.id, role: "owner", createdAt: iso(tx.now) });
     }
@@ -665,13 +707,17 @@ export function submitVendorApplication(actor: Profile | null, i: {
     const od = { address: i.address.trim(), neighbourhood: i.neighbourhood, lat: Number(i.lat), lng: Number(i.lng), payAtPickup: !!i.payAtPickup };
     if (o) Object.assign(o, od); else tx.db.outlets.push({ id: newId("o"), vendorId: v.id, ...od });
     audit(tx, me.id, "vendor_application_submitted", "vendor", v.id);
+    applicationSubmitted(tx, "vendor", v.id, v.businessName, me, prev);
     return v;
-  });
+  }
 }
 
-export function submitNgoApplication(actor: Profile | null, i: Omit<Ngo, "id" | "ownerId" | "status" | "createdAt" | "rejectionReason">) {
-  return write((tx) => {
-    const me = requireRole(actor, "ngo");
+export type NgoApplicationInput = Omit<Ngo, "id" | "ownerId" | "status" | "createdAt" | "rejectionReason" | "needsInfo" | "details"> & { details?: Record<string, unknown> };
+export function submitNgoApplication(actor: Profile | null, i: NgoApplicationInput) {
+  return write((tx) => submitNgoApplicationTx(tx, requireRole(actor, "ngo"), i));
+}
+export function submitNgoApplicationTx(tx: TxContext, me: Profile, i: NgoApplicationInput) {
+  {
     for (const [k, label] of [["orgName", "Organisation name"], ["contactPerson", "Contact person"], ["phone", "Phone"], ["address", "Address"], ["handlingArrangements", "Food handling arrangements"]] as const)
       if (!String(i[k] ?? "").trim()) throw new RuleError("field_required", `${label} is required.`, 400, { label, labelKey: `rerr.f.${k}` });
     if (!i.registrationDocs?.length) throw new RuleError("docs_required", "Upload your registration document.");
@@ -684,13 +730,21 @@ export function submitNgoApplication(actor: Profile | null, i: Omit<Ngo, "id" | 
     if (g && (g.length > 40 || !/^\d{4}-\d{2}-\d{2}$/.test(gUntil) || !Number.isFinite(Date.parse(gUntil)))) throw new RuleError("eightyg_invalid", "Enter a valid 80G number and a valid-until date.");
     const reg = String(raw.registrationNumber ?? "").trim();
     if (reg.length > 60) throw new RuleError("registration_long", "The registration number is too long.");
-    const { eightyGNumber: _g, eightyGValidUntil: _u, eightyG: _e, registrationNumber: _r, ...rest } = raw as Record<string, unknown>; void _g; void _u; void _e; void _r;
-    const data = { ...(rest as typeof i), registrationNumber: reg || undefined, eightyG: g ? { number: g, validUntil: gUntil } : undefined, capacityMeals: Number(i.capacityMeals), serviceAreaKm: Number(i.serviceAreaKm) || 5, lat: Number(i.lat), lng: Number(i.lng) };
-    if (n) Object.assign(n, data, { status: "Pending" as ApprovalStatus, rejectionReason: undefined });
-    else { n = { id: newId("n"), ownerId: me.id, ...data, status: "Pending", createdAt: iso(tx.now) }; tx.db.ngos.push(n); }
+    const prev = n ? { needsInfo: !!n.needsInfo, rejected: n.status === "Rejected" } : undefined;
+    let details: Record<string, string | number | boolean> | undefined;
+    if (i.details !== undefined) {
+      if (reg.length < 3) throw new RuleError("reg_number_required", "Enter your registration number.");
+      for (const d of i.registrationDocs) assertOwnUploadAny(me, d);
+      details = fromDetails(() => cleanNgoDetails(i.details!, new Date(tx.now).getUTCFullYear()));
+    }
+    const { eightyGNumber: _g, eightyGValidUntil: _u, eightyG: _e, registrationNumber: _r, details: _d, needsInfo: _n, ...rest } = raw as Record<string, unknown>; void _g; void _u; void _e; void _r; void _d; void _n;
+    const data = { ...(rest as Omit<typeof i, "details">), ...(details ? { details } : {}), registrationNumber: reg || undefined, eightyG: g ? { number: g, validUntil: gUntil } : undefined, capacityMeals: Number(i.capacityMeals), serviceAreaKm: Number(i.serviceAreaKm) || 5, lat: Number(i.lat), lng: Number(i.lng) };
+    if (n) Object.assign(n, data, { status: "Pending" as ApprovalStatus, rejectionReason: undefined, needsInfo: false });
+    else { n = { id: newId("n"), ownerId: me.id, ...data, status: "Pending", needsInfo: false, createdAt: iso(tx.now) }; tx.db.ngos.push(n); }
     audit(tx, me.id, "ngo_application_submitted", "ngo", n.id);
+    applicationSubmitted(tx, "ngo", n.id, n.orgName, me, prev);
     return n;
-  });
+  }
 }
 
 export function setApproval(actor: Profile | null, kind: "vendor" | "ngo", id: string, status: "Approved" | "Rejected", reason?: string) {
@@ -700,7 +754,9 @@ export function setApproval(actor: Profile | null, kind: "vendor" | "ngo", id: s
     const rec = kind === "vendor" ? tx.db.vendors.find((x) => x.id === id) : tx.db.ngos.find((x) => x.id === id);
     if (!rec) throw new RuleError("not_found", "Application not found.", 404, undefined, "not_found_application_not_found");
     rec.status = status;
+    rec.needsInfo = false;
     rec.rejectionReason = status === "Rejected" ? reason!.trim() : undefined;
+    logApplication(tx, kind, rec.id, me, status === "Approved" ? "approved" : "rejected", status === "Rejected" ? reason!.trim() : "");
     notifyT(tx, rec.ownerId, status === "Rejected" ? "approvalRejected" : "approvalDecision", { kind: kind === "vendor" ? "vendor" : "NGO", ...(kind === "vendor" ? { kindKey: "signin.role.vendor" } : {}), status: status.toLowerCase(), statusKey: `status.${status}`, reason: status === "Rejected" ? reason!.trim() : "" }, "approval_decision", { kind, id, status });
     audit(tx, me.id, `${kind}_${status.toLowerCase()}`, kind, id, reason);
     tx.emit({ type: "impact" });

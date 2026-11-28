@@ -149,7 +149,7 @@ export function Discover({ initial, hasMapKey }: { initial: EnrichedListing[]; h
           {items.map((l) => (
             <li key={l.id}>
               <Link href={`/c/listing/${l.id}`} className="card block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
-                <Photo title={l.title} surprise={l.surpriseBag} className="h-36" />
+                <Photo title={l.title} surprise={l.surpriseBag} className="h-36" src={l.imageUrl} />
                 <div className="flex flex-col gap-1.5 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-base font-bold leading-tight">{l.title}</h2>

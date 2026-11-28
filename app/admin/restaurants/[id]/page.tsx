@@ -37,7 +37,7 @@ export default async function AdminRequest({ params }: { params: Promise<{ id: s
         <RequestSummary r={r} />
         <div className="flex flex-col gap-5 lg:sticky lg:top-4 lg:self-start">
           {open && <DecisionPanel id={r.id} />}
-          <RequestChat requestId={r.id} messages={view.messages} people={view.people} viewerId={me.id} canPost={open || r.status === "Approved"} />
+          <RequestChat endpoint={`/api/restaurant-requests/${r.id}/messages`} messages={view.messages} people={view.people} viewerId={me.id} canPost={open || r.status === "Approved"} />
         </div>
       </div>
     </div>

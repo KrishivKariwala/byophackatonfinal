@@ -19,7 +19,7 @@ import "./kitchen.css";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, Check, ShoppingBag, Sparkles, X, Footprints } from "lucide-react";
+import { Activity, Check, Plus, ShoppingBag, Sparkles, X, Footprints } from "lucide-react";
 import type { KitchenTheme } from "@/lib/kitchen-themes";
 import { LanguageMenu } from "@/components/HeaderBar";
 import { BackToOutlets } from "./BackToOutlets";
@@ -218,6 +218,9 @@ export function KitchenExperience({ theme, outlets, outletId, serverNow, showDoo
           <b className="k-display hidden px-1 text-xl sm:block" style={phase === "list" ? { color: "var(--k-brand)" } : { color: "#fff", textShadow: "0 2px 10px #000" }}>{theme.name}</b>
           <span className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border-2 px-4 text-sm font-extrabold shadow-lg" style={{ background: "var(--k-brand)", borderColor: "var(--k-brass)", color: "#fff" }}>{outletName}</span>
           <Link href="/v" className="pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3.5 text-sm font-extrabold shadow-lg" style={{ background: "var(--k-accent)", borderColor: "var(--k-accent)", color: "#fff" }}><Activity size={16} aria-hidden="true" />{t("kitchen.board.orders")}</Link>
+          {/* the walk shows a restaurant's signature dishes; anything else it has too much of is listed on the ordinary Quick list screen, for this outlet, and comes back here after */}
+          <Link href={`/v/new?outlet=${encodeURIComponent(outletId)}&back=${encodeURIComponent(`/v/kitchen?outlet=${outletId}`)}`} onClick={(e) => { if (kinds > 0 && !window.confirm(t("kitchen.listMoreLeave"))) e.preventDefault(); }}
+            className="pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3.5 text-sm font-extrabold shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><Plus size={16} aria-hidden="true" />{t("kitchen.listMore")}</Link>
           <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
             <div className="pointer-events-auto rounded-full border-2 px-1 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)" }}><LanguageMenu current={locale} /></div>
             <button type="button" onClick={toggleAnim} className="flex min-h-[44px] items-center gap-1.5 rounded-full border-2 px-3 text-xs font-extrabold shadow-lg sm:text-sm" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}>

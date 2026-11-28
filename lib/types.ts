@@ -57,6 +57,10 @@ export interface Vendor {
   maxUnitsPerOrder?: number;
   /** Hidden from customers by an admin (report action). */
   hiddenByAdmin?: boolean;
+  /** registration: the admin asked for more details and the applicant has not answered yet (status stays Pending) */
+  needsInfo?: boolean;
+  /** answers given at registration beyond the core fields: business type, years open, licence expiry, ... (see lib/application-fields.ts) */
+  details?: Record<string, string | number | boolean>;
 }
 
 export interface Outlet {
@@ -96,6 +100,9 @@ export interface Ngo {
   eightyG?: { number: string; validUntil: string };
   /** Which donations the feed shows first: everything, only vegetarian, or only non-vegetarian. A filter, never a claim rule. */
   dietPreference?: "any" | "Vegetarian" | "Non-vegetarian";
+  /** registration: see Vendor */
+  needsInfo?: boolean;
+  details?: Record<string, string | number | boolean>;
 }
 
 export interface Listing {
@@ -334,7 +341,7 @@ export type NotificationType =
   /** P2 */
   | "price_drop" | "priority_listing" | "credit_earned" | "customer_eta" | "certificate_ready" | "delivery_update" | "moderation"
   /** restaurant requests: a vendor asks to list a restaurant, an admin reviews it and they talk it through */
-  | "restaurant_request";
+  | "restaurant_request" | "application";
 
 export interface Notification {
   id: string;
@@ -530,6 +537,8 @@ export interface DB {
   /** restaurant requests (optional so older persisted stores still load; see store.migrate) */
   restaurantRequests: RestaurantRequest[];
   restaurantRequestMessages: RestaurantRequestMessage[];
+  /** the chat of every vendor / NGO registration (optional so older persisted stores still load) */
+  applicationMessages: ApplicationMessage[];
 }
 
 export type LiveEvent =
@@ -582,6 +591,26 @@ export interface RestaurantRequestMessage {
   kind: RequestMessageKind;
   text: string;
   /** uploaded files (photos, PDFs) shared in the chat */
+  attachments: string[];
+  at: string;
+}
+
+// ---------------------------------------------------------------- registration of vendors and NGOs
+/**
+ * A vendor or an NGO registers: they verify their phone, answer the questions, and an admin verifies them. The application IS the vendor / ngo record in status
+ * "Pending" (needsInfo = true while the admin waits for an answer); this is its conversation and timeline.
+ */
+export type ApplicationKind = "vendor" | "ngo";
+export type ApplicationMessageType = "message" | "submitted" | "resubmitted" | "info_request" | "approved" | "rejected";
+export interface ApplicationMessage {
+  id: string;
+  kind: ApplicationKind;
+  /** the vendor or ngo record's id */
+  applicationId: string;
+  authorId: string;
+  authorRole: "applicant" | "admin";
+  type: ApplicationMessageType;
+  text: string;
   attachments: string[];
   at: string;
 }

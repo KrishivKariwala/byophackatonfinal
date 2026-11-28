@@ -82,6 +82,7 @@ export function migrate(db: DB): DB {
   db.moderationActions ??= [];
   db.restaurantRequests ??= [];
   db.restaurantRequestMessages ??= [];
+  db.applicationMessages ??= [];
   // every vendor owner is an owner of their organization (the vendor record), even in stores written before P2
   for (const v of db.vendors) {
     if (!db.memberships.some((m) => m.userId === v.ownerId && m.vendorId === v.id && m.role === "owner" && !m.revokedAt))

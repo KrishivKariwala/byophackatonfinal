@@ -9,7 +9,7 @@ import type { Vars } from "./i18n/locales";
 import { vendorCtx, outletRecipients, type Perm, type VendorCtx } from "./p2/org";
 import { co2eFor, kgFor } from "./impact-config";
 import type {
-  DB, DonationBatch, Listing, Ngo, NotificationType, Outlet, Profile, Reservation, ReservationStatus, Role, Vendor,
+  ApplicationKind, ApplicationMessage, ApplicationMessageType, DB, DonationBatch, Listing, Ngo, NotificationType, Outlet, Profile, Reservation, ReservationStatus, Role, Vendor,
 } from "./types";
 
 /** Shared transaction-level helpers used by services.ts, p1.ts and jobs.ts. No business entry points live here. */
@@ -56,6 +56,16 @@ export function listingIn(db: DB, id: string): Listing {
   const l = db.listings.find((x) => x.id === id);
   if (!l) throw new RuleError("not_found", "Listing not found.", 404, undefined, "not_found_listing_not_found");
   return l;
+}
+
+/** Every admin account (they are told about new and updated applications and requests). */
+export const adminsOf = (db: DB) => db.profiles.filter((p) => p.role === "admin");
+
+/** One entry in a vendor / NGO registration's timeline and chat. */
+export function logApplication(tx: TxContext, kind: ApplicationKind, applicationId: string, author: Profile, type: ApplicationMessageType, text = "", attachments: string[] = []): ApplicationMessage {
+  const m: ApplicationMessage = { id: newId("am"), kind, applicationId, authorId: author.id, authorRole: author.role === "admin" ? "admin" : "applicant", type, text, attachments, at: iso(tx.now) };
+  (tx.db.applicationMessages ??= []).push(m);
+  return m;
 }
 
 export function audit(tx: TxContext, actorId: string, action: string, entity: string, entityId: string, detail?: string) {

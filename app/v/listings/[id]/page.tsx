@@ -31,7 +31,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
         serverNow={now(db)}
         features={{ autoMarkdown: cfg(db).flags.autoMarkdown, maxDiscountPct: cfg(db).maxDiscountPct }}
         appliedSteps={db.priceSteps.filter((s) => s.listingId === l.id && s.appliedAt)}
-        init={{ title: l.title, description: l.description, category: l.category, originalPrice: l.originalPrice, rescuePrice: l.rescuePrice, qty: l.qtyTotal, diet: l.diet, allergens: l.allergens, surpriseBag: l.surpriseBag, storageNote: l.storageNote || "", donateRest: l.donateRest, windowStart: l.windowStart, windowEnd: l.windowEnd, preparedAt: l.preparedAt, safeUntil: l.safeUntil, riskTag: l.riskTag ?? "", donationOnly: l.donationOnly, priceSteps: db.priceSteps.filter((s) => s.listingId === l.id && !s.appliedAt).sort((a, b) => (a.effectiveAt < b.effectiveAt ? -1 : 1)) }}
+        init={{ imageUrl: l.imageUrl, title: l.title, description: l.description, category: l.category, originalPrice: l.originalPrice, rescuePrice: l.rescuePrice, qty: l.qtyTotal, diet: l.diet, allergens: l.allergens, surpriseBag: l.surpriseBag, storageNote: l.storageNote || "", donateRest: l.donateRest, windowStart: l.windowStart, windowEnd: l.windowEnd, preparedAt: l.preparedAt, safeUntil: l.safeUntil, riskTag: l.riskTag ?? "", donationOnly: l.donationOnly, priceSteps: db.priceSteps.filter((s) => s.listingId === l.id && !s.appliedAt).sort((a, b) => (a.effectiveAt < b.effectiveAt ? -1 : 1)) }}
       />
     </div>
   );

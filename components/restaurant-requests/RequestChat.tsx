@@ -6,15 +6,17 @@ import { Paperclip, Send, X } from "lucide-react";
 import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
 import { REQUEST_LIMITS as L } from "@/lib/restaurant-request-options";
-import type { RestaurantRequestMessage } from "@/lib/types";
+/** one entry of a chat: what happened (kind other than "message") or what was said */
+export interface ChatMessage { id: string; authorId: string; authorRole: string; kind: string; text: string; attachments: string[]; at: string }
 
 const isImage = (u: string) => /\.(jpe?g|png|webp)$/i.test(u);
 
 /**
  * The conversation on a request: what happened (submitted, details asked for, approved ...) and what was said, oldest first. The vendor and the admin both use this.
  * It checks for new messages every 15 seconds while the tab is open (with a database, Realtime would push them instead).
+ * Used for restaurant requests and for vendor / NGO applications: `endpoint` is where a message is posted, `eventPrefix` and `rolePrefix` pick the wording.
  */
-export function RequestChat({ requestId, messages, people, viewerId, canPost, closedNote }: { requestId: string; messages: RestaurantRequestMessage[]; people: Record<string, string>; viewerId: string; canPost: boolean; closedNote?: string }) {
+export function RequestChat({ endpoint, messages, people, viewerId, canPost, closedNote, eventPrefix = "rr.event", rolePrefix = "rr.role" }: { endpoint: string; messages: ChatMessage[]; people: Record<string, string>; viewerId: string; canPost: boolean; closedNote?: string; eventPrefix?: string; rolePrefix?: string }) {
   const { t, fmt } = useT();
   const router = useRouter();
   const [text, setText] = useState("");
@@ -49,7 +51,7 @@ export function RequestChat({ requestId, messages, people, viewerId, canPost, cl
     e.preventDefault();
     if (busy || (!text.trim() && files.length === 0)) return;
     setBusy(true); setErr(null);
-    try { await api(`/api/restaurant-requests/${requestId}/messages`, { text, attachments: files }); setText(""); setFiles([]); router.refresh(); }
+    try { await api(endpoint, { text, attachments: files }); setText(""); setFiles([]); router.refresh(); }
     catch (er) { setErr((er as Error).message); } finally { setBusy(false); }
   };
 
@@ -61,7 +63,7 @@ export function RequestChat({ requestId, messages, people, viewerId, canPost, cl
           if (m.kind !== "message") {
             return (
               <li key={m.id} className="flex flex-col items-center gap-1 text-center">
-                <span className={`chip ${m.kind === "approved" ? "bg-[#E6F2E9] text-veg" : m.kind === "rejected" || m.kind === "withdrawn" ? "bg-sand text-tomato" : m.kind === "info_request" ? "bg-peach text-burgundy" : "bg-cream text-burgundy"}`}>{t(`rr.event.${m.kind}`, { name: people[m.authorId] ?? "" })} · {fmt.dateTime(m.at)}</span>
+                <span className={`chip ${m.kind === "approved" ? "bg-[#E6F2E9] text-veg" : m.kind === "rejected" || m.kind === "withdrawn" ? "bg-sand text-tomato" : m.kind === "info_request" ? "bg-peach text-burgundy" : "bg-cream text-burgundy"}`}>{t(`${eventPrefix}.${m.kind}`, { name: people[m.authorId] ?? "" })} · {fmt.dateTime(m.at)}</span>
                 {m.text && <p className="max-w-md whitespace-pre-wrap rounded-xl bg-cream p-3 text-left text-sm text-burgundy">{m.text}</p>}
               </li>
             );
@@ -69,7 +71,7 @@ export function RequestChat({ requestId, messages, people, viewerId, canPost, cl
           const mine = m.authorId === viewerId;
           return (
             <li key={m.id} className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
-              <p className="text-[11px] font-semibold text-muted">{mine ? t("rr.chat.you") : `${people[m.authorId] ?? ""} · ${t(`rr.role.${m.authorRole}`)}`} · {fmt.dateTime(m.at)}</p>
+              <p className="text-[11px] font-semibold text-muted">{mine ? t("rr.chat.you") : `${people[m.authorId] ?? ""} · ${t(`${rolePrefix}.${m.authorRole}`)}`} · {fmt.dateTime(m.at)}</p>
               <div className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${mine ? "bg-tomato text-white" : "bg-sand text-ink"}`}>
                 {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
                 {m.attachments.length > 0 && (

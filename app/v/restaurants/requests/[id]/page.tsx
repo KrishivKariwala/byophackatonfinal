@@ -46,7 +46,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       </ol>
       <p className="rounded-xl bg-cream p-4 text-sm font-semibold text-burgundy" role="status">{t(`rr.explain.${r.status}`, { reason: r.decisionNote ?? "" })}</p>
       <RequestActions id={r.id} status={r.status} />
-      <RequestChat requestId={r.id} messages={view.messages} people={view.people} viewerId={me.id} canPost={canPost} closedNote={open || r.status === "Approved" ? undefined : t("rr.chat.closed")} />
+      <RequestChat endpoint={`/api/restaurant-requests/${r.id}/messages`} messages={view.messages} people={view.people} viewerId={me.id} canPost={canPost} closedNote={open || r.status === "Approved" ? undefined : t("rr.chat.closed")} />
       <details className="group"><summary className="btn-quiet w-fit cursor-pointer list-none">{t("rr.showDetails")}</summary><div className="mt-4"><RequestSummary r={r} /></div></details>
     </div>
   );

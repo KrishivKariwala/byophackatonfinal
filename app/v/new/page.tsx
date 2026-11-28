@@ -13,7 +13,7 @@ export async function generateMetadata() {
   return { title: t("title.quickList") };
 }
 
-export default async function NewListing({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+export default async function NewListing({ searchParams }: { searchParams: Promise<{ from?: string; outlet?: string; back?: string }> }) {
   const me = await requirePage("vendor");
   const { t } = await getT();
   const db = await readDb();
@@ -37,18 +37,22 @@ export default async function NewListing({ searchParams }: { searchParams: Promi
       </div>
     );
   }
-  const { from } = await searchParams;
+  const { from, outlet: outletParam, back } = await searchParams;
+  // coming from a restaurant's kitchen: list for that outlet and go back there afterwards (only an own-site kitchen link is accepted)
+  const returnTo = back && /^\/v\/kitchen\?outlet=[\w-]+$/.test(back) ? back : undefined;
+  const kitchenOutlet = outletParam && scope.outlets.some((o) => o.id === outletParam) ? outletParam : undefined;
   const src = from ? db.listings.find((l) => l.id === from && l.vendorId === v.id && scope.scopeIds.includes(l.outletId)) : undefined;
   const init: FormInit = src
     ? { title: src.title, description: src.description, category: src.category, originalPrice: src.originalPrice, rescuePrice: src.rescuePrice, qty: src.qtyTotal, diet: src.diet, allergens: src.allergens, surpriseBag: src.surpriseBag, storageNote: src.storageNote || "", donateRest: src.donateRest }
     : { title: "", description: "", category: "Bakery", originalPrice: "", rescuePrice: "", qty: 10, diet: "", allergens: [], surpriseBag: false, storageNote: "", donateRest: true, donationOnly: false, riskTag: "" };
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
+      {returnTo && <Link href={returnTo} className="inline-flex min-h-[44px] w-fit items-center gap-2 text-sm font-bold text-tomato">← {t("vform.backKitchen")}</Link>}
       <div>
         <p className="eyebrow text-burgundy">{v.businessName}</p>
         <h1 className="page-title">{src ? t("vform.quickListDup") : t("vform.quickList")}</h1>
       </div>
-      <ListingForm mode="create" init={init} templates={db.templates.filter((t) => t.vendorId === v.id)} serverNow={now(db)} outlets={scope.outlets.map((o) => ({ id: o.id, label: o.name ?? o.address }))} defaultOutletId={src?.outletId ?? (scope.selected !== "all" ? scope.selected : undefined)} features={{ autoMarkdown: cfg(db).flags.autoMarkdown, maxDiscountPct: cfg(db).maxDiscountPct, priorityOptions: cfg(db).flags.priorityWindow ? cfg(db).priorityOptions : [] }} />
+      <ListingForm mode="create" init={init} templates={db.templates.filter((t) => t.vendorId === v.id)} serverNow={now(db)} outlets={scope.outlets.map((o) => ({ id: o.id, label: o.name ?? o.address }))} defaultOutletId={src?.outletId ?? kitchenOutlet ?? (scope.selected !== "all" ? scope.selected : undefined)} returnTo={returnTo} features={{ autoMarkdown: cfg(db).flags.autoMarkdown, maxDiscountPct: cfg(db).maxDiscountPct, priorityOptions: cfg(db).flags.priorityWindow ? cfg(db).priorityOptions : [] }} />
     </div>
   );
 }

@@ -12,6 +12,8 @@ export type FormInit = {
   diet: Diet | ""; allergens: string[]; surpriseBag: boolean; storageNote: string; donateRest: boolean;
   windowStart?: string; windowEnd?: string; preparedAt?: string; safeUntil?: string;
   donationOnly?: boolean; riskTag?: RiskTag | "";
+  /** the picture of the dish (optional): a private upload of the vendor team */
+  imageUrl?: string;
   /** P2: steps that have not run yet (edit mode) */
   priceSteps?: { effectiveAt: string; discountPct: number }[];
   priorityMinutes?: number | "";
@@ -26,7 +28,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const toLocal = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : "");
 
-export function ListingForm({ mode, listingId, init, templates = [], serverNow, outlets = [], defaultOutletId, features = { autoMarkdown: false, maxDiscountPct: 80 }, appliedSteps = [] }: { mode: "create" | "edit"; listingId?: string; init: FormInit; templates?: Template[]; serverNow: number; outlets?: { id: string; label: string }[]; defaultOutletId?: string; features?: FormFeatures; appliedSteps?: { effectiveAt: string; discountPct: number }[] }) {
+export function ListingForm({ mode, listingId, init, templates = [], serverNow, outlets = [], defaultOutletId, returnTo, features = { autoMarkdown: false, maxDiscountPct: 80 }, appliedSteps = [] }: { mode: "create" | "edit"; listingId?: string; init: FormInit; templates?: Template[]; serverNow: number; outlets?: { id: string; label: string }[]; defaultOutletId?: string; returnTo?: string; features?: FormFeatures; appliedSteps?: { effectiveAt: string; discountPct: number }[] }) {
   const { t: tr, fmt } = useT();
   const [steps, setSteps] = useState<{ at: string; pct: string }[]>([]);
   const [schedMsg, setSchedMsg] = useState<string | null>(null);
@@ -41,6 +43,8 @@ export function ListingForm({ mode, listingId, init, templates = [], serverNow, 
   const [elapsed, setElapsed] = useState(0);
   const [sugg, setSugg] = useState<Suggestion | null>(null);
   const [suggErr, setSuggErr] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoErr, setPhotoErr] = useState<string | null>(null);
 
   useEffect(() => {
     // Defaults computed from the server clock, shown in the device's local time.
@@ -96,13 +100,25 @@ export function ListingForm({ mode, listingId, init, templates = [], serverNow, 
     setF((x) => ({ ...x, title: t.title, description: t.description, category: t.category, originalPrice: t.originalPrice, rescuePrice: t.rescuePrice, diet: t.diet, allergens: t.allergens, surpriseBag: t.surpriseBag, storageNote: t.storageNote || "", qty: t.qty ?? x.qty, donateRest: t.donateRest ?? x.donateRest, donationOnly: t.donationOnly ?? false, riskTag: t.riskTag ?? "" }));
   };
 
+  const addPhoto = async (file?: File) => {
+    if (!file) return;
+    setPhotoErr(null); setPhotoBusy(true);
+    try {
+      const fd = new FormData(); fd.set("file", file);
+      const res = await fetch("/api/uploads", { method: "POST", body: fd });
+      const j = await res.json().catch(() => ({ ok: false, error: tr("onb.uploadFailed") }));
+      if (!j.ok) throw new Error(j.error);
+      set("imageUrl", j.data.url as string);
+    } catch (e) { setPhotoErr((e as Error).message); } finally { setPhotoBusy(false); }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     const payload = {
       title: f.title, description: f.description, category: f.category, originalPrice: Number(f.originalPrice) || 0, rescuePrice: f.donationOnly ? 0 : Number(f.rescuePrice),
-      donationOnly: !!f.donationOnly, riskTag: f.riskTag || undefined,
+      donationOnly: !!f.donationOnly, riskTag: f.riskTag || undefined, ...(f.imageUrl ? { imageUrl: f.imageUrl } : {}),
       qty: Number(f.qty), diet: f.diet, allergens: f.allergens, surpriseBag: f.surpriseBag, storageNote: f.storageNote, donateRest: f.donateRest,
       windowStart: fromLocal(times.start), windowEnd: fromLocal(times.end), preparedAt: fromLocal(times.prepared), safeUntil: times.safe ? fromLocal(times.safe) : undefined,
       safetyDeclaration: declared,
@@ -113,7 +129,7 @@ export function ListingForm({ mode, listingId, init, templates = [], serverNow, 
     try {
       if (mode === "create") await api("/api/vendor/listings", payload);
       else await api(`/api/vendor/listings/${listingId}`, payload, "PATCH");
-      router.push("/v");
+      router.push(returnTo ?? "/v");
       router.refresh();
     } catch (er) {
       setErr((er as Error).message);
@@ -142,6 +158,19 @@ export function ListingForm({ mode, listingId, init, templates = [], serverNow, 
         )}
         <label className="label">{tr("vform.foodTitle")}<input className="input" required value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={80} /></label>
         <label className="label">{tr("vform.description")}<textarea className="input min-h-[70px]" value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
+        <div>
+          <p className="label">{tr("vform.photo")} <span className="font-normal">{tr("vform.photoHint")}</span></p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {f.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={f.imageUrl} alt={tr("vform.photoPreview")} className="h-24 w-32 rounded-lg border border-line object-cover" />
+            )}
+            <label className="btn-quiet !min-h-[48px] cursor-pointer"><span aria-hidden="true">📷</span>{photoBusy ? tr("rr.uploading") : f.imageUrl ? tr("vform.photoChange") : tr("vform.photoAdd")}
+              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" disabled={photoBusy} onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
+            {f.imageUrl && mode === "create" && <button type="button" className="btn-quiet !min-h-[48px]" onClick={() => set("imageUrl", undefined)}>{tr("vform.photoRemove")}</button>}
+          </div>
+          {photoErr && <p role="alert" className="mt-1 text-sm font-semibold text-tomato">{photoErr}</p>}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="label">{tr("vform.category")}
             <select className="input" value={f.category} onChange={(e) => set("category", e.target.value as Category)}>

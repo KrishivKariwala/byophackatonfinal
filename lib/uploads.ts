@@ -20,6 +20,13 @@ export async function saveUpload(userId: string, file: File): Promise<string> {
   return `/api/uploads/${name}`;
 }
 
+/** Whether this file is the picture of a listing: those are shown to customers, so anyone may open them. */
+export async function isListingPhoto(name: string): Promise<boolean> {
+  const { readDb } = await import("./store");
+  const url = `/api/uploads/${name}`;
+  return (await readDb()).listings.some((l) => l.imageUrl === url);
+}
+
 export function readUpload(name: string): { data: Buffer; type: string } | null {
   if (!/^[\w.-]+$/.test(name) || name.includes("..")) return null;
   const p = path.join(DIR(), name);

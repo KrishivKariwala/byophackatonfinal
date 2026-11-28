@@ -1,0 +1,168 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ImagePlus, Trash2 } from "lucide-react";
+import { api } from "@/components/client";
+import { useT } from "@/components/I18n";
+import { hoodLabel } from "@/components/i18n-helpers";
+import { NEIGHBOURHOODS, type Neighbourhood } from "@/lib/geo";
+import { NGO_TYPES, VENDOR_TYPES } from "@/lib/application-fields";
+
+export type ApplicationInit = Record<string, string | number | boolean | string[] | undefined>;
+
+/**
+ * The registration questions, in sections. A vendor answers about the business and its food licence; an NGO about the organisation, its registration and how it
+ * will collect food. The admin reads exactly these answers to verify them, so every question is there for a reason (see lib/application-fields.ts).
+ * Sending again after "more details needed" uses the same form. Once verified it is read-only.
+ */
+export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"; init: ApplicationInit; locked?: boolean }) {
+  const { t } = useT();
+  const router = useRouter();
+  const [f, setF] = useState<ApplicationInit>(init);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [upErr, setUpErr] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const docsKey = kind === "vendor" ? "documents" : "registrationDocs";
+  const docs = (f[docsKey] as string[]) ?? [];
+  const hood = ((f.neighbourhood as string) || "Koramangala") as Neighbourhood;
+  const set = (k: string, v: ApplicationInit[string]) => setF((x) => ({ ...x, [k]: v }));
+  const str = (k: string) => String(f[k] ?? "");
+
+  const upload = async (file: File): Promise<string> => {
+    const fd = new FormData(); fd.set("file", file);
+    const res = await fetch("/api/uploads", { method: "POST", body: fd });
+    const j = await res.json().catch(() => ({ ok: false, error: t("onb.uploadFailed") }));
+    if (!j.ok) throw new Error(j.error);
+    return j.data.url as string;
+  };
+  const addDocs = async (list: FileList | null) => {
+    if (!list?.length) return;
+    setUpErr(null); setUploading(true);
+    try { const urls: string[] = []; for (const file of Array.from(list).slice(0, 6 - docs.length)) urls.push(await upload(file)); set(docsKey, [...docs, ...urls]); }
+    catch (e) { setUpErr((e as Error).message); } finally { setUploading(false); }
+  };
+  const addLogo = async (file?: File) => { if (!file) return; setUpErr(null); try { set("logoUrl", await upload(file)); } catch (e) { setUpErr((e as Error).message); } };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    const c = NEIGHBOURHOODS[hood];
+    const num = (k: string) => (str(k).trim() === "" ? undefined : Number(str(k)));
+    const core = { phone: str("phone"), email: str("email"), address: str("address"), neighbourhood: hood, lat: c.lat, lng: c.lng };
+    const body = kind === "vendor"
+      ? { ...core, businessName: str("businessName"), contactName: str("contactName"), fssaiNumber: str("fssaiNumber").replace(/\s/g, ""), operatingHours: str("operatingHours"), payoutUpi: str("payoutUpi"), documents: docs, payAtPickup: !!f.payAtPickup, logoUrl: (f.logoUrl as string) || undefined,
+          details: { businessType: str("businessType"), yearsOperating: num("yearsOperating"), outletCount: num("outletCount"), fssaiExpiry: str("fssaiExpiry"), gstin: str("gstin"), website: str("website"), surplusKind: str("surplusKind"), surplusPerDay: num("surplusPerDay"), declaration: !!f.declaration } }
+      : { ...core, orgName: str("orgName"), contactPerson: str("contactPerson"), serviceAreaKm: num("serviceAreaKm") ?? 5, capacityMeals: num("capacityMeals"), handlingArrangements: str("handlingArrangements"), fssaiInfo: str("fssaiInfo"), registrationNumber: str("registrationNumber"), eightyGNumber: str("eightyGNumber"), eightyGValidUntil: str("eightyGValidUntil"), registrationDocs: docs,
+          details: { orgType: str("orgType"), yearEstablished: num("yearEstablished"), beneficiaries: str("beneficiaries"), volunteers: num("volunteers"), hasVehicle: !!f.hasVehicle, hasColdStorage: !!f.hasColdStorage, website: str("website"), declaration: !!f.declaration } };
+    try { await api(`/api/${kind}/onboarding`, body); setMsg({ ok: true, text: t("reg.sent") }); router.refresh(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    catch (er) { setMsg({ ok: false, text: (er as Error).message }); }
+    finally { setBusy(false); }
+  };
+
+  const section = (id: string, n: number, title: string, help: string, body: React.ReactNode) => (
+    <section className="card flex flex-col gap-4 p-5" aria-labelledby={`af-${id}`}>
+      <div><h2 id={`af-${id}`} className="editorial text-2xl"><span className="mr-2 text-tomato">{n}.</span>{title}</h2><p className="text-sm text-muted">{help}</p></div>
+      {body}
+    </section>
+  );
+  const field = (label: string, input: React.ReactNode, hint?: string, wide = false) => <label className={`label ${wide ? "sm:col-span-2" : ""}`}>{label}{input}{hint && <span className="font-normal">{hint}</span>}</label>;
+  const text = (k: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => <input className="input" value={str(k)} onChange={(e) => set(k, e.target.value)} {...extra} />;
+  const numeric = (k: string, max = 6) => <input className="input" inputMode="numeric" value={str(k)} onChange={(e) => set(k, e.target.value.replace(/\D/g, "").slice(0, max))} />;
+  const check = (k: string, label: string) => <label className="flex min-h-[44px] items-center gap-3 text-sm font-semibold"><input type="checkbox" className="h-5 w-5 accent-tomato" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} />{label}</label>;
+  const files = (label: string, hint: string, urls: string[], remove: (u: string) => void, add: (l: FileList | null) => void, accept: string, many: boolean) => (
+    <div className="sm:col-span-2"><p className="label">{label}</p>
+      <p className="text-xs text-muted">{hint}</p>
+      {urls.length > 0 && <ul className="mt-2 flex flex-wrap gap-2">{urls.map((u, i) => (<li key={u} className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2 py-1 text-xs font-semibold"><a href={u} target="_blank" rel="noopener noreferrer" className="underline">{t("reg.file", { n: i + 1 })}</a>{!locked && <button type="button" className="grid h-9 w-9 place-items-center rounded-full hover:bg-sand" aria-label={t("reg.removeFile", { n: i + 1 })} onClick={() => remove(u)}><Trash2 size={14} aria-hidden="true" /></button>}</li>))}</ul>}
+      {!locked && <label className="btn-quiet mt-2 !min-h-[48px] w-fit cursor-pointer"><ImagePlus size={18} aria-hidden="true" />{uploading ? t("rr.uploading") : t("reg.addFile")}<input type="file" accept={accept} multiple={many} className="sr-only" disabled={uploading} onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>}
+    </div>
+  );
+  const areaField = field(t("rr.f.area"), <select className="input" value={hood} onChange={(e) => set("neighbourhood", e.target.value)}>{Object.keys(NEIGHBOURHOODS).map((h) => <option key={h} value={h}>{hoodLabel(t, h)}</option>)}</select>);
+  const declaration = section("declare", kind === "vendor" ? 6 : 5, t("reg.sec.declare"), t("reg.sec.declareHelp"), check("declaration", t(kind === "vendor" ? "reg.declareVendor" : "reg.declareNgo")));
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-xl border p-4 text-sm font-semibold ${msg.ok ? "border-veg bg-[#E6F2E9] text-veg" : "border-tomato bg-white text-tomato"}`}>{msg.text}</p>}
+      <fieldset disabled={locked} className="flex flex-col gap-5">
+        {kind === "vendor" ? <>
+          {section("biz", 1, t("reg.sec.business"), t("reg.sec.businessHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("rerr.f.businessName"), text("businessName", { required: true, maxLength: 80, autoComplete: "organization" }))}
+              {field(t("reg.f.businessType"), <select className="input" value={str("businessType")} onChange={(e) => set("businessType", e.target.value)}><option value="">{t("reg.choose")}</option>{VENDOR_TYPES.map((x) => <option key={x} value={x}>{t(`reg.type.${x}`)}</option>)}</select>)}
+              {field(t("reg.f.yearsOperating"), numeric("yearsOperating", 3))}
+              {field(t("reg.f.outletCount"), numeric("outletCount", 3))}
+              {field(t("rr.f.contactName"), text("contactName", { autoComplete: "name" }))}
+              {field(t("rr.f.email"), text("email", { type: "email", autoComplete: "email" }))}
+              {field(t("reg.f.website"), text("website", { type: "url", inputMode: "url", placeholder: "https://" }), t("reg.f.websiteHint"), true)}
+            </div>
+          ))}
+          {section("loc", 2, t("reg.sec.location"), t("reg.sec.locationHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("rr.f.address"), text("address", { maxLength: 200, autoComplete: "street-address" }), undefined, true)}
+              {areaField}
+              {field(t("rr.f.hours"), text("operatingHours", { maxLength: 80, placeholder: "10:00-23:00" }))}
+              <div className="sm:col-span-2">{check("payAtPickup", t("onb.acceptPap"))}</div>
+            </div>
+          ))}
+          {section("licence", 3, t("reg.sec.licence"), t("reg.sec.licenceHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("onb.f.fssaiNumber"), text("fssaiNumber", { inputMode: "numeric", maxLength: 20 }), t("reg.f.fssaiHint"))}
+              {field(t("reg.f.fssaiExpiry"), text("fssaiExpiry", { type: "date" }))}
+              {field(t("reg.f.gstin"), text("gstin", { maxLength: 15, className: "input uppercase" }), t("reg.f.gstinHint"))}
+              {files(t("reg.f.licenceFile"), t("reg.f.licenceFileHint"), docs, (u) => set(docsKey, docs.filter((x) => x !== u)), addDocs, "image/jpeg,image/png,image/webp,application/pdf", true)}
+            </div>
+          ))}
+          {section("pay", 4, t("reg.sec.payout"), t("reg.sec.payoutHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">{field(t("onb.f.payoutUpi"), text("payoutUpi", { maxLength: 60, placeholder: "name@bank" }))}
+              <div>{files(t("onb.logo"), t("reg.f.logoHint"), f.logoUrl ? [f.logoUrl as string] : [], () => set("logoUrl", undefined), (l) => addLogo(l?.[0]), "image/jpeg,image/png,image/webp", false)}</div></div>
+          ))}
+          {section("surplus", 5, t("reg.sec.surplus"), t("reg.sec.surplusHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("reg.f.surplusKind"), text("surplusKind", { maxLength: 200 }), t("reg.f.surplusKindHint"), true)}
+              {field(t("reg.f.surplusPerDay"), numeric("surplusPerDay", 4))}
+            </div>
+          ))}
+        </> : <>
+          {section("org", 1, t("reg.sec.org"), t("reg.sec.orgHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("onb.f.orgName"), text("orgName", { maxLength: 80, autoComplete: "organization" }))}
+              {field(t("reg.f.orgType"), <select className="input" value={str("orgType")} onChange={(e) => set("orgType", e.target.value)}><option value="">{t("reg.choose")}</option>{NGO_TYPES.map((x) => <option key={x} value={x}>{t(`reg.type.${x}`)}</option>)}</select>)}
+              {field(t("reg.f.yearEstablished"), numeric("yearEstablished", 4))}
+              {field(t("onb.f.registrationNumber"), text("registrationNumber", { maxLength: 60 }), t("reg.f.regHint"))}
+              {field(t("onb.f.contactPerson"), text("contactPerson", { autoComplete: "name" }))}
+              {field(t("rr.f.email"), text("email", { type: "email", autoComplete: "email" }))}
+              {field(t("reg.f.website"), text("website", { type: "url", inputMode: "url", placeholder: "https://" }), t("reg.f.websiteHint"), true)}
+            </div>
+          ))}
+          {section("reach", 2, t("reg.sec.reach"), t("reg.sec.reachHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("onb.f.collectionAddress"), text("address", { maxLength: 200, autoComplete: "street-address" }), undefined, true)}
+              {areaField}
+              {field(t("onb.f.serviceAreaKm"), numeric("serviceAreaKm", 3))}
+              {field(t("reg.f.beneficiaries"), text("beneficiaries", { maxLength: 200 }), t("reg.f.beneficiariesHint"), true)}
+            </div>
+          ))}
+          {section("cap", 3, t("reg.sec.capacity"), t("reg.sec.capacityHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field(t("onb.f.capacityMeals"), numeric("capacityMeals", 5))}
+              {field(t("reg.f.volunteers"), numeric("volunteers", 5))}
+              {field(t("onb.f.handling"), text("handlingArrangements", { maxLength: 300 }), t("reg.f.handlingHint"), true)}
+              <div className="flex flex-col sm:col-span-2">{check("hasVehicle", t("reg.f.hasVehicle"))}{check("hasColdStorage", t("reg.f.hasColdStorage"))}</div>
+            </div>
+          ))}
+          {section("docs", 4, t("reg.sec.docs"), t("reg.sec.docsHelp"), (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {files(t("reg.f.regFile"), t("reg.f.regFileHint"), docs, (u) => set(docsKey, docs.filter((x) => x !== u)), addDocs, "image/jpeg,image/png,image/webp,application/pdf", true)}
+              {field(t("onb.f.eightyGNumber"), text("eightyGNumber", { maxLength: 40 }), t("onb.eightyGHelp"))}
+              {field(t("onb.eightyGUntil"), text("eightyGValidUntil", { type: "date" }))}
+              {field(t("onb.f.fssaiInfo"), text("fssaiInfo", { maxLength: 200 }), undefined, true)}
+            </div>
+          ))}
+        </>}
+        {declaration}
+        {upErr && <p role="alert" className="text-sm font-semibold text-tomato">{upErr}</p>}
+        {!locked && <div className="flex flex-col gap-2 rounded-xl bg-cream p-5"><p className="text-sm font-semibold text-burgundy">{t("reg.submitExplain")}</p><button className="btn-primary !min-h-[52px] w-fit !px-8 text-base" disabled={busy || uploading}>{busy ? t("onb.submitting") : t("reg.submit")}</button></div>}
+      </fieldset>
+      {locked && <p className="text-sm font-semibold text-veg">{t("onb.locked")}</p>}
+    </form>
+  );
+}

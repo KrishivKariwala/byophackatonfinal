@@ -59,14 +59,29 @@ describe("phone sign-in: find or create", () => {
     await expect(auth.loginOrSignup({ name: "Asha", phone: "+91 98765 43210", role: "wizard" })).rejects.toMatchObject({ code: "role_invalid" });
   });
 
-  it("lands vendors and NGOs without an application on onboarding, and existing ones on their dashboard", async () => {
-    const v = await auth.loginOrSignup({ name: "New Vendor", phone: "+91 97000 11111", role: "vendor" });
-    expect(v.home).toBe("/v/onboarding");
-    const n = await auth.loginOrSignup({ name: "New NGO", phone: "+91 97000 22222", role: "ngo" });
-    expect(n.home).toBe("/n/onboarding");
+  it("vendors and NGOs cannot just sign in with an unknown number: they register first; existing ones land on their dashboard", async () => {
+    await expect(auth.loginOrSignup({ name: "New Vendor", phone: "+91 97000 11111", role: "vendor" })).rejects.toMatchObject({ code: "no_account" });
+    await expect(auth.loginOrSignup({ name: "New NGO", phone: "+91 97000 22222", role: "ngo" })).rejects.toMatchObject({ code: "no_account" });
     const ravi = await auth.loginOrSignup({ phone: "+91 90000 01001", role: "vendor" }); // seeded Ravi
     expect(ravi.home).toBe("/v");
     expect(ravi.profile.id).toBe("u_ravi");
+  });
+
+  it("registering creates the account (no application yet) and lands on the registration page", async () => {
+    const v = await auth.registerApplicantAccount({ name: "New Vendor", phone: "+91 97000 11111", role: "vendor" });
+    expect(v.home).toBe("/v/onboarding");
+    const n = await auth.registerApplicantAccount({ name: "New NGO", phone: "+91 97000 22222", role: "ngo" });
+    expect(n.home).toBe("/n/onboarding");
+    // the same number now signs in to the same account
+    const again = await auth.loginOrSignup({ phone: "+91 97000 11111", role: "vendor" });
+    expect(again.profile.id).toBe(v.profile.id);
+    expect(again.home).toBe("/v/onboarding");
+    await expect(auth.registerApplicantAccount({ name: "New Vendor", phone: "+91 97000 11111", role: "vendor" })).rejects.toMatchObject({ code: "already_registered" });
+    await expect(auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 11111", role: "ngo" })).rejects.toMatchObject({ code: "role_mismatch" });
+    await expect(auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 33333", role: "customer" })).rejects.toMatchObject({ code: "role_invalid" });
+    await expect(auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 33333", role: "admin" })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(auth.registerApplicantAccount({ name: "X", phone: "+91 97000 33333", role: "vendor" })).rejects.toMatchObject({ code: "name_required" });
+    await expect(auth.registerApplicantAccount({ name: "Xy Z", phone: "123", role: "vendor" })).rejects.toMatchObject({ code: "phone_invalid" });
   });
 
   it("the account creation is audit-logged", async () => {

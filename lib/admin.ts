@@ -18,7 +18,7 @@ export async function approvalsQueue(db?: DB) {
   db ??= await readDb();
   const vendors = db.vendors.filter((v) => v.status !== "Approved").map((v) => {
     const o = db.outlets.find((x) => x.vendorId === v.id);
-    return { key: `vendor:${v.id}`, kind: "vendor" as const, id: v.id, name: v.businessName, status: v.status, reason: v.rejectionReason, submittedAt: v.createdAt,
+    return { key: `vendor:${v.id}`, kind: "vendor" as const, id: v.id, name: v.businessName, status: v.status, needsInfo: !!v.needsInfo, reason: v.rejectionReason, submittedAt: v.createdAt,
       fields: [["Contact", `${v.contactName} · ${v.phone}`], ["FSSAI", v.fssaiNumber], ["Address", o?.address ?? "—"], ["Hours", v.operatingHours], ["Payout UPI", v.payoutUpi]] as [string, string][],
       /** Same facts as `fields`, as catalog keys (`adm.f.*` labels, optional `valueKey` + `vars` for composed values) so the page can translate them. */
       rows: [
@@ -28,7 +28,7 @@ export async function approvalsQueue(db?: DB) {
       documents: [...v.documents, ...(v.logoUrl ? [v.logoUrl] : [])] };
   });
   const ngos = db.ngos.filter((n) => n.status !== "Approved").map((n) => ({
-    key: `ngo:${n.id}`, kind: "ngo" as const, id: n.id, name: n.orgName, status: n.status, reason: n.rejectionReason, submittedAt: n.createdAt,
+    key: `ngo:${n.id}`, kind: "ngo" as const, id: n.id, name: n.orgName, status: n.status, needsInfo: !!n.needsInfo, reason: n.rejectionReason, submittedAt: n.createdAt,
     fields: [["Contact", `${n.contactPerson} · ${n.phone}`], ["Address", n.address], ["Capacity", `${n.capacityMeals} meals/day`], ["Service area", `${n.serviceAreaKm} km`], ["Handling", n.handlingArrangements], ["Registration no.", n.registrationNumber ?? "—"], ["80G", n.eightyG ? `${n.eightyG.number} (valid until ${n.eightyG.validUntil}), verify before approving` : "none"]] as [string, string][],
     rows: [
       { key: "contact", value: `${n.contactPerson} · ${n.phone}` }, { key: "address", value: n.address },
