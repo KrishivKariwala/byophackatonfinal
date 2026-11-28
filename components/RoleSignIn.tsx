@@ -72,7 +72,7 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
   };
 
   return (
-    <div ref={root} className="grid min-h-[calc(100svh-190px)] lg:grid-cols-2">
+    <div ref={root} className="rs-root grid min-h-[calc(100svh-190px)] lg:grid-cols-2">
       {/* ------------------------------------------------ left: the slice you picked */}
       <section className={`rs-panel relative flex flex-col items-center justify-center overflow-hidden px-6 pb-12 pt-24 text-center sm:px-10 lg:py-14 ${th.panel}`} aria-label={t("rs.signInAs", { role: label })}>
         {/* the back button is pinned to the corner so the text group below sits in the true centre of the panel.

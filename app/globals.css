@@ -94,3 +94,6 @@ html[data-sap-intro] .intro-root { display: none !important; }
 /* Refresh / returning visitors: hide what the quick re-entry animates until its start states are set (prevents a flash of the finished page).
    The attribute is set before first paint by the script in app/layout.tsx and removed by components/Landing.tsx. */
 html[data-sap-quick] :is(.hero-fade, .hero-word, .plate-wrap, .decor) { opacity: 0; }
+
+/* The customer, vendor and NGO sign-in screens run straight into the footer: the footer's usual top margin would leave an empty band between them. */
+main:has(.rs-root) + footer { margin-top: 0; }
