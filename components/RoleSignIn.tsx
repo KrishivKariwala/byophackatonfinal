@@ -28,7 +28,7 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
   const { t } = useT();
   const th = THEME[role];
   const label = t(`rs.label.${role}`);
-  const [step, setStep] = useState<"phone" | "otp">("phone");
+  const [step, setStep] = useState<"phone" | "otp" | "name">("phone"); // "name": a new vendor / NGO number was verified on Sign in, so it carries straight on into registering
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -67,7 +67,8 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
       const msg = (e as Error).message, code = (e as { code?: string }).code ?? null;
       setErr(msg); setErrCode(code);
       if (code === "name_required") { setStep("phone"); setOtp(""); setTimeout(() => nameRef.current?.focus(), 0); }
-      if (code === "no_account" || code === "already_registered") { setStep("phone"); setOtp(""); }
+      if (code === "no_account") { setErr(null); setErrCode(null); setMode("register"); setStep("name"); setTimeout(() => nameRef.current?.focus(), 0); } // the code was right: no need to start again, just ask for the name
+      if (code === "already_registered") { setStep("phone"); setOtp(""); }
     } finally { setBusy(false); }
   };
 
@@ -78,7 +79,7 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
   };
 
   return (
-    <div ref={root} className="rs-root grid min-h-[calc(100svh-190px)] lg:grid-cols-2">
+    <div ref={root} className="rs-root -mb-16 grid min-h-[calc(100svh-190px)] lg:grid-cols-2">
       {/* ------------------------------------------------ left: the slice you picked */}
       <section className={`rs-panel relative flex flex-col items-center justify-center overflow-hidden px-6 pb-12 pt-24 text-center sm:px-10 lg:py-14 ${th.panel}`} aria-label={t("rs.signInAs", { role: label })}>
         {/* the back button is pinned to the corner so the text group below sits in the true centre of the panel.
@@ -109,7 +110,7 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
           )}
           <div>
             <h2 className="editorial text-3xl">{reg ? t("reg.title", { role: label }) : t("rs.signInAs", { role: label })}</h2>
-            <p className="mt-1 text-sm text-muted">{reg && step === "phone" ? t("reg.intro.short") : step === "phone" ? t("rs.enterPhone") : t("rs.enterCode", { phone })}</p>
+            <p className="mt-1 text-sm text-muted">{step === "name" ? t("reg.noAccountYet") : reg && step === "phone" ? t("reg.intro.short") : step === "phone" ? t("rs.enterPhone") : t("rs.enterCode", { phone })}</p>
           </div>
 
           {actor && actor.role !== role && (
@@ -118,7 +119,15 @@ export function RoleSignIn({ role, actor, skipName, next, refCode }: { role: Rol
             </p>
           )}
 
-          {step === "phone" ? (
+          {step === "name" ? (
+            <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (name.trim().length >= 2 && !busy) verify(); }}>
+              <label className="label">{t("reg.name")}
+                <input ref={nameRef} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} required autoFocus />
+              </label>
+              <button className="btn-primary !min-h-[48px]" disabled={busy || name.trim().length < 2}>{busy ? t("rs.checking") : t("reg.continueQuestions")} <ArrowRight size={16} aria-hidden="true" /></button>
+              <button type="button" className="btn-quiet" onClick={() => { setStep("phone"); setOtp(""); setErr(null); }}>{t("rs.otherNumber")}</button>
+            </form>
+          ) : step === "phone" ? (
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (phoneOk && !(reg && name.trim().length < 2)) { setErr(null); setStep("otp"); } }}>
               <label className="label">{t("rs.mobile")}
                 <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" inputMode="tel" autoComplete="tel" autoFocus />

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     rateLimit(`otp:${normalizePhone(b.phone)}`, 8, 10 * 60_000);
     if (b.otp !== "123456") throw new RuleError("otp_invalid", "Incorrect code. In demo mode the code is 123456.");
     const { profile, home } = await registerApplicantAccount({ name: b.name, phone: b.phone, role: b.role });
-    await setSession(profile.id);
+    await setSession(profile.id, profile);
     await deviceId();
     return { id: profile.id, role: profile.role, home };
   });

@@ -6,7 +6,7 @@ import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
 import { hoodLabel } from "@/components/i18n-helpers";
 import { NEIGHBOURHOODS, type Neighbourhood } from "@/lib/geo";
-import { NGO_TYPES, VENDOR_TYPES } from "@/lib/application-fields";
+import { FSSAI_TYPES, MONTHLY_SALES, NGO_TYPES, VENDOR_TYPES } from "@/lib/application-fields";
 
 export type ApplicationInit = Record<string, string | number | boolean | string[] | undefined>;
 
@@ -51,9 +51,9 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
     const core = { phone: str("phone"), email: str("email"), address: str("address"), neighbourhood: hood, lat: c.lat, lng: c.lng };
     const body = kind === "vendor"
       ? { ...core, businessName: str("businessName"), contactName: str("contactName"), fssaiNumber: str("fssaiNumber").replace(/\s/g, ""), operatingHours: str("operatingHours"), payoutUpi: str("payoutUpi"), documents: docs, payAtPickup: !!f.payAtPickup, logoUrl: (f.logoUrl as string) || undefined,
-          details: { businessType: str("businessType"), yearsOperating: num("yearsOperating"), outletCount: num("outletCount"), fssaiExpiry: str("fssaiExpiry"), gstin: str("gstin"), website: str("website"), surplusKind: str("surplusKind"), surplusPerDay: num("surplusPerDay"), declaration: !!f.declaration } }
+          details: { businessType: str("businessType"), yearsOperating: num("yearsOperating"), outletCount: num("outletCount"), staffCount: num("staffCount"), dailyCustomers: num("dailyCustomers"), monthlySales: str("monthlySales"), fssaiType: str("fssaiType"), tradeLicence: str("tradeLicence"), fssaiExpiry: str("fssaiExpiry"), gstin: str("gstin"), website: str("website"), surplusKind: str("surplusKind"), surplusPerDay: num("surplusPerDay"), declaration: !!f.declaration } }
       : { ...core, orgName: str("orgName"), contactPerson: str("contactPerson"), serviceAreaKm: num("serviceAreaKm") ?? 5, capacityMeals: num("capacityMeals"), handlingArrangements: str("handlingArrangements"), fssaiInfo: str("fssaiInfo"), registrationNumber: str("registrationNumber"), eightyGNumber: str("eightyGNumber"), eightyGValidUntil: str("eightyGValidUntil"), registrationDocs: docs,
-          details: { orgType: str("orgType"), yearEstablished: num("yearEstablished"), beneficiaries: str("beneficiaries"), volunteers: num("volunteers"), hasVehicle: !!f.hasVehicle, hasColdStorage: !!f.hasColdStorage, website: str("website"), declaration: !!f.declaration } };
+          details: { orgType: str("orgType"), yearEstablished: num("yearEstablished"), beneficiaries: str("beneficiaries"), peopleServedPerDay: num("peopleServedPerDay"), volunteers: num("volunteers"), headName: str("headName"), headPhone: str("headPhone"), panNumber: str("panNumber"), darpanId: str("darpanId"), has12A: !!f.has12A, hasFcra: !!f.hasFcra, hasVehicle: !!f.hasVehicle, hasColdStorage: !!f.hasColdStorage, website: str("website"), declaration: !!f.declaration } };
     try { await api(`/api/${kind}/onboarding`, body); setMsg({ ok: true, text: t("reg.sent") }); router.refresh(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     catch (er) { setMsg({ ok: false, text: (er as Error).message }); }
     finally { setBusy(false); }
@@ -90,6 +90,9 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
               {field(t("reg.f.businessType"), <select className="input" value={str("businessType")} onChange={(e) => set("businessType", e.target.value)}><option value="">{t("reg.choose")}</option>{VENDOR_TYPES.map((x) => <option key={x} value={x}>{t(`reg.type.${x}`)}</option>)}</select>)}
               {field(t("reg.f.yearsOperating"), numeric("yearsOperating", 3))}
               {field(t("reg.f.outletCount"), numeric("outletCount", 3))}
+              {field(t("reg.f.staffCount"), numeric("staffCount", 4))}
+              {field(t("reg.f.dailyCustomers"), numeric("dailyCustomers", 6), t("reg.f.dailyCustomersHint"))}
+              {field(t("reg.f.monthlySales"), <select className="input" value={str("monthlySales")} onChange={(e) => set("monthlySales", e.target.value)}><option value="">{t("reg.choose")}</option>{MONTHLY_SALES.map((x) => <option key={x} value={x}>{t(`reg.opt.monthlySales.${x}`)}</option>)}</select>, t("reg.f.monthlySalesHint"), true)}
               {field(t("rr.f.contactName"), text("contactName", { autoComplete: "name" }))}
               {field(t("rr.f.email"), text("email", { type: "email", autoComplete: "email" }))}
               {field(t("reg.f.website"), text("website", { type: "url", inputMode: "url", placeholder: "https://" }), t("reg.f.websiteHint"), true)}
@@ -106,8 +109,10 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
           {section("licence", 3, t("reg.sec.licence"), t("reg.sec.licenceHelp"), (
             <div className="grid gap-3 sm:grid-cols-2">
               {field(t("onb.f.fssaiNumber"), text("fssaiNumber", { inputMode: "numeric", maxLength: 20 }), t("reg.f.fssaiHint"))}
+              {field(t("reg.f.fssaiType"), <select className="input" value={str("fssaiType")} onChange={(e) => set("fssaiType", e.target.value)}><option value="">{t("reg.choose")}</option>{FSSAI_TYPES.map((x) => <option key={x} value={x}>{t(`reg.opt.fssaiType.${x}`)}</option>)}</select>, t("reg.f.fssaiTypeHint"))}
               {field(t("reg.f.fssaiExpiry"), text("fssaiExpiry", { type: "date" }))}
               {field(t("reg.f.gstin"), text("gstin", { maxLength: 15, className: "input uppercase" }), t("reg.f.gstinHint"))}
+              {field(t("reg.f.tradeLicence"), text("tradeLicence", { maxLength: 40 }), t("reg.f.tradeLicenceHint"))}
               {files(t("reg.f.licenceFile"), t("reg.f.licenceFileHint"), docs, (u) => set(docsKey, docs.filter((x) => x !== u)), addDocs, "image/jpeg,image/png,image/webp,application/pdf", true)}
             </div>
           ))}
@@ -128,6 +133,11 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
               {field(t("reg.f.orgType"), <select className="input" value={str("orgType")} onChange={(e) => set("orgType", e.target.value)}><option value="">{t("reg.choose")}</option>{NGO_TYPES.map((x) => <option key={x} value={x}>{t(`reg.type.${x}`)}</option>)}</select>)}
               {field(t("reg.f.yearEstablished"), numeric("yearEstablished", 4))}
               {field(t("onb.f.registrationNumber"), text("registrationNumber", { maxLength: 60 }), t("reg.f.regHint"))}
+              {field(t("reg.f.panNumber"), text("panNumber", { maxLength: 10, className: "input uppercase" }), t("reg.f.panHint"))}
+              {field(t("reg.f.darpanId"), text("darpanId", { maxLength: 20, className: "input uppercase" }), t("reg.f.darpanHint"))}
+              <div className="flex flex-col sm:col-span-2">{check("has12A", t("reg.f.has12A"))}{check("hasFcra", t("reg.f.hasFcra"))}</div>
+              {field(t("reg.f.headName"), text("headName", { maxLength: 60 }), t("reg.f.headHint"))}
+              {field(t("reg.f.headPhone"), text("headPhone", { type: "tel", inputMode: "tel", maxLength: 16, autoComplete: "off" }), t("reg.f.headPhoneHint"))}
               {field(t("onb.f.contactPerson"), text("contactPerson", { autoComplete: "name" }))}
               {field(t("rr.f.email"), text("email", { type: "email", autoComplete: "email" }))}
               {field(t("reg.f.website"), text("website", { type: "url", inputMode: "url", placeholder: "https://" }), t("reg.f.websiteHint"), true)}
@@ -139,6 +149,7 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
               {areaField}
               {field(t("onb.f.serviceAreaKm"), numeric("serviceAreaKm", 3))}
               {field(t("reg.f.beneficiaries"), text("beneficiaries", { maxLength: 200 }), t("reg.f.beneficiariesHint"), true)}
+              {field(t("reg.f.peopleServedPerDay"), numeric("peopleServedPerDay", 6))}
             </div>
           ))}
           {section("cap", 3, t("reg.sec.capacity"), t("reg.sec.capacityHelp"), (

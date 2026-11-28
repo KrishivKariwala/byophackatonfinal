@@ -21,13 +21,13 @@ const code = async (p: Promise<unknown>) => { try { await p; return "ok"; } catc
 const ADMIN = () => store.read().profiles.find((p) => p.role === "admin")!;
 const inFuture = () => new Date(Date.now() + 400 * 86_400_000).toISOString().slice(0, 10);
 
-const vendorDetails = (over: Record<string, unknown> = {}) => ({ businessType: "bakery", yearsOperating: 6, outletCount: 2, fssaiExpiry: inFuture(), surplusKind: "bread and cakes at closing", surplusPerDay: 25, declaration: true, ...over });
+const vendorDetails = (over: Record<string, unknown> = {}) => ({ businessType: "bakery", yearsOperating: 6, outletCount: 2, staffCount: 14, dailyCustomers: 220, monthlySales: "5to20", fssaiType: "state", fssaiExpiry: inFuture(), surplusKind: "bread and cakes at closing", surplusPerDay: 25, declaration: true, ...over });
 const vendorInput = (ownerId: string, over: Record<string, unknown> = {}) => ({
   businessName: "Hot Crust", contactName: "Sara", phone: "+91 90000 55555", email: "sara@example.com", address: "12 Church St, Bengaluru", neighbourhood: "Indiranagar",
   lat: 12.97, lng: 77.64, fssaiNumber: "12345678901234", operatingHours: "08:00-21:00", payoutUpi: "sara@okbank", documents: [`/api/uploads/${ownerId}-licence.jpg`], payAtPickup: true,
   details: vendorDetails(), ...over,
 });
-const ngoDetails = (over: Record<string, unknown> = {}) => ({ orgType: "trust", yearEstablished: 2014, beneficiaries: "120 children at a shelter home", volunteers: 12, hasVehicle: true, hasColdStorage: false, declaration: true, ...over });
+const ngoDetails = (over: Record<string, unknown> = {}) => ({ orgType: "trust", yearEstablished: 2014, beneficiaries: "120 children at a shelter home", peopleServedPerDay: 120, headName: "Fr. Thomas", headPhone: "+91 98450 12345", volunteers: 12, hasVehicle: true, hasColdStorage: false, declaration: true, ...over });
 const ngoInput = (ownerId: string, over: Record<string, unknown> = {}) => ({
   orgName: "Hope Home", contactPerson: "Joy", phone: "+91 90000 66666", address: "5 Lake Rd, Bengaluru", neighbourhood: "Jayanagar", lat: 12.93, lng: 77.58,
   serviceAreaKm: 8, capacityMeals: 60, handlingArrangements: "Insulated boxes, van pickup, served the same evening.", registrationNumber: "S/2014/123",
@@ -58,6 +58,25 @@ describe("registration answers are checked", () => {
     expect(run({ businessType: "spaceship" })).toBe("field_required");
     expect(run({ surplusKind: "" })).toBe("field_required");
     expect(run({ declaration: false })).toBe("reg_declaration_required");
+  });
+  it("vendor size and legitimacy answers: staff, customers a day, sales band, kind of FSSAI licence, optional shop licence", () => {
+    const run = (o: Record<string, unknown>) => { try { fields.cleanVendorDetails(vendorDetails(o), "2026-06-01"); return "ok"; } catch (e) { return (e as { code: string }).code; } };
+    expect(fields.cleanVendorDetails(vendorDetails({ tradeLicence: "SE/2019/4411" }), "2026-01-01")).toMatchObject({ staffCount: 14, dailyCustomers: 220, monthlySales: "5to20", fssaiType: "state", tradeLicence: "SE/2019/4411" });
+    expect(run({ staffCount: 0 })).toBe("number_range");
+    expect(run({ staffCount: "" })).toBe("field_required");
+    expect(run({ dailyCustomers: 999999 })).toBe("number_range");
+    expect(run({ monthlySales: "lots" })).toBe("field_required");
+    expect(run({ fssaiType: "" })).toBe("field_required");
+    expect(run({ tradeLicence: "x" })).toBe("field_short");
+  });
+  it("NGO legitimacy answers: head of the organisation and their phone, PAN and Darpan ID formats, 12A, FCRA, people served", () => {
+    const run = (o: Record<string, unknown>) => { try { fields.cleanNgoDetails(ngoDetails(o), 2026); return "ok"; } catch (e) { return (e as { code: string }).code; } };
+    expect(fields.cleanNgoDetails(ngoDetails({ panNumber: "abcde1234f", darpanId: "ka/2019/0123456", has12A: true, hasFcra: true }), 2026)).toMatchObject({ headName: "Fr. Thomas", headPhone: "9845012345", panNumber: "ABCDE1234F", darpanId: "KA/2019/0123456", has12A: true, hasFcra: true, peopleServedPerDay: 120 });
+    expect(run({ headName: "" })).toBe("field_required");
+    expect(run({ headPhone: "12345" })).toBe("head_phone_invalid");
+    expect(run({ panNumber: "12345" })).toBe("pan_invalid");
+    expect(run({ darpanId: "KA-2019-1" })).toBe("darpan_invalid");
+    expect(run({ peopleServedPerDay: 0 })).toBe("number_range");
   });
   it("NGO answers: type, year, who they serve, declaration", () => {
     expect(fields.cleanNgoDetails(ngoDetails(), 2026)).toMatchObject({ orgType: "trust", yearEstablished: 2014, volunteers: 12, hasVehicle: true, hasColdStorage: false });

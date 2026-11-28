@@ -36,7 +36,7 @@ export default async function ReviewApplication({ params }: { params: Promise<{ 
     [t("onb.f.serviceAreaKm"), `${n!.serviceAreaKm} km`], [t("onb.f.capacityMeals"), String(n!.capacityMeals)], [t("onb.f.handling"), n!.handlingArrangements], [t("onb.f.registrationNumber"), n!.registrationNumber ?? "—"],
     [t("onb.f.eightyGNumber"), n!.eightyG ? `${n!.eightyG.number} (${n!.eightyG.validUntil})` : "—"], [t("onb.f.fssaiInfo"), n!.fssaiInfo ?? "—"],
   ];
-  const answer = (k: string, val: string | number | boolean) => (k === "businessType" || k === "orgType" ? t(`reg.type.${val}`) : typeof val === "boolean" ? t(val ? "reg.yes" : "reg.no") : String(val));
+  const answer = (k: string, val: string | number | boolean) => (k === "businessType" || k === "orgType" ? t(`reg.type.${val}`) : k === "monthlySales" || k === "fssaiType" ? t(`reg.opt.${k}.${val}`) : k === "dailyCustomers" || k === "peopleServedPerDay" || k === "staffCount" ? fmt.number(Number(val)) : typeof val === "boolean" ? t(val ? "reg.yes" : "reg.no") : String(val));
   const chat: ChatMessage[] = view.messages.map((m) => ({ id: m.id, authorId: m.authorId, authorRole: m.authorRole, kind: m.type, text: m.text, attachments: m.attachments, at: m.at }));
   const state = r.status === "Pending" ? (r.needsInfo ? "NeedsInfo" : "Waiting") : r.status;
   return (

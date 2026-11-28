@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     rateLimit(`otp:${normalizePhone(b.phone)}`, 8, 10 * 60_000);
     if (b.otp !== "123456") throw new RuleError("otp_invalid", "Incorrect code. In demo mode the code is 123456.");
     const { profile, existing, home } = await loginOrSignup({ name: b.name, phone: b.phone, role: b.role });
-    await setSession(profile.id);
+    await setSession(profile.id, profile);
     // A referral code typed at sign-up applies to a brand-new customer. A bad code never blocks the sign-up: the reason is returned instead.
     let referral: { ok: boolean; error?: string } | undefined;
     if (!existing && profile.role === "customer" && b.referralCode?.trim()) {

@@ -35,12 +35,15 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     ok(await tabs.getByRole("button", { name: "Sign in" }).isVisible() && await tabs.getByRole("button", { name: "Register" }).isVisible(), "the vendor page has two options: Sign in and Register");
     ok(await v.getByRole("button", { name: /Skip, use demo vendor/ }).isVisible(), "the demo Skip account is still there");
     await shot(v, "01-signin");
-    // an unknown number cannot just sign in as a vendor
+    // a new number typed on the Sign in tab carries straight on into registering (no error, no starting again): the code, then the name, then the questions
     await v.getByLabel(/Mobile number/).fill(`+91 9${RUN}0 77001`); await v.getByRole("button", { name: "Send code" }).click();
     await v.getByLabel(/code/i).first().fill("123456"); await v.getByRole("button", { name: /Verify|Sign in/ }).last().click();
-    await alertOf(v).waitFor({ timeout: 10000 });
-    ok(/Register first/i.test(await alertOf(v).innerText()), "an unknown vendor number is told to register first");
+    await v.getByRole("button", { name: /Continue to the questions/ }).waitFor({ timeout: 10000 });
+    ok(/No account with this number yet/i.test(await v.locator("main").innerText()), "an unknown vendor number on Sign in is told it has no account and asked for a name, not turned away");
     await shot(v, "02-no-account");
+    await v.getByLabel(/Your name/).fill("Rahul Menon"); await v.getByRole("button", { name: /Continue to the questions/ }).click();
+    await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(await v.getByText("Staff").count() >= 0 && await v.getByLabel(/Kind of FSSAI licence/).isVisible(), "...and the registration questions follow straight after the code");
+    await v.context().clearCookies();
 
     // ---- register as a vendor
     await v.goto(srv.base + "/signin?role=vendor", { waitUntil: "networkidle" });
@@ -55,8 +58,8 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     // validation: an expired licence is refused
     const fill = async (p: Page, re: RegExp, val: string) => p.getByLabel(re).first().fill(val);
     await fill(v, /Business name/, "Hot Crust Bakery"); await fill(v, /Contact person/, "Sara Khan"); await fill(v, /Email/, "sara@example.com");
-    await v.getByLabel(/Type of business/).selectOption("bakery"); await fill(v, /Years in business/, "6"); await fill(v, /Number of outlets/, "2");
-    await fill(v, /Address/, "12 Church Street, Indiranagar"); await fill(v, /FSSAI licence/, "12345678901234"); await fill(v, /Licence valid until/, "2020-01-01");
+    await v.getByLabel(/Type of business/).selectOption("bakery"); await fill(v, /Years in business/, "6"); await fill(v, /Number of outlets/, "2"); await fill(v, /People who work there/, "14"); await fill(v, /Customers or orders a day/, "220"); await v.getByLabel(/Sales in a month/).selectOption("5to20");
+    await fill(v, /Address/, "12 Church Street, Indiranagar"); await v.getByLabel(/Kind of FSSAI licence/).selectOption("state"); await fill(v, /FSSAI licence \/ registration/, "12345678901234"); await fill(v, /Licence valid until/, "2020-01-01");
     await fill(v, /Opening hours/, "08:00-21:00"); await fill(v, /Payout UPI/, "sara@okbank"); await fill(v, /What you usually have left over/, "bread and cakes at closing"); await fill(v, /Portions left per day/, "25");
     // the licence certificate
     await v.locator('input[type=file]').first().setInputFiles({ name: "licence.png", mimeType: "image/png", buffer: png });
@@ -128,7 +131,7 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     await shot(n, "11-ngo-form");
     await fill(n, /Organisation name/, "Hope Home"); await fill(n, /Contact person/, "Joy Mathew");
     await fill(n, /Collection address/, "5 Lake Road, Jayanagar"); await n.getByLabel(/Type of organisation/).selectOption("trust"); await fill(n, /Year started/, "2014");
-    await fill(n, /Charity registration number/, "S/2014/123"); await fill(n, /Who you serve/, "120 children at a shelter home"); await fill(n, /Volunteers or staff/, "12");
+    await fill(n, /Charity registration number/, "S/2014/123"); await fill(n, /Head of the organisation/, "Fr. Thomas"); await fill(n, /Their mobile number/, "98450 12345"); await fill(n, /PAN of the organisation/, "ABCDE1234F"); await fill(n, /People you serve a day/, "120"); await fill(n, /Who you serve/, "120 children at a shelter home"); await fill(n, /Volunteers or staff/, "12");
     await fill(n, /Collection capacity/, "60"); await fill(n, /Food handling/, "Insulated boxes, van pickup, served the same evening.");
     await n.locator('input[type=file]').first().setInputFiles({ name: "reg.png", mimeType: "image/png", buffer: png }); await n.getByRole("link", { name: /File 1/ }).waitFor({ timeout: 15000 });
     await n.getByLabel(/I confirm that everything above is true/).check(); await n.getByRole("button", { name: /Send for verification/ }).click();

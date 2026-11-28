@@ -95,5 +95,5 @@ html[data-sap-intro] .intro-root { display: none !important; }
    The attribute is set before first paint by the script in app/layout.tsx and removed by components/Landing.tsx. */
 html[data-sap-quick] :is(.hero-fade, .hero-word, .plate-wrap, .decor) { opacity: 0; }
 
-/* The customer, vendor and NGO sign-in screens run straight into the footer: the footer's usual top margin would leave an empty band between them. */
-main:has(.rs-root) + footer { margin-top: 0; }
+/* The customer, vendor and NGO sign-in screens run straight into the footer. The footer has a 4rem top margin (mt-16); the sign-in screen cancels it with a matching
+   negative bottom margin (-mb-16 on .rs-root), which works in every browser and whatever sits next to it (an older rule using :has() did not in every browser). */
