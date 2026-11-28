@@ -59,6 +59,14 @@ describe("the diner (Smash Guys) layout is a straight, smooth walk", () => {
       expect(L.walk(L.pForDish(i)).z - dinerZ(i)).toBeCloseTo(DINER.LEAD, 9);
     }
   });
+  it("at its stop the dish is still AHEAD of the camera and well inside the picture (the camera does not wait until it is half past)", () => {
+    for (let i = 0; i < n; i++) {
+      const w = L.walk(L.pForDish(i)), d = L.dish(i), dx = d.x - w.x, dz = d.z - w.z;
+      expect(dz).toBeLessThan(-1);
+      let off = Math.atan2(-dx, -dz) - w.yaw; off = Math.atan2(Math.sin(off), Math.cos(off));
+      expect(Math.abs(off)).toBeLessThan(0.2);
+    }
+  });
   it("the nearest dish and the spotlight follow the camera", () => {
     for (let i = 0; i < n; i++) { expect(L.nearest(DINER.AISLE_X, dinerZ(i) + DINER.LEAD)).toBe(i); expect(L.spot(i).target[2]).toBe(dinerZ(i)); }
   });
@@ -85,7 +93,7 @@ describe("the hall (The Pizza Bakery) layout weaves down the aisle, tables on al
   });
   it("the walk is smooth: no jumps in position or in where the camera looks", () => {
     let prev = L.walk(0);
-    for (let k = 1; k <= 2000; k++) { const w = L.walk(k / 2000); expect(Math.hypot(w.x - prev.x, w.z - prev.z)).toBeLessThan(0.02); expect(Math.abs(w.yaw - prev.yaw)).toBeLessThan(0.01); prev = w; }
+    for (let k = 1; k <= 2000; k++) { const w = L.walk(k / 2000); expect(Math.hypot(w.x - prev.x, w.z - prev.z)).toBeLessThan(0.02); expect(Math.abs(w.yaw - prev.yaw)).toBeLessThan(0.015); prev = w; }
   });
   it("standing at a dish puts the camera across the aisle looking at the tray, and the tray faces the camera", () => {
     for (let i = 0; i < n; i++) {
@@ -93,6 +101,14 @@ describe("the hall (The Pizza Bakery) layout weaves down the aisle, tables on al
       expect(len).toBeGreaterThan(1.4); expect(len).toBeLessThan(2.6);
       expect((-Math.sin(f.yaw) * dx + -Math.cos(f.yaw) * dz) / len).toBeGreaterThan(0.999);   // the camera looks at the tray
       expect((Math.sin(d.yaw) * -dx + Math.cos(d.yaw) * -dz) / len).toBeGreaterThan(0.999);   // the tray's front points back at the camera
+    }
+  });
+  it("at its stop the dish is still AHEAD of the camera and well inside the picture (the camera does not wait until it is half past)", () => {
+    for (let i = 0; i < n; i++) {
+      const w = L.walk(L.pForDish(i)), d = L.dish(i), dx = d.x - w.x, dz = d.z - w.z;
+      expect(dz).toBeLessThan(-1);                                                       // the tray is in front, not beside or behind
+      let off = Math.atan2(-dx, -dz) - w.yaw; off = Math.atan2(Math.sin(off), Math.cos(off));
+      expect(Math.abs(off)).toBeLessThan(0.2);                                           // under 12 degrees off the middle: in view even on a phone held upright
     }
   });
   it("the nearest dish and the spotlight follow the camera", () => {

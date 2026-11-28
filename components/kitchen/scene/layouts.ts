@@ -68,7 +68,7 @@ export const roundLayout: Layout = {
 export const DINER = {
   X_LEFT: -2.2, X_RIGHT: 2.45, Z_NEAR: 3.6, H: 3.3,
   AISLE_X: -0.25, TABLE_X: 1.2, TABLE_R: 0.55, TRAY_X: 1.12, TABLE_TOP: 0.76,
-  Z_FIRST: 1.0, SPACING: 1.6, LEAD: 0.6, Z_START: 3.0,
+  Z_FIRST: 1.0, SPACING: 1.6, LEAD: 1.3, Z_START: 3.0,
 } as const;
 export const dinerZ = (i: number) => DINER.Z_FIRST - DINER.SPACING * i;
 
@@ -84,12 +84,12 @@ export function makeDinerLayout(count: number): Layout {
     tag: (i) => [DINER.TRAY_X, DINER.TABLE_TOP + 1.28, dinerZ(i)],
     walk: (s) => {
       const z = lerp(DINER.Z_START, zEnd, s);
-      // looking a little to the right (at the tables) while walking; straighter at the start so the whole hall is seen from the door
-      const yaw = lerp(-0.12, -0.5, smoothstep(0, 0.16, s));
+      // looking to the right (at the tables) while walking; straighter at the start so the whole hall is seen from the door
+      const yaw = lerp(-0.12, -0.72, smoothstep(0, pFor(0), s)); // the turn towards the tables is complete by the first stop, so the first dish is in sight too
       return { x: DINER.AISLE_X, y: EYE, z, yaw, pitch: -0.07 };
     },
     focus: (i) => {
-      const fx = DINER.AISLE_X - 0.2, fz = dinerZ(i) + 0.95, tx = DINER.TRAY_X, tz = dinerZ(i), fy = EYE - 0.1;
+      const fx = DINER.AISLE_X - 0.2, fz = dinerZ(i) + DINER.LEAD, tx = DINER.TRAY_X, tz = dinerZ(i), fy = EYE - 0.1;
       return { x: fx, y: fy, z: fz, yaw: Math.atan2(-(tx - fx), -(tz - fz)), pitch: Math.atan2(DINER.TABLE_TOP + 0.7 - fy, Math.hypot(tx - fx, tz - fz)) };
     },
     nearest: (_x, z) => {
@@ -113,7 +113,7 @@ export function makeDinerLayout(count: number): Layout {
 export const HALL = {
   X_LEFT: -2.75, X_RIGHT: 2.75, Z_NEAR: 3.6, H: 3.7,
   TABLE_X: 1.5, TRAY_X: 1.45, TABLE_TOP: 0.76, TABLE_W: 1.2, TABLE_D: 0.95,
-  Z_FIRST: 1.0, SPACING: 1.55, LEAD: 0.55, Z_START: 3.0, SWAY: 0.3, FOCUS_BACK: 1.05, LOOK: 0.4,
+  Z_FIRST: 1.0, SPACING: 1.55, LEAD: 1.4, Z_START: 3.0, SWAY: 0.3, FOCUS_BACK: 1.4, LOOK: 0.85,
 } as const;
 export const hallZ = (i: number) => HALL.Z_FIRST - HALL.SPACING * i;
 /** which side of the aisle table i is on: +1 = right (+x), -1 = left */
@@ -138,7 +138,8 @@ export function makeHallLayout(count: number): Layout {
     tag: (i) => [tray(i).x, HALL.TABLE_TOP + 1.28, hallZ(i)],
     walk: (s) => {
       const z = lerp(HALL.Z_START, zEnd, s), f = stops(z), n = count - 1;
-      const yawAt = (i: number) => -HALL.LOOK * hallSide(i);
+      // by the time the camera reaches a stop it already faces the dish (LOOK of the way to the exact view), so the dish is ahead and in sight before the final turn
+      const yawAt = (i: number) => HALL.LOOK * Math.atan2(-(tray(i).x - stand(i).x), -(tray(i).z - stand(i).z));
       if (f <= 0) { const t = smoothstep(stops(HALL.Z_START), 0, f); return { x: lerp(0, hallStopX(0), t), y: EYE, z, yaw: lerp(-0.04, yawAt(0), t), pitch: -0.07 }; }
       const i = Math.min(Math.floor(f), n);
       if (i >= n) return { x: hallStopX(n), y: EYE, z, yaw: yawAt(n), pitch: -0.07 };
