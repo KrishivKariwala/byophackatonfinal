@@ -114,7 +114,10 @@ export function BellMenu({ items }: { items: { id: string; text: string; at: str
 
 /** The bar itself. On the landing page it shrinks to a floating corner (language + account) so the hero stays clean. */
 export function HeaderShell({ homeLabel, menu, menuLabel, language, bell, account, signIn }: { homeLabel: string; menu: MenuItem[]; menuLabel: string; language: React.ReactNode; bell: React.ReactNode; account: React.ReactNode; signIn: React.ReactNode }) {
-  const landing = usePathname() === "/";
+  const path = usePathname();
+  const landing = path === "/";
+  // on the customer side a phone has the bottom tab bar, so the top menu button (which was cut short to "Disco…") shows from tablet width up
+  const customerArea = path === "/c" || !!path?.startsWith("/c/");
   if (landing) {
     return (
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30">
@@ -126,7 +129,7 @@ export function HeaderShell({ homeLabel, menu, menuLabel, language, bell, accoun
     <header className="sticky top-0 z-30 border-b border-line bg-logobg/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-6">
         <Link href="/" aria-label={homeLabel} className="shrink-0" onClick={markStaticArrival}><Logo width={64} priority /></Link>
-        {menu.length > 0 && <NavMenu items={menu} label={menuLabel} />}
+        {menu.length > 0 && <div className={customerArea ? "hidden md:block" : "contents"}><NavMenu items={menu} label={menuLabel} /></div>}
         <div className="ml-auto flex items-center gap-1">{language}{bell}{account ?? signIn}</div>
       </div>
     </header>

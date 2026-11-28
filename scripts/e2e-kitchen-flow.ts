@@ -121,8 +121,8 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
       await cn.goto(`${srv.base}/c/listing/${l2.data.id}`); const txt = await cn.locator("main").innerText();
       ok(txt.includes(want) && !/Paris Panini/.test(txt), `the customer's listing page names the restaurant: ${want} (not the account's Paris Panini)`);
     }
-    await cn.goto(`${srv.base}/c`); await cn.getByText("Truffle fries box").first().waitFor({ timeout: 15000 });
-    const disc = await cn.locator("main").innerText(); ok(/Smash Guys \(Demo\)/.test(disc) && /The Pizza Bakery \(Demo\)/.test(disc), "the discover list names each restaurant too");
+    await cn.goto(`${srv.base}/c`); await cn.locator('section[aria-label="Smash Guys"]').waitFor({ timeout: 15000 });
+    ok((await cn.locator('section[aria-label="Smash Guys"]').count()) === 1 && (await cn.locator('section[aria-label="The Pizza Bakery"]').count()) === 1 && (await cn.locator('section[aria-label="Paris Panini"]').count()) <= 1, "the discover list names each restaurant too (its own name, a card per restaurant)");
 
     await vc.request.post(srv.base + "/api/demo", { data: { action: "clock", minutes: 15 } });
     await v.getByRole("link", { name: /Live orders/ }).first().click(); await v.waitForURL(/\/v$/, { timeout: 15000 });

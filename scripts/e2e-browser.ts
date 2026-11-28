@@ -149,8 +149,9 @@ async function main() {
       await demoLogin(ctx, "u_priya");
       const page = await ctx.newPage();
       await page.goto(BASE + "/c");
-      await page.locator("select").first().waitFor({ timeout: 15_000 });
-      const opts = await page.locator("select").first().locator("option").allInnerTexts();
+      await page.getByRole("button", { name: /कोरमंगला/ }).first().click(); // the location chip opens the "where are you" sheet, whose area list must be in Hindi
+      await page.locator("#cx-w-hood").waitFor({ timeout: 15_000 });
+      const opts = await page.locator("#cx-w-hood").locator("option").allInnerTexts();
       expect(opts.some((o) => /कोरमंगला/.test(o)), `neighbourhood options not translated: ${opts.join("|")}`);
       expect(!opts.some((o) => /Koramangala/.test(o)), "English neighbourhood option left");
       await page.goto(BASE + "/c/referrals");

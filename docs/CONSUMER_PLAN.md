@@ -1,0 +1,90 @@
+# Consumer experience: build plan (test branch only)
+
+Goal: make the consumer side (the people who reserve and pick up food) as good as the vendor side, on a phone first and on a laptop too. Vendors list; consumers buy.
+Runs on the test branch `design/vendor-ux` behind `kitchenEnabled()` (preview and dev only). Nothing goes to the live site until the owner says so.
+
+## Decisions (the owner's answers, 2026-11-29)
+| Topic | Decision |
+|---|---|
+| Phone default | Plain restaurant page first with a big **Walk in** button; the walk-in opens by itself for people who chose it before; plain mode is automatic on weak phones, data saver or reduced motion |
+| Tap a dish in the walk-in | **Reserve right there** (sheet: photo, price, stock, quantity, pickup time), existing payment and pass flow |
+| "Most ordered" street | **Completed orders in the last 30 days**; all themed shops now (3), cap 10 later |
+| Restaurants without a custom look | **No walk-in.** A well-curated, scrollable menu page (not a plain list): in the restaurant's own theme if it has one, otherwise the website's theme |
+| Filters | **Deep set**: price range, diet (veg, non-veg, egg, vegan, Jain), allergens to avoid, cuisine, distance, rating, pickup window, discount %, surprise bags, open now, sorting, saved filters |
+| Search | Worked out automatically from titles, categories and restaurants (Hindi and Kannada aliases, typo tolerance); **no vendor change** |
+| Phone navigation | **Bottom tab bar**: Explore, Street, Orders, Profile |
+| Cards with no photo | Tile in the restaurant's colour with the dish name |
+| Landing after sign-in | **Explore** (search, moods, nearby) with the Street as a banner |
+| Street look | **Weather-synced Bangalore street** (see Phase 4); falls back to the evening lane (string lights, awnings, warm pavement) |
+| "Login pass" | Pickup pass on the phone's lock screen / wallet |
+| Share orders | Share a deal with a friend as a link that opens the dish |
+| "Price override" | Show each dish's next price drop clearly, and let the customer wait and be notified at a price they choose (prices stay set by the vendor) |
+| Phase 5 automations | All four: pass near the shop with "I'm here"; reorder and "my usual"; alerts (favourite lists food, price drops); standing wishes and kind no-show handling |
+| Voice search | English first; Hindi and Kannada later |
+| Pace | **Stop after each phase** for the owner's review, then the next |
+
+## What exists today (checked 2026-11-29)
+* Consumer pages: `/c` Discover (filter form on top, grid of cards), `/c/listing/[id]`, `/c/checkout/[holdId]`, `/c/orders`, `/c/impact`, `/c/referrals`, `/c/following`.
+* Search today is a substring match on dish title, category and restaurant name (`discover()` in `lib/services.ts`); filters: distance, category, diet, max price, pickup window. No cuisine, rating, allergen, open-now or sort.
+* Most cards show a striped placeholder instead of a photo.
+* Three restaurants have a custom look and a 3D walk-in (Paris Panini round kitchen, Smash Guys diner, The Pizza Bakery zigzag hall). The walk-in is vendor-only and its cart means "list these items", not "reserve these items".
+* Other (about 30 demo) restaurants have no custom look: plain cards only.
+
+## Ground rules for every phase
+1. **Consumer only.** Vendor (`/v`, `app/api/vendor`) and NGO (`/n`) behaviour must not change. Shared code (`components/kitchen`, `lib/kitchen-themes.ts`) is extended with a `mode` that defaults to today's vendor behaviour.
+2. **Phone first.** Every screen is designed at 375 px and 320 px first, thumb reach, 44 px targets, then laptop.
+3. **Two modes always.** An animated walk-in and a plain, fast list ("normal Zomato" feel). The plain mode is complete on its own; animation is a layer.
+4. **English, Hindi and Kannada** from the start; text expansion and long names tested.
+5. **Design skills first.** Before each phase: read the creative-skills guidance for that kind of screen (ui-ux-pro-max, impeccable shape and craft, frontend-design, apple-design); after each phase: critique, harden, polish and audit passes (guidance only, bundled programs are never run).
+
+## The scan gate (runs after every phase; the phase is not done until all pass)
+| # | Check | How |
+|---|---|---|
+| 1 | Types, lint, 100% of unit tests, translations present in en/hi/kn | `tsc`, `npm run lint`, `npm test` |
+| 2 | Production build | `npm run build` |
+| 3 | New consumer flow in a real browser, phone (375 and 320) and laptop | a new `scripts/e2e-consumer-<phase>.ts` |
+| 4 | Accessibility (axe, WCAG A/AA) in en, hi, kn, phone and laptop | extend `scripts/a11y-*` |
+| 5 | **Vendor and NGO untouched**: vendor kitchen flow, registration flow, HTTP and browser suites, security check; plus a guard that fails if a vendor or NGO file changed | `e2e-kitchen-flow`, `e2e-registration`, `test:e2e-http`, `test:e2e-browser`, `security:check`, `scripts/guard-consumer-only.ts` |
+| 6 | Leftover English in hi/kn, console errors, sideways scroll, slow loads | `i18n:scan`, `scan:console`, gap/overflow checks |
+| 7 | Independent code review of the phase diff (correctness and permission bugs) | review agent, findings fixed and re-tested |
+| 8 | Push to the preview and re-check the main flow there in the browser | built-in browser |
+
+## Phases
+### Phase 1 — Browse like a modern food app (plain mode, the base)
+Search first, filters deep, photos real. Everything else builds on this.
+* Home: one search bar (restaurants, dishes, cuisines, with suggestions, recent searches, forgiving of typos), mood chips (Hot now, Sweet, Veg, Under ₹150, Walking distance), "Decide for me".
+* Results grouped by restaurant with their live dishes, or as a flat list; open-now and closing-soon badges; "closes in 38 min · 3 left"; next price drop.
+* Filters (bottom sheet on phone, side panel on laptop): price range, diet (veg, non-veg, egg, vegan, Jain), allergens to avoid, cuisine, distance, rating, pickup window, discount %, surprise bags, sort (soonest, nearest, cheapest, best rated, most popular). Saved filters.
+* Cards: real photo first, a restaurant-colour tile when there is none (never a striped placeholder).
+* Needs: dish and cuisine tags worked out automatically from titles and categories (no vendor change), a "most ordered" score from completed orders.
+
+### Phase 2 — The restaurant page, wearing the restaurant's own look
+* A consumer page per restaurant using its theme (colours, lettering) with its live dishes and stock, outlet picker, hours, rating, follow.
+* Reserve from here (quantity, pickup time) using the existing hold, checkout and pass flow.
+* Restaurants with no custom look get no walk-in, but a **curated menu page** (not a plain list): sections by dish type, big photo tiles, sticky category bar, stock and price-drop chips, in the restaurant's own theme if it has one, else the website's theme.
+
+### Phase 3 — Walk in (consumer mode of the existing 3D kitchens)
+* Door, then the scroll-driven walk, for the three themed restaurants; dishes come from live listings with live stock; tap a dish to reserve; sold-out dishes are dimmed.
+* "Animations off" switch always present; remembered; automatic plain mode when the phone is weak, data saver is on or motion is reduced.
+* Budget: first walk-in frame in a few seconds on a mid-range phone; assets loaded only for the restaurant opened.
+
+### Phase 4 — The Walking Street and search-built streets
+* **The Street:** one street, shops on both sides, only the most ordered themed shops (all three now, up to 10 later); enter any shop through its door.
+* **Search streets:** search "pizza" and the app builds a short street from the matching themed shops (and a plain list of the rest). Only the few shops near the camera are loaded; jump to a shop from search or the map.
+* **Weather-synced street (possible, with a fallback):** the street shows Bangalore's real weather and time of day. Day or night comes from sunrise and sunset maths for Bangalore (no service needed). Rain, sun or cloud comes from a free public weather service (Open-Meteo, no key), asked from our server for Bangalore's fixed coordinates only (no customer data leaves the app) and cached for 10 minutes. Rain = falling rain and wet pavement; sun = warm light and shadows; night = lamps and string lights glowing. If the service is down, the street uses time of day only (evening lane look). A small preview-only switch (Live, Rain, Sunny, Night) lets you show every mood in a demo.
+* Phone version designed for the thumb: swipe along the street, tap a door; plain list one tap away.
+
+### Phase 5 — Smooth ordering and automations
+* One-tap reserve with a saved (simulated) payment, "Reserve my usual", reorder.
+* Pickup pass that comes to you: opens near the shop, large code, "I'm here", works offline, lock-screen pass.
+* Alerts: favourite restaurant lists food, price drops, standing wishes ("veg under ₹150 within 2 km"), reminders, kind no-show message (food goes to charity).
+* Share a deal or a bag; split an order with a friend.
+* Voice search in Hindi, Kannada and English.
+* Notifications that need a database are built against the demo store and marked as such.
+
+### Phase 6 — Delight and impact
+* After pickup: "You saved 2 meals" moment and a share card, rescue passport (a stamp per restaurant), gentle streaks, neighbourhood totals.
+* Final polish pass over the whole consumer side; performance and battery review on phone.
+
+## Not in these phases (later, on your word)
+Real payments, real SMS or push, the shared database for the preview, anything on the vendor or NGO side.

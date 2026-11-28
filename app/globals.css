@@ -97,3 +97,14 @@ html[data-sap-quick] :is(.hero-fade, .hero-word, .plate-wrap, .decor) { opacity:
 
 /* The customer, vendor and NGO sign-in screens run straight into the footer. The footer has a 4rem top margin (mt-16); the sign-in screen cancels it with a matching
    negative bottom margin (-mb-16 on .rs-root), which works in every browser and whatever sits next to it (an older rule using :has() did not in every browser). */
+
+/* Customer sheets (filters, Decide for me): rise from the bottom on a phone, slide in from the right on a laptop. A short, interruptible move; none when motion is reduced. */
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sheet-side { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-in { animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (min-width: 1024px) { .sheet-in { animation-name: sheet-side; } }
+@media (prefers-reduced-motion: reduce) { .sheet-in { animation: none; } }
+
+/* The customer's bottom tab bar (phones only) is 3.5rem tall: things pinned to the bottom edge, like the test ribbon, rise above it. */
+@media (max-width: 767px) { html[data-tabbar] { --tabbar: 3.75rem; } }
+html[data-sheet-open] .test-ribbon { display: none; }

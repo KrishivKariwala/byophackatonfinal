@@ -9,7 +9,7 @@
  * Screenshots go to $SHOTS (default /tmp/sap-registration-shots).
  */
 import fs from "node:fs";
-import { chromium, type BrowserContext, type Page } from "playwright-core";
+import { chromium, type Page } from "playwright-core";
 import { startServer } from "./lib/browser-harness";
 
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log("PASS ", m); };
@@ -24,9 +24,6 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
   const ctx = (w = 1200, h = 900) => browser.newContext({ viewport: { width: w, height: h }, locale: "en-IN" });
   const alertOf = (p: Page) => p.locator("[role=alert]:not(#__next-route-announcer__)").filter({ hasText: /\S/ }).first(); // (Next adds an empty route announcer with role=alert)
   const shot = (p: Page, n: string) => p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true });
-  const upload = async (c: BrowserContext, name = "file.png") => {
-    const r = await c.request.post(srv.base + "/api/uploads", { multipart: { file: { name, mimeType: "image/png", buffer: png } } }); const j = await r.json(); if (!j.ok) throw new Error("upload " + JSON.stringify(j)); return j.data.url as string;
-  };
   try {
     // ---- the sign-in page: two tabs, the demo account stays
     const vc = await ctx(); const v = await vc.newPage(); v.on("dialog", (d) => d.accept());

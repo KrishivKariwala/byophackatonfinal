@@ -5,7 +5,7 @@
 export function TestRibbon() {
   if (process.env.VERCEL_ENV !== "preview") return null;
   return (
-    <div role="note" className="pointer-events-none fixed bottom-2 left-2 z-[9999] rounded-md bg-ink/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-cream shadow">
+    <div role="note" className="test-ribbon pointer-events-none fixed bottom-[calc(0.5rem+var(--tabbar,0px))] left-2 z-[9999] rounded-md bg-ink/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-cream shadow">
       Test version · not the live site
     </div>
   );

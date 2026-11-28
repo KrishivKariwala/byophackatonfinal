@@ -1,9 +1,9 @@
 import { requirePage } from "@/lib/guard";
 import { getT } from "@/lib/i18n/server";
-import { discover } from "@/lib/services";
-import { NEIGHBOURHOODS } from "@/lib/geo";
-import { readDb } from "@/lib/store";
-import { Discover } from "./Discover";
+import { sweep } from "@/lib/services";
+import { explore } from "@/lib/consumer/explore";
+import { fromSearchParams, originOf } from "@/lib/consumer/filters";
+import { ExploreView } from "@/components/consumer/ExploreView";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -11,14 +11,25 @@ export async function generateMetadata() {
   return { title: t("title.discover") };
 }
 
-export default async function CustomerHome() {
+/** The customer's Explore. The first screen is built on the server from the address, so a shared or reloaded search shows its results straight away. */
+export default async function CustomerHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePage("customer");
-  const k = NEIGHBOURHOODS.Koramangala;
-  const initial = await discover({ lat: k.lat, lng: k.lng, radiusKm: 5 });
-  const hasMapKey = Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY);
+  await sweep();
+  const sp = await searchParams;
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (typeof v === "string") u.set(k, v);
+  const f = fromSearchParams(u);
+  const o = originOf(f);
+  const result = await explore({
+    lat: o.lat, lng: o.lng, radiusKm: f.radius, q: f.q || undefined,
+    diets: f.diets.length ? f.diets : undefined, avoid: f.avoid.length ? f.avoid : undefined, cuisines: f.cuisines.length ? f.cuisines : undefined,
+    minPrice: f.minPrice ?? undefined, maxPrice: f.maxPrice ?? undefined, minRating: f.minRating ?? undefined, minDiscount: f.minDiscount ?? undefined,
+    openNow: f.openNow || undefined, closingSoon: f.closingSoon || undefined, surpriseOnly: f.surpriseOnly || undefined,
+    after: f.after || undefined, by: f.by || undefined, category: f.category || undefined, sort: f.sort,
+  });
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <Discover initial={initial} hasMapKey={hasMapKey} totalDemoListings={(await readDb()).listings.length} />
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} />
     </div>
   );
 }

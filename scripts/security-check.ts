@@ -17,6 +17,8 @@ const PUBLIC: Record<string, string> = {
   "auth/register": "first step of registering as a vendor or NGO: phone verified with a one-time code, rate limited; the application is then checked by an admin",
   "auth/signout": "clears the caller's own cookie",
   "listings": "the public feed",
+  "customer/explore": "the public feed with search and filters",
+  "customer/suggest": "search suggestions from the public feed",
   "stream": "live stock counts of public listings",
   "suggested-discount": "pure price calculation, no data",
   "payments/webhook": "gateway callback, signature verified",

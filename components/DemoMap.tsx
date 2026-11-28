@@ -25,7 +25,7 @@ export function DemoMap({ items, origin, radiusKm, hasMapKey }: { items: Item[];
         <span>{hasMapKey ? t("map.keyDetected") : t("map.demo")}</span>
         <span>{t("map.markers", { n: items.length })}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full bg-[#FBF7EE]" role="img" aria-label={t("map.aria", { n: items.length })}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full bg-[#FBF7EE]" role="group" aria-label={t("map.aria", { n: items.length })}>
         <defs>
           <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M45 0H0V45" fill="none" stroke="#EDE6DC" strokeWidth="1" /></pattern>
         </defs>
