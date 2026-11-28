@@ -3,6 +3,7 @@ import { readDb } from "@/lib/store";
 import { impactSummary } from "@/lib/services";
 import { StatusPill } from "@/components/bits";
 import { ApprovalActions } from "./ApprovalActions";
+import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function Admin() {
     ...db.vendors.filter((v) => v.status !== "Approved").map((v) => ({ kind: "vendor" as const, id: v.id, name: v.businessName, status: v.status, detail: t("admin.queueVendor", { fssai: v.fssaiNumber, docs: v.documents.join(", ") || t("admin.noDocs") }), reason: v.rejectionReason })),
     ...db.ngos.filter((n) => n.status !== "Approved").map((n) => ({ kind: "ngo" as const, id: n.id, name: n.orgName, status: n.status, detail: t("admin.queueNgo", { n: n.capacityMeals, docs: n.registrationDocs.join(", ") }), reason: n.rejectionReason })),
   ];
+  const requestsWaiting = (db.restaurantRequests ?? []).filter((r) => r.status === "Submitted").length, requestsAsked = (db.restaurantRequests ?? []).filter((r) => r.status === "Needs info").length;
   const max = Math.max(1, ...s.byHood.map(([, v]) => v));
   const tiles: [string, number | string][] = [
     [t("admin.tile.customerUnits"), s.customerUnits], [t("admin.tile.ngoUnits"), s.ngoUnits], [t("admin.tile.activeListings"), s.activeListings],
@@ -35,6 +37,11 @@ export default async function Admin() {
         </div>
         <span className="chip bg-peach text-burgundy">{t("admin.demoChip")}</span>
       </div>
+
+      <Link href="/admin/restaurants" className={`card flex flex-wrap items-center justify-between gap-3 p-4 hover:shadow-md ${requestsWaiting > 0 ? "border-tomato" : ""}`}>
+        <span><b className="block text-lg">{t("rr.admin.title")}</b><span className="text-sm text-muted">{t("rr.admin.counts", { waiting: requestsWaiting, asked: requestsAsked })}</span></span>
+        <span className="btn-primary !min-h-[44px] !py-2">{t("rr.admin.open")}</span>
+      </Link>
 
       <section className="grid gap-4 lg:grid-cols-[1.1fr_2fr]" aria-label={t("admin.counters")}>
         <div className="flex flex-col justify-between rounded-xl bg-tomato p-6 text-white">

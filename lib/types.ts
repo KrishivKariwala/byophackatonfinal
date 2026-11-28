@@ -332,7 +332,9 @@ export type NotificationType =
   | "new_listing_followed" | "new_donation" | "donation_escalation" | "review_prompt"
   | "approval_decision" | "report_update" | "no_show" | "suspension" | "new_order" | "generic"
   /** P2 */
-  | "price_drop" | "priority_listing" | "credit_earned" | "customer_eta" | "certificate_ready" | "delivery_update" | "moderation";
+  | "price_drop" | "priority_listing" | "credit_earned" | "customer_eta" | "certificate_ready" | "delivery_update" | "moderation"
+  /** restaurant requests: a vendor asks to list a restaurant, an admin reviews it and they talk it through */
+  | "restaurant_request";
 
 export interface Notification {
   id: string;
@@ -525,6 +527,9 @@ export interface DB {
   deliveryRequests: DeliveryRequest[];
   certificates: ImpactCertificate[];
   moderationActions: ModerationAction[];
+  /** restaurant requests (optional so older persisted stores still load; see store.migrate) */
+  restaurantRequests: RestaurantRequest[];
+  restaurantRequestMessages: RestaurantRequestMessage[];
 }
 
 export type LiveEvent =
@@ -532,3 +537,51 @@ export type LiveEvent =
   | { type: "reservation"; reservationId: string; status: ReservationStatus; customerId: string; vendorId: string; committedAt: number }
   | { type: "donation"; batchId: string; status: DonationStatus; committedAt: number }
   | { type: "impact"; committedAt: number };
+
+// ---------------------------------------------------------------- restaurant requests
+/**
+ * A vendor asks to list a restaurant. Nothing is listed until an admin approves it. The admin can instead ask for more details; the two talk in the request's
+ * chat, the vendor edits and resubmits, and when the admin approves, the restaurant's first outlet is created. The same shape maps 1:1 onto the Postgres tables in
+ * supabase/migrations/0012_restaurant_requests.sql.
+ */
+export type RestaurantRequestStatus = "Submitted" | "Needs info" | "Approved" | "Rejected" | "Withdrawn";
+export interface RequestMenuItem { name: string; price: number; veg: boolean; description?: string }
+export interface RestaurantRequest {
+  id: string;
+  /** short reference people can quote, e.g. RR-1001 */
+  ref: string;
+  vendorId: string;
+  submittedBy: string;
+  restaurantName: string;
+  tagline?: string;
+  cuisine?: string;
+  /** the first branch (outlet) of the restaurant */
+  branch: { name: string; address: string; neighbourhood: string; lat: number; lng: number; hours?: string };
+  contact: { name: string; phone: string; email?: string; bestTime?: string };
+  /** how the restaurant wants its own look and walkthrough to feel (the team builds it after approval) */
+  theme: { styles: string[]; colors: string[]; fontFeel?: string; room?: string; mood?: string; links: string[]; logoUrl?: string };
+  photos: string[];
+  menu: RequestMenuItem[];
+  status: RestaurantRequestStatus;
+  /** how many times it was submitted (1 = first time; goes up each time the vendor resubmits after "Needs info") */
+  revision: number;
+  decidedBy?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+  /** the outlet created when the request was approved */
+  outletId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+export type RequestMessageKind = "message" | "submitted" | "resubmitted" | "info_request" | "approved" | "rejected" | "withdrawn";
+export interface RestaurantRequestMessage {
+  id: string;
+  requestId: string;
+  authorId: string;
+  authorRole: "vendor" | "admin";
+  kind: RequestMessageKind;
+  text: string;
+  /** uploaded files (photos, PDFs) shared in the chat */
+  attachments: string[];
+  at: string;
+}

@@ -30,6 +30,7 @@ const NAV: Record<string, { href: string; label: string }[]> = {
   admin: [
     { href: "/admin", label: "nav.cityImpact" },
     { href: "/admin/approvals", label: "nav.approvals" },
+    { href: "/admin/restaurants", label: "nav.restaurantRequests" },
     { href: "/admin/reports", label: "nav.reports" },
     { href: "/admin/flagged", label: "nav.flagged" },
     { href: "/admin/moderation", label: "nav.moderation" },

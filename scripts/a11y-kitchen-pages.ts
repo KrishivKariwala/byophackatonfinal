@@ -39,6 +39,25 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
         await page.click(".k-skip"); await page.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 60000 }); await page.waitForTimeout(3500);
         await page.locator("nav button").first().click(); await page.getByRole("dialog").waitFor({ timeout: 15000 }); await page.waitForTimeout(900); await axe(`${outlet} kitchen, dish open`);
       }
+      // restaurant requests: the form, a request's status page and chat (vendor), the review page and the list (admin)
+      {
+        const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+        const up = async () => (await (await ctx.request.post(srv.base + "/api/uploads", { multipart: { file: { name: "p.png", mimeType: "image/png", buffer: png } } })).json()).data.url as string;
+        const photos = [await up(), await up(), await up()];
+        const made = await (await ctx.request.post(srv.base + "/api/restaurant-requests", { data: { restaurantName: `Dosa Camp ${locale}`, tagline: "crisp dosas", cuisine: "South Indian", branch: { name: "Indiranagar", address: "100 Feet Road, Indiranagar", neighbourhood: "Indiranagar", hours: "08:00-22:00" }, contact: { name: "Meera", phone: "+91 98765 43210", email: "m@example.com" }, theme: { styles: ["cosy"], colors: ["#7a1f1f"], fontFeel: "serif", room: "hall", mood: "warm brass lamps", links: ["https://example.com"] }, photos, menu: [{ name: "Masala dosa", price: 120, veg: true, description: "with sambar" }, { name: "Ghee roast", price: 150, veg: true }, { name: "Chicken 65", price: 220, veg: false }] } })).json();
+        if (!made.ok) throw new Error("request failed: " + made.error);
+        const actx = await browser.newContext({ locale: locale === "en" ? "en-IN" : locale, viewport: { width: 1100, height: 900 } });
+        await actx.addCookies([{ name: "sap_lang", value: locale, url: srv.base }]);
+        await actx.request.post(srv.base + "/api/auth/demo", { data: { userId: "u_admin" } });
+        await actx.request.post(`${srv.base}/api/restaurant-requests/${made.data.id}/decision`, { data: { decision: "needs_info", note: "Please add your FSSAI number." } });
+        await ctx.request.post(`${srv.base}/api/restaurant-requests/${made.data.id}/messages`, { data: { text: "Sure.", attachments: [photos[0]] } });
+        for (const [label, path] of [["request form", "/v/restaurants/new"], ["request status", `/v/restaurants/requests/${made.data.id}`], ["request edit", `/v/restaurants/requests/${made.data.id}/edit`], ["owner page with requests", "/v/outlets"]] as const) {
+          await page.goto(srv.base + path, { waitUntil: "load" }); await page.waitForTimeout(900); await axe(label);
+        }
+        const ap = await actx.newPage(); const axeAdmin = async (label: string) => { await ap.addScriptTag({ content: AXE }); const res: { id: string; impact: string; help: string; nodes: unknown[] }[] = await ap.evaluate(`axe.run(document, { runOnly: { type: "tag", values: ["wcag2a","wcag2aa","wcag21a","wcag21aa"] } }).then(function(r){ return r.violations.map(function(v){ return { id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length }; }); })`); n++; for (const v of res) { console.log(`${locale} ${label}: ${v.impact} ${v.id} (${v.nodes} nodes) ${v.help}`); if (v.impact === "serious" || v.impact === "critical") blocking++; else other++; } };
+        for (const [label, path] of [["admin requests", "/admin/restaurants"], ["admin review", `/admin/restaurants/${made.data.id}`]] as const) { await ap.goto(srv.base + path, { waitUntil: "load" }); await ap.waitForTimeout(900); await axeAdmin(label); }
+        await actx.close();
+      }
       await ctx.close();
     }
   } finally { await browser.close(); await srv.stop(); }

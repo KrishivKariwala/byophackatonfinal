@@ -4,7 +4,8 @@ import { getT } from "@/lib/i18n/server";
 import { readDb } from "@/lib/store";
 import { vendorScope } from "@/lib/p2/scope";
 import { RESTAURANT_THEME, areaOf, kitchenEnabled, restaurantOf } from "@/lib/kitchen-themes";
-import { RestaurantHub, type RestaurantGroup } from "@/components/kitchen/RestaurantHub";
+import { RestaurantHub, type RequestCard, type RestaurantGroup } from "@/components/kitchen/RestaurantHub";
+import { listRequests } from "@/lib/restaurant-requests";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() { const { t } = await getT(); return { title: `${t("kitchen.rest.title")} (test)` }; }
@@ -32,5 +33,6 @@ export default async function Outlets() {
   const mine = new Set(scope.outlets.map((o) => o.id));
   const waiting = db.reservations.filter((r) => mine.has(r.outletId) && (r.status === "Reserved" || r.status === "Ready")).length;
   const owner = me.name.replace(/\s*\((Demo[^)]*)\)\s*$/, "");
-  return <RestaurantHub owner={owner} waiting={waiting} groups={groups} canAdd={scope.can("outlet.manage")} />;
+  const requests: RequestCard[] = (await listRequests(me, db)).filter((r) => r.status !== "Approved" || Date.parse(r.updatedAt) > Date.now() - 14 * 86400_000).map((r) => ({ id: r.id, ref: r.ref, name: r.restaurantName, branch: r.branch.name, status: r.status, updatedAt: r.updatedAt }));
+  return <RestaurantHub owner={owner} waiting={waiting} groups={groups} canAdd={scope.can("outlet.manage")} requests={requests} />;
 }

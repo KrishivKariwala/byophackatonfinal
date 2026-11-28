@@ -21,25 +21,27 @@ import { NEIGHBOURHOODS } from "@/lib/geo";
 import { KITCHEN_THEMES, SEP, themeVars } from "@/lib/kitchen-themes";
 import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
+import { RequestStatusChip } from "@/components/restaurant-requests/RequestStatusChip";
+import type { RestaurantRequestStatus } from "@/lib/types";
 
 export interface OutletCard { id: string; area: string; address: string; live: number; units: number }
 export interface RestaurantGroup { name: string; themeId: string | null; outlets: OutletCard[] }
+export interface RequestCard { id: string; ref: string; name: string; branch: string; status: RestaurantRequestStatus; updatedAt: string }
 
 type Hood = keyof typeof NEIGHBOURHOODS;
 const blank = { name: "", address: "", hood: "Indiranagar" as Hood };
 const clean = (s: string) => s.replace(new RegExp(SEP.trim(), "g"), " ").replace(/\s+/g, " ").trim();
 
 /** The page a restaurant owner lands on: their name, the live orders, then each restaurant as its own box with its outlets. Only a restaurant's own box wears its look. */
-export function RestaurantHub({ owner, waiting, groups, canAdd }: { owner: string; waiting: number; groups: RestaurantGroup[]; canAdd: boolean }) {
-  const { t } = useT();
+export function RestaurantHub({ owner, waiting, groups, canAdd, requests = [] }: { owner: string; waiting: number; groups: RestaurantGroup[]; canAdd: boolean; requests?: RequestCard[] }) {
+  const { t, fmt } = useT();
   const router = useRouter();
   const [adding, setAdding] = useState<string | null>(null); // which restaurant is getting an outlet ("" = a new restaurant)
   const [f, setF] = useState(blank);
-  const [rname, setRname] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const open = (restaurant: string) => { setAdding(restaurant); setF(blank); setRname(""); setErr(null); };
+  const open = (restaurant: string) => { setAdding(restaurant); setF(blank); setErr(null); };
   const save = async (e: React.FormEvent, restaurant: string) => {
     e.preventDefault(); setBusy(true); setErr(null);
     try {
@@ -50,11 +52,10 @@ export function RestaurantHub({ owner, waiting, groups, canAdd }: { owner: strin
   };
   const field = "mt-1 min-h-[48px] w-full rounded-xl border-2 border-line bg-white px-3 text-base text-ink";
 
-  const form = (restaurant: string, isNew: boolean) => (
-    <form onSubmit={(e) => save(e, isNew ? clean(rname) : restaurant)} className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-line bg-white p-4 text-ink">
-      <h3 className="text-lg font-extrabold">{isNew ? t("kitchen.rest.add") : t("kitchen.out.add")}</h3>
-      {isNew && <><p className="text-sm text-muted">{t("kitchen.rest.addHelp")}</p>
-        <label className="text-sm font-bold">{t("kitchen.rest.name")}<input required maxLength={40} className={field} value={rname} onChange={(e) => setRname(e.target.value)} /></label></>}
+  /** adding another outlet to a restaurant that is already listed (a brand-new restaurant goes through a request to the admins instead) */
+  const form = (restaurant: string) => (
+    <form onSubmit={(e) => save(e, restaurant)} className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-line bg-white p-4 text-ink">
+      <h3 className="text-lg font-extrabold">{t("kitchen.out.add")}</h3>
       <label className="text-sm font-bold">{t("kitchen.out.name")}<input required maxLength={40} className={field} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
       <label className="text-sm font-bold">{t("kitchen.out.address")}<input required maxLength={120} className={field} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
       <label className="text-sm font-bold">{t("kitchen.out.hood")}
@@ -62,7 +63,7 @@ export function RestaurantHub({ owner, waiting, groups, canAdd }: { owner: strin
       {err && <p role="alert" className="text-sm font-semibold text-tomato">{err}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => setAdding(null)} className="btn-outline">{t("kitchen.out.cancel")}</button>
-        <button disabled={busy || (isNew && !clean(rname))} className="btn-primary flex-1 disabled:opacity-60">{isNew ? t("kitchen.rest.save") : t("kitchen.out.save")}</button>
+        <button disabled={busy} className="btn-primary flex-1 disabled:opacity-60">{t("kitchen.out.save")}</button>
       </div>
     </form>
   );
@@ -125,7 +126,7 @@ export function RestaurantHub({ owner, waiting, groups, canAdd }: { owner: strin
                   })}
                   {canAdd && (
                     <li className="flex">
-                      {adding === g.name ? <div className="w-full">{form(g.name, false)}</div> : (
+                      {adding === g.name ? <div className="w-full">{form(g.name)}</div> : (
                         <button type="button" onClick={() => open(g.name)} className={`flex min-h-[120px] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 text-center font-extrabold transition hover:-translate-y-0.5 ${theme ? "" : "border-line text-ink"}`} style={theme ? { borderColor: theme.hub.add.border, color: theme.hub.add.text } : undefined}>
                           <Plus size={26} aria-hidden="true" /><span>{t("kitchen.out.add")}</span>
                         </button>
@@ -139,9 +140,22 @@ export function RestaurantHub({ owner, waiting, groups, canAdd }: { owner: strin
         })}
       </ul>
 
-      {canAdd && (adding === "" ? form("", true) : (
-        <button type="button" onClick={() => open("")} className="btn-outline self-start !px-6 !py-4 text-base"><Plus size={20} aria-hidden="true" />{t("kitchen.rest.add")}</button>
-      ))}
+      <section aria-labelledby="req-h" className="flex flex-col gap-3">
+        <div><h2 id="req-h" className="text-2xl font-extrabold text-ink">{t("rr.hub.title")}</h2><p className="text-sm text-muted">{t("rr.hub.help")}</p></div>
+        {requests.length > 0 && (
+          <ul className="flex flex-col gap-3">
+            {requests.map((r) => (
+              <li key={r.id}>
+                <Link href={`/v/restaurants/requests/${r.id}`} className="card flex min-h-[64px] flex-wrap items-center justify-between gap-3 p-4 hover:shadow-md">
+                  <span className="min-w-0"><b className="block text-lg">{r.name} <span className="text-sm font-semibold text-muted">· {r.branch}</span></b><span className="text-xs text-muted">{r.ref} · {t("rr.updated", { when: fmt.dateTime(r.updatedAt) })}</span></span>
+                  <span className="flex items-center gap-2">{r.status === "Needs info" && <b className="text-sm text-tomato">{t("rr.hub.reply")}</b>}<RequestStatusChip status={r.status} /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {canAdd && <Link href="/v/restaurants/new" className="btn-outline self-start !px-6 !py-4 text-base"><Plus size={20} aria-hidden="true" />{t("kitchen.rest.add")}</Link>}
+      </section>
     </div>
   );
 }
