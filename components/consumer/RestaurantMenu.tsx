@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock, TrendingDown } from "lucide-react";
 import { useT } from "@/components/I18n";

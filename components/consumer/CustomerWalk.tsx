@@ -30,6 +30,7 @@ import { readableOn } from "@/lib/consumer/taxonomy";
 import { DishDetail, type ReserveCommon } from "./DishDetail";
 import { DishPicture, TilePhoto } from "./bits";
 import { Sheet } from "./Sheet";
+import { webglOk } from "./webgl";
 
 // Three.js is large: it is fetched only on this screen, only in the browser (WebGL does not exist on the server).
 const KitchenScene = dynamic(() => import("@/components/kitchen/scene/KitchenScene"), { ssr: false });
@@ -41,7 +42,6 @@ const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: the choice just is not remembered */ } },
 };
-const webglOk = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
 const LAYER = "z-[90]"; // sheets sit above the full-screen walk
 
 /**

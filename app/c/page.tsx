@@ -3,6 +3,7 @@ import { getT } from "@/lib/i18n/server";
 import { sweep } from "@/lib/services";
 import { explore } from "@/lib/consumer/explore";
 import { fromSearchParams, originOf } from "@/lib/consumer/filters";
+import { kitchenEnabled } from "@/lib/kitchen-themes";
 import { ExploreView } from "@/components/consumer/ExploreView";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function CustomerHome({ searchParams }: { searchParams: Pro
   });
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} />
+      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} street={kitchenEnabled()} />
     </div>
   );
 }

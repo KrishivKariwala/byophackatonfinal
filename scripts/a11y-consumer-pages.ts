@@ -10,7 +10,7 @@ import { startServer } from "./lib/browser-harness";
 
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 (async () => {
-  const srv = process.env.BASE ? { base: process.env.BASE, stop: async () => undefined } : await startServer(3315, "a11y-consumer", { VERCEL_ENV: "preview" });
+  const srv = process.env.BASE ? { base: process.env.BASE, stop: async () => undefined } : await startServer(3315, "a11y-consumer", { VERCEL_ENV: "preview", WEATHER_DISABLE: "1" });
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"] });
   let blocking = 0, other = 0, n = 0;
   try {
@@ -45,6 +45,15 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
       await go("/c"); await check("filters sheet", async (p) => { await p.getByTestId("cx-filters").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.waitForTimeout(400); });
       await go("/c"); await check("decide sheet", async (p) => { await p.getByTestId("cx-decide").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.getByRole("dialog").getByRole("heading", { level: 3 }).waitFor({ timeout: 10000 }); await p.waitForTimeout(400); });
       await go("/c/you"); await check("you");
+      // the Walking Street: its swipe lane with the plain list, its 3D street, a search street, the weather moods, an empty search
+      for (const mode of ["lane", "3d"]) {
+        await page.evaluate((m) => { try { localStorage.setItem("sap-street-mode", m); } catch { /* ignore */ } }, mode);
+        await go("/c/street");
+        await check(`street ${mode}`, async (p) => { if (mode === "3d") { await p.getByTestId("street-3d").waitFor({ timeout: 30000 }); await p.waitForFunction(`typeof window.__street === "function"`, null, { timeout: 90000 }); await p.waitForTimeout(1500); } });
+      }
+      await page.evaluate(() => { try { localStorage.setItem("sap-street-mode", "lane"); } catch { /* ignore */ } });
+      for (const [path, label] of [["/c/street?q=pizza", "pizza street"], ["/c/street?weather=night", "street at night"], ["/c/street?weather=rain", "street in rain"], ["/c/street?weather=clear", "street in sun"], ["/c/street?q=zzzzqq", "street, nothing found"]]) { await go(path); await check(label); }
+      await go("/c?q=pizza"); await check("explore with the street banner");
       for (const [id, label] of [["o_1", "restaurant (plain look)"], ["o_paris_1", "restaurant (Paris Panini look)"], ["o_smash_1", "restaurant (Smash Guys look)"], ["o_pita_2", "restaurant (Pizza Bakery look)"], ["o_pita_1", "restaurant (nothing listed)"]]) { await go(`/c/restaurant/${id}`); await check(label); }
       await go("/c/restaurant/o_paris_1"); await check("restaurant dish sheet", async (p) => { await p.locator("button[aria-haspopup=dialog]").first().click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.waitForTimeout(400); });
       await go("/c/restaurant/o_paris_1/walk?door=1"); await check("walk-in door", async (p) => { await p.waitForSelector(".k-skip", { timeout: 40000 }); });

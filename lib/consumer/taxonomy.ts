@@ -10,7 +10,7 @@ export type Cuisine = (typeof CUISINES)[number];
 export interface DishType { id: string; words: string[]; cuisines: Cuisine[] }
 /** words: English first, then Hindi and Kannada names people really type or say */
 export const DISH_TYPES: DishType[] = [
-  { id: "pizza", words: ["pizza", "pizzas", "पिज़्ज़ा", "पिज्जा", "ಪಿಜ್ಜಾ", "ಪಿಜ್ಜ"], cuisines: ["italian"] },
+  { id: "pizza", words: ["pizza", "pizzas", "margherita", "pepperoni", "calzone", "पिज़्ज़ा", "पिज्जा", "ಪಿಜ್ಜಾ", "ಪಿಜ್ಜ"], cuisines: ["italian"] },
   { id: "pasta", words: ["pasta", "lasagna", "lasagne", "spaghetti", "penne", "ravioli", "पास्ता", "ಪಾಸ್ತಾ"], cuisines: ["italian"] },
   { id: "burger", words: ["burger", "burgers", "smash", "बर्गर", "ಬರ್ಗರ್"], cuisines: ["american"] },
   { id: "sandwich", words: ["sandwich", "sandwiches", "panini", "wrap", "wraps", "sub", "toastie", "सैंडविच", "ಸ್ಯಾಂಡ್‌ವಿಚ್", "ಸ್ಯಾಂಡ್ವಿಚ್"], cuisines: ["american"] },

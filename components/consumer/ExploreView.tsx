@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LocateFixed, Map as MapIcon, MapPin, RotateCcw, SlidersHorizontal, Sparkles, Store, UtensilsCrossed } from "lucide-react";
+import { Footprints, LocateFixed, Map as MapIcon, MapPin, RotateCcw, SlidersHorizontal, Sparkles, Store, UtensilsCrossed } from "lucide-react";
 import { useT } from "@/components/I18n";
 import { hoodLabel } from "@/components/i18n-helpers";
 import { api } from "@/components/client";
@@ -25,7 +25,7 @@ const writeSaved = (v: SavedFilter[]) => { try { localStorage.setItem(SAVED, JSO
  * The customer's Explore. One question: "What would you like to rescue?". Search and a few one-tap moods on top, then restaurants with their live dishes (or every dish,
  * or the map). Every choice lives in the page address, so Back, sharing and saved filters all just work. This is the plain, fast mode; the animated walk-in is a layer on top later.
  */
-export function ExploreView({ initial, initialResult, hasMapKey }: { initial: FilterState; initialResult: ExploreResult; hasMapKey: boolean }) {
+export function ExploreView({ initial, initialResult, hasMapKey, street = false }: { initial: FilterState; initialResult: ExploreResult; hasMapKey: boolean; street?: boolean }) {
   const { t } = useT();
   const { subscribe } = useLive();
   const [f, setF] = useState<FilterState>(initial);
@@ -139,6 +139,14 @@ export function ExploreView({ initial, initialResult, hasMapKey }: { initial: Fi
         <p className="sr-only" aria-live="polite">{loading ? "" : finding}</p>
         {res.fuzzy && !loading && <p className="mt-0.5 text-xs font-semibold text-burgundy">{t("cx.fuzzy")}</p>}
       </div>
+
+      {street && (
+        <Link href={f.q.trim() ? `/c/street?q=${encodeURIComponent(f.q.trim())}` : "/c/street"} className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-sm">
+          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15"><Footprints size={20} /></span>
+          <span className="min-w-0 flex-1"><b className="block truncate text-sm">{f.q.trim() ? t("cx.st.bannerQ", { q: f.q.trim() }) : t("cx.st.banner")}</b><span className="block truncate text-xs text-white/75">{t("cx.st.bannerBody")}</span></span>
+          <span aria-hidden="true" className="text-lg font-extrabold">›</span>
+        </Link>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <div role="group" aria-label={t("cx.view.label")} className="grid flex-1 grid-cols-3 gap-1 rounded-2xl bg-sand p-1 sm:max-w-md">

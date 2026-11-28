@@ -7,7 +7,8 @@ Runs on the test branch `design/vendor-ux` behind `kitchenEnabled()` (preview an
 * Phase 1 (Explore): built and pushed 2026-11-29.
 * Phase 2 (restaurant page): built 2026-11-29: `/c/restaurant/<outletId>`, sectioned menu, reserve sheet using the dish page's reserve box, restaurant look, follow, other outlets, sold-out dishes.
 * Phase 3 (walk-in): built 2026-11-29/30: `/c/restaurant/<outletId>/walk`, the restaurant's own door and 3D kitchen with the whole signature menu (today's dishes carry live price and stock, the others are marked "Not on today"), a reserve sheet in the walk, "Also today" for other live dishes, "Animations off" remembered, automatic plain menu for no 3D / reduced motion.
-* Phases 4 to 6: in progress.
+* Phase 4 (Walking Street): built 2026-11-29: `/c/street`. The most-ordered themed shops on one street (cap 10), a swipe lane on a phone (default) and a 3D street on a roomy laptop (a choice, remembered), a plain list of the same shops always, streets built by search (matching shops plus the other matching restaurants), Bangalore's real weather and time of day (Open-Meteo from our server for fixed coordinates, falls back to time of day; test-only switch Live / Rain / Sunny / Night), a Street tab (4 tabs) and a banner on Explore. Test deployments only, like the 3D kitchens.
+* Phases 5 and 6: in progress.
 
 ## Decisions (the owner's answers, 2026-11-29)
 | Topic | Decision |

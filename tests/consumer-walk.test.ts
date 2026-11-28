@@ -70,3 +70,25 @@ describe("the walk-in's dishes", () => {
     expect(walk.walkView(store.read(), "o_paris_2")!.dishes.map((d) => d.item.title)).toEqual(["Mathieu panini"]);
   });
 });
+
+describe("the Walking Street", () => {
+  it("lists the restaurants with their own look, most ordered first, only those with a match for a search, and the others beside it", async () => {
+    const { streetView } = await import("@/lib/consumer/street");
+    const db = db0();
+    list(db, "Laura panini"); list(db, "Margherita pizza", "o_pita_2"); list(db, "Margherita pizza", "o_paris_2");
+    // Smash Guys has sold the most in the last 30 days
+    const smashV = db.vendors.find((v) => v.id === "v_paris")!; void smashV;
+    const base = db.reservations[0]; const n = Date.now();
+    for (let k = 0; k < 3; k++) db.reservations.push({ ...base, id: `rs_${k}`, outletId: "o_smash_1", vendorId: "v_paris", status: "Picked up", pickedUpAt: new Date(n - 86_400_000).toISOString() });
+    await store.resetStore(db);
+    const all = await streetView(store.read(), "");
+    expect(all.shops.map((s) => s.name)).toEqual(["Smash Guys", "Paris Panini", "The Pizza Bakery"].filter((x) => all.shops.some((s) => s.name === x)));
+    expect(all.shops[0].name).toBe("Smash Guys"); // most ordered first (smash has no live dish here, but ranks by orders)
+    expect(all.shops.length).toBeLessThanOrEqual(10);
+    const pizza = await streetView(store.read(), "pizza");
+    expect(pizza.shops.map((s) => s.name).sort()).toEqual(["Paris Panini", "The Pizza Bakery"]);
+    expect(pizza.shops.every((s) => s.live >= 1 && s.matching.length >= 1)).toBe(true);
+    expect(pizza.shops.find((s) => s.name === "The Pizza Bakery")!.outletId).toBe("o_pita_2");
+    expect((await streetView(store.read(), "zzzz")).shops).toHaveLength(0);
+  });
+});

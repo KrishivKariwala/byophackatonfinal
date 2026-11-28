@@ -1,0 +1,206 @@
+"use client";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, Cloud, CloudFog, CloudLightning, CloudRain, DoorOpen, List, Moon, Search, Sun, Sunrise, Sunset, X, Footprints } from "lucide-react";
+import { useT } from "@/components/I18n";
+import type { StreetView as StreetData, StreetShop } from "@/lib/consumer/street";
+import type { Sky, Light, Weather } from "@/lib/consumer/weather";
+import { RestaurantCard } from "../bits";
+import { webglOk } from "../webgl";
+import { StreetLane, shopHref } from "./StreetLane";
+import { streetLook } from "./look";
+import { progressFor } from "./geometry";
+import type { StreetApi } from "./StreetScene3D";
+
+// Three.js is large: it is fetched only when the 3D street is opened, and only in the browser.
+const StreetScene3D = dynamic(() => import("./StreetScene3D"), { ssr: false });
+
+export const STREET_PREF = "sap-street-mode";
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: the choice is just not remembered */ } },
+};
+const SKY_ICON: Record<Sky, typeof Sun> = { clear: Sun, cloudy: Cloud, rain: CloudRain, storm: CloudLightning, fog: CloudFog };
+const LIGHT_ICON: Record<Light, typeof Sun> = { day: Sun, dawn: Sunrise, dusk: Sunset, night: Moon };
+const DEMOS: { id: string; key: string }[] = [{ id: "", key: "cx.st.demo.live" }, { id: "rain", key: "cx.st.demo.rain" }, { id: "clear", key: "cx.st.demo.clear" }, { id: "night", key: "cx.st.demo.night" }];
+
+/**
+ * The Walking Street. A swipe lane of shopfronts (light, works on any phone) with a plain list of the same shops beneath it, always; on a capable laptop it opens as
+ * a 3D street you scroll down. Searching builds a street of the shops that have a matching dish today, with the other matching restaurants listed beside it.
+ */
+export function StreetView({ view, weather, demo, demoSel }: { view: StreetData; weather: Weather; demo: boolean; demoSel: string }) {
+  const { t, fmt } = useT();
+  const router = useRouter();
+  const { shops, others, q } = view;
+  const look = useMemo(() => streetLook(weather.sky, weather.light), [weather.sky, weather.light]);
+  const [mode, setMode] = useState<"lane" | "3d">("lane");
+  const [can3d, setCan3d] = useState(false);
+  const [near, setNear] = useState<number | null>(0);
+  const [ready, setReady] = useState(false);
+  const [text, setText] = useState(q);
+  const page = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const api = useRef<StreetApi>({ progress: { current: 0 } }).current;
+  useEffect(() => setText(q), [q]);
+
+  // ---- can this device walk the street in 3D, and does it want to? (no 3D, reduced motion or data saver: the lane; a roomy laptop starts in 3D unless the person chose otherwise)
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    const ok = shops.length > 0 && !reduce && !nav.connection?.saveData && webglOk();
+    setCan3d(ok);
+    const pref = store.get(STREET_PREF);
+    const strong = window.innerWidth >= 900 && (nav.deviceMemory ?? 8) >= 4 && (navigator.hardwareConcurrency ?? 8) >= 4;
+    if (ok && (pref === "3d" || (pref == null && strong))) setMode("3d");
+  }, [shops.length]);
+  // a new search or weather builds a new street: back to the start of it
+  const key = shops.map((s) => s.themeId).join(",");
+  useEffect(() => { api.progress.current = 0; setNear(0); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]);
+  useEffect(() => { if (mode === "3d" && shops.length === 0) setMode("lane"); }, [mode, shops.length]);
+  // while the 3D street is open, the page under it is out of keyboard reach
+  useEffect(() => {
+    if (mode !== "3d") return;
+    // (the phone's bottom bar is a <nav> beside the page, so it goes too)
+    const els = [page.current, ...Array.from(document.querySelectorAll("header, footer, nav")).filter((e) => !root.current?.contains(e) && !e.contains(root.current))].filter(Boolean) as Element[];
+    els.forEach((e) => e.setAttribute("inert", ""));
+    document.documentElement.setAttribute("data-street-open", "");
+    scroller.current?.focus({ preventScroll: true });
+    return () => { els.forEach((e) => e.removeAttribute("inert")); document.documentElement.removeAttribute("data-street-open"); };
+  }, [mode]);
+
+  const choose = (m: "lane" | "3d") => { store.set(STREET_PREF, m); setReady(false); setMode(m); };
+  const enter = useCallback((i: number) => { const s = shops[i]; if (s) router.push(shopHref(s)); }, [router, shops]);
+  const jump = (i: number) => {
+    const el = scroller.current; if (!el) return;
+    el.scrollTo({ top: progressFor(i, shops.length) * Math.max(1, el.scrollHeight - el.clientHeight), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const hrefFor = (extra: { weather?: string; q?: string }) => { const u = new URLSearchParams(); const nq = extra.q ?? q; if (nq) u.set("q", nq); const w = extra.weather ?? demoSel; if (w) u.set("weather", w); const s = u.toString(); return `/c/street${s ? `?${s}` : ""}`; };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); router.push(hrefFor({ q: text.trim() })); };
+
+  const SkyI = SKY_ICON[weather.sky], LightI = LIGHT_ICON[weather.light];
+  const skyText = weather.source === "clock" ? t(`cx.st.light.${weather.light}`) : `${t(`cx.st.light.${weather.light}`)} · ${t(`cx.st.sky.${weather.sky}`)}`;
+  const chip = (
+    <span role="img" aria-label={t("cx.st.weatherAria", { what: skyText })} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-ink shadow-sm ring-1 ring-line">
+      {weather.source === "clock" ? <LightI size={14} aria-hidden="true" /> : <SkyI size={14} aria-hidden="true" />}
+      <span aria-hidden="true">{skyText}{weather.tempC !== undefined ? ` · ${fmt.number(weather.tempC)}°C` : ""}</span>
+    </span>
+  );
+  const nearShop: StreetShop | null = near != null ? shops[near] ?? null : null;
+  const title = q ? t("cx.st.titleQ", { q }) : t("cx.st.title");
+  const searchForm = (cls: string, id: string) => (
+    <form role="search" onSubmit={submit} className={cls}>
+      <label htmlFor={id} className="sr-only">{t("cx.st.searchLabel")}</label>
+      <input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("cx.st.searchPlaceholder")} enterKeyHint="search" autoComplete="off" maxLength={80}
+        className="min-h-[44px] min-w-0 flex-1 rounded-full border-2 border-line bg-white px-4 text-sm text-ink focus:border-tomato" />
+      <button type="submit" aria-label={t("cx.st.search")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tomato text-white"><Search size={18} aria-hidden="true" /></button>
+    </form>
+  );
+
+  return (
+    <>
+      <div ref={page} className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">
+        <header className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">{title}</h1>
+            {chip}
+          </div>
+          <p className="text-sm text-muted">{q ? t("cx.st.subQ", { q }) : t("cx.st.sub")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {searchForm("flex min-w-0 flex-1 basis-64 items-center gap-2 sm:max-w-md", "street-q")}
+            {q && <Link href={hrefFor({ q: "" })} className="inline-flex min-h-[44px] items-center gap-1 rounded-full border-2 border-line bg-white px-3.5 text-sm font-bold text-ink"><X size={14} aria-hidden="true" />{t("cx.st.clear")}</Link>}
+            {can3d && <button type="button" onClick={() => choose("3d")} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-extrabold text-white"><Footprints size={16} aria-hidden="true" />{t("cx.st.walk3d")}</button>}
+          </div>
+          {demo && (
+            <div role="group" aria-label={t("cx.st.demo")} className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-bold text-muted">{t("cx.st.demo")}</span>
+              {DEMOS.map((d) => <Link key={d.id || "live"} href={hrefFor({ weather: d.id })} replace scroll={false} aria-current={demoSel === d.id ? "true" : undefined}
+                className={`inline-flex min-h-[44px] items-center rounded-full border-2 px-3.5 font-bold ${demoSel === d.id ? "border-tomato bg-tomato text-white" : "border-line bg-white text-ink"}`}>{t(d.key)}</Link>)}
+            </div>
+          )}
+        </header>
+
+        {shops.length > 0 ? <StreetLane shops={shops} weather={weather} /> : (
+          <div className="rounded-3xl border border-line bg-white p-5 text-sm text-ink">
+            <p className="font-extrabold">{q ? t("cx.st.noneQ", { q }) : t("cx.st.none")}</p>
+            <p className="mt-1 text-muted">{q ? (others.length ? t("cx.st.noneQOthers") : t("cx.st.noneQBody")) : t("cx.st.noneBody")}</p>
+          </div>
+        )}
+
+        <section aria-labelledby="street-list-h" className="rounded-3xl border border-line bg-white p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-2"><h2 id="street-list-h" className="flex items-center gap-2 text-base font-extrabold text-ink"><List size={18} aria-hidden="true" />{t("cx.st.listTitle")}</h2><span className="text-xs font-bold text-muted">{t(shops.length === 1 ? "cx.st.shops1" : "cx.st.shops", { n: shops.length })}</span></div>
+          {shops.length > 0 && (
+            <ul className="mt-2 divide-y divide-line">
+              {shops.map((s) => (
+                <li key={s.themeId}>
+                  <Link href={shopHref(s)} className="flex min-h-[56px] items-center gap-3 py-2">
+                    <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base font-extrabold" style={{ background: s.brand, color: s.ink }}>{s.name.charAt(0)}</span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate text-sm text-ink">{s.name}</b>
+                      <span className="block truncate text-xs text-muted">{s.live > 0 ? `${t(s.live === 1 ? "cx.nDishes1" : "cx.nDishes", { n: s.live })} · ${t("cx.upTo", { pct: s.bestDiscount })}` : t("cx.st.closed")}</span>
+                    </span>
+                    <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-3 text-xs font-extrabold" style={{ background: s.brand, color: s.ink }}><DoorOpen size={14} aria-hidden="true" />{t(s.canWalk ? "cx.st.enter" : "cx.st.menu")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {q && others.length > 0 && (
+          <section aria-labelledby="street-others-h" className="flex flex-col gap-3">
+            <div><h2 id="street-others-h" className="text-lg font-extrabold text-ink">{t("cx.st.others", { q })}</h2><p className="text-xs text-muted">{t("cx.st.othersNote")}</p></div>
+            <ul className="flex flex-col gap-4">{others.map((g) => <li key={g.key}><RestaurantCard g={g} /></li>)}</ul>
+          </section>
+        )}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+          {q && <Link href={`/c?q=${encodeURIComponent(q)}`} className="inline-flex min-h-[44px] items-center text-tomato underline underline-offset-2">{t("cx.st.seeAll", { q })}</Link>}
+          <Link href="/c" className="inline-flex min-h-[44px] items-center text-tomato underline underline-offset-2">{t("cx.st.explore")}</Link>
+        </p>
+      </div>
+
+      {mode === "3d" && shops.length > 0 && (
+        <div ref={root} data-testid="street-3d" className="fixed inset-0 z-[60] overflow-hidden" style={{ background: look.sky[1] }} data-sky={weather.sky} data-light={weather.light}>
+          <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} onEnter={enter} onNearest={setNear} onReady={() => setReady(true)} />
+          {/* the scroll track: scroll or swipe anywhere to walk down the street */}
+          <div ref={scroller} role="region" tabIndex={0} aria-label={t("cx.st.threeAria")} className="absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}
+            onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); }}>
+            <div style={{ height: `${100 + shops.length * 70}%` }} />
+          </div>
+          {look.glow < 0.4 ? null : <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5]" style={{ background: "radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(10,6,24,.5))" }} />}
+          {!ready && <p role="status" className="pointer-events-none absolute inset-0 z-[5] grid place-items-center text-sm font-bold text-white/85" style={{ textShadow: "0 2px 10px #000" }}>{t("kitchen.loading")}</p>}
+
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-wrap items-center gap-2 p-2.5 sm:p-3">
+            <button type="button" onClick={() => choose("lane")} aria-label={t("cx.st.lane")} className="pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-extrabold text-ink shadow-lg"><ChevronLeft size={18} aria-hidden="true" /><span>{t("cx.st.lane")}</span></button>
+            <b className="hidden px-1 text-xl text-white sm:block" style={{ textShadow: "0 2px 10px #000" }}>{title}</b>
+            <span className="pointer-events-auto">{chip}</span>
+            <div className="pointer-events-auto ml-auto hidden w-72 sm:block">{searchForm("flex items-center gap-2", "street-q3")}</div>
+          </header>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {nearShop ? (
+              <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-xl backdrop-blur" key={nearShop.themeId}>
+                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg font-extrabold" style={{ background: nearShop.brand, color: nearShop.ink }}>{nearShop.name.charAt(0)}</span>
+                <span className="min-w-0 flex-1" aria-live="polite">
+                  <b className="block truncate text-sm text-ink">{nearShop.name}</b>
+                  <span className="block truncate text-xs text-muted">{nearShop.live > 0 ? `${t(nearShop.live === 1 ? "cx.nDishes1" : "cx.nDishes", { n: nearShop.live })} · ${t("cx.upTo", { pct: nearShop.bestDiscount })}` : t("cx.st.closed")}</span>
+                </span>
+                <Link href={shopHref(nearShop)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold" style={{ background: nearShop.brand, color: nearShop.ink }}><DoorOpen size={16} aria-hidden="true" />{t(nearShop.canWalk ? "cx.st.enter" : "cx.st.menu")}</Link>
+              </div>
+            ) : <p className="rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white">{t("cx.st.hint")}</p>}
+            {shops.length > 1 && (
+              <nav aria-label={t("cx.st.jump")} className="pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto pb-0.5">
+                {shops.map((s, i) => (
+                  <button key={s.themeId} type="button" onClick={() => jump(i)} aria-current={near === i ? "true" : undefined}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border-2 px-3.5 text-xs font-extrabold ${near === i ? "border-white bg-white text-ink" : "border-white/40 bg-black/45 text-white"}`}>{s.name}</button>
+                ))}
+              </nav>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
