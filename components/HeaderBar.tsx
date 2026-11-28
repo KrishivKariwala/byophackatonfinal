@@ -14,7 +14,7 @@ export function LanguageMenu({ current }: { current: Locale }) {
   const router = useRouter();
   const { t } = useT();
   return (
-    <Popover label={t("lang.label")} visibleText={current.toUpperCase()} icon={<><Globe size={18} aria-hidden="true" /><span className="text-xs font-bold uppercase max-[479px]:hidden">{current}</span></>}>
+    <Popover label={t("lang.label")} visibleText={current.toUpperCase()} fixed panelWidth={224} panelClass="w-56" icon={<><Globe size={18} aria-hidden="true" /><span className="text-xs font-bold uppercase max-[479px]:hidden">{current}</span></>}>
       {(close) => (
         <ul className="flex flex-col">
           {LOCALES.map((l) => (

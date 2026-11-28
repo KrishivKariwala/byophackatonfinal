@@ -44,6 +44,23 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   for (const b of await p.locator("main button:visible, main a:visible").all()) { const bb = await b.boundingBox(); if (bb && bb.height < 43.5 && bb.width < 300 && !(await b.evaluate((e) => e.closest("ul")?.getAttribute("aria-label")?.startsWith("Dishes from")))) { const txt = (await b.innerText().catch(() => "")).slice(0, 30); if (txt) throw new Error(tag(`tap target under 44px: "${txt}" (${Math.round(bb.height)}px)`)); } }
   console.log("PASS ", tag("tap targets are at least 44px"));
 
+  // ---- the header's menus (account, language, notifications, the top menu) open ON TOP of the sticky search bar, also when the page is scrolled
+  for (const scrolled of [false, true]) {
+    if (scrolled) { await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(300); }
+    const menus = p.locator("header button[aria-haspopup=menu]:visible"); const nMenus = await menus.count();
+    ok(nMenus >= 3, tag(`the header has ${nMenus} menus${scrolled ? " (page scrolled)" : ""}`));
+    for (let i = 0; i < nMenus; i++) {
+      const b = menus.nth(i); const name = (await b.getAttribute("aria-label")) ?? `menu ${i}`; await b.click();
+      const menu = p.getByRole("menu"); await menu.waitFor({ timeout: 5000 });
+      const onTop = await menu.evaluate((m) => { const r = m.getBoundingClientRect(); const pts = [[r.left + 14, r.top + 14], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 14, r.bottom - 14], [r.right - 14, r.top + 14]]; return pts.every(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && m.contains(e); }); });
+      ok(onTop, tag(`the "${name}" menu opens on top of the search bar${scrolled ? " (page scrolled)" : ""}`));
+      ok(await menu.evaluate((m) => { const r = m.getBoundingClientRect(); return r.left >= -0.5 && r.right <= document.documentElement.clientWidth + 0.5; }), tag(`...and sits fully inside the screen (not cut off at an edge)`));
+      await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+      if (await menu.isVisible().catch(() => false)) await p.mouse.click(5, 5);
+    }
+    if (scrolled) { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200); }
+  }
+
   // ---- search: words, typos, Hindi
   ok(!(await sideways()), tag("the restaurants view fits the screen width (nothing makes the page wider than the screen)"));
   await dishesView();

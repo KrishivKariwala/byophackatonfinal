@@ -2166,5 +2166,18 @@
  "cx.nPlaces": "{n} restaurants",
  "cx.nPlaces1": "1 restaurant",
  "cx.err.title": "This page did not load",
- "cx.err.body": "Check your connection and try again. Nothing was lost."
+ "cx.err.body": "Check your connection and try again. Nothing was lost.",
+ "cx.r.back": "Back to explore",
+ "cx.r.stats": "{dishes} · {units} left in all · up to {pct}% off",
+ "cx.r.hours": "Hours {hours}",
+ "cx.r.outlets": "Other outlets",
+ "cx.r.sections": "Menu sections",
+ "cx.r.reserve": "Reserve",
+ "cx.r.details": "See the full dish page",
+ "cx.r.soldOut": "Sold out for now",
+ "cx.r.soldOutNote": "These were listed today and are gone. The restaurant may list more.",
+ "cx.r.soldOutChip": "Sold out",
+ "cx.r.empty.title": "Nothing listed right now",
+ "cx.r.empty.body": "{name} lists food when it has surplus. Follow it to hear when it does.",
+ "cx.r.openHint": "Open to reserve"
 }

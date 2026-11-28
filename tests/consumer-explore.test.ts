@@ -216,3 +216,59 @@ describe("review fixes", () => {
   });
 });
 
+
+describe("the restaurant page", () => {
+  const rv = async () => await import("@/lib/consumer/restaurant");
+  it("groups an outlet's live dishes into sections by kind, lists its other outlets, and shows sold-out dishes", async () => {
+    const { restaurantView } = await rv();
+    const db = store.read();
+    const live = db.listings.find((l) => l.status === "Live" && l.qtyAvailable > 0)!;
+    const v = restaurantView(db, live.outletId)!;
+    expect(v).toBeTruthy();
+    expect(v.sections.length).toBeGreaterThan(0);
+    expect(v.sections.flatMap((s) => s.items).every((i) => i.outletId === live.outletId && i.x.popularity === 0)).toBe(true);
+    expect(v.sections.flatMap((s) => s.items).some((i) => i.id === live.id)).toBe(true);
+    expect(v.stats.dishes).toBe(v.sections.reduce((n, s) => n + s.items.length, 0));
+    expect(v.siblings.some((o) => o.outletId === live.outletId)).toBe(true);
+    expect(v.look.tile).toMatch(/^#/);
+    // a dish that sold out today appears under "sold out", not as reservable
+    const sold = JSON.parse(JSON.stringify(db)); const l2 = sold.listings.find((l: { id: string }) => l.id === live.id); l2.status = "Sold Out"; l2.qtyAvailable = 0;
+    const v2 = restaurantView(sold, live.outletId)!;
+    expect(v2.soldOut.map((s) => s.id)).toContain(live.id);
+    expect(v2.sections.flatMap((s) => s.items).some((i) => i.id === live.id)).toBe(false);
+  });
+  it("has no page for an unknown outlet, a hidden restaurant or one that is not approved", async () => {
+    const { restaurantView } = await rv();
+    const db = JSON.parse(JSON.stringify(store.read())); const o = db.outlets[0];
+    expect(restaurantView(db, "nope")).toBeNull();
+    const v = db.vendors.find((x: { id: string }) => x.id === o.vendorId); v.hiddenByAdmin = true; expect(restaurantView(db, o.id)).toBeNull();
+    v.hiddenByAdmin = false; v.status = "Pending"; expect(restaurantView(db, o.id)).toBeNull();
+  });
+  it("outlets of one restaurant are found together (a restaurant with two areas)", async () => {
+    const { restaurantView } = await rv();
+    const { ensureKitchen } = await import("@/lib/seed-kitchen");
+    const db = buildSeed(Date.now()); ensureKitchen(db, Date.now());
+    const v = restaurantView(db, "o_smash_1")!;
+    expect(v.siblings.map((s) => s.outletId).sort()).toEqual(["o_smash_1", "o_smash_2"]);
+    expect(v.plain).toBe("Smash Guys");
+  });
+  it("a dish a charity took inside its priority window never shows as 'sold out' to customers", async () => {
+    const { restaurantView } = await rv();
+    const db = JSON.parse(JSON.stringify(store.read())); const now = Date.now();
+    const l = db.listings.find((x: { status: string }) => x.status === "Live");
+    l.status = "Sold Out"; l.qtyAvailable = 0; l.publicVisibleAt = new Date(now + 20 * 60_000).toISOString(); l.donationProcessedAt = undefined;
+    expect(restaurantView(db, l.outletId, now)!.soldOut.map((s) => s.id)).not.toContain(l.id);
+    l.publicVisibleAt = new Date(now - 60_000).toISOString(); // window over: a dish customers could see, now sold out
+    expect(restaurantView(db, l.outletId, now)!.soldOut.map((s) => s.id)).toContain(l.id);
+    l.donationProcessedAt = new Date(now - 30_000).toISOString(); // went to the charity
+    expect(restaurantView(db, l.outletId, now)!.soldOut.map((s) => s.id)).not.toContain(l.id);
+  });
+  it("the restaurant page and Explore give a restaurant the same colour and name", async () => {
+    const { restaurantView } = await rv();
+    const db = store.read(); const l = db.listings.find((x) => x.status === "Live" && x.qtyAvailable > 0)!;
+    const page = restaurantView(db, l.outletId)!; const item = page.sections.flatMap((s) => s.items).find((i) => i.id === l.id)!;
+    expect(page.look.tile).toBe(item.x.tile);
+    expect(item.x.restaurantName.replace(/\s*\(Demo\)\s*$/, "")).toBe(page.plain);
+  });
+});
+

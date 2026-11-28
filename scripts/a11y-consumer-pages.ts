@@ -14,6 +14,14 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   let blocking = 0, other = 0, n = 0;
   try {
+    // dishes for the three restaurants that have their own look, so their pages have something to show
+    const vc = await browser.newContext(); await vc.request.post(srv.base + "/api/auth/demo", { data: { userId: "u_paris" } });
+    const nowMs = Date.now(), iso = (x: number) => new Date(x).toISOString();
+    for (const [title, outletId, extra] of [["Laura pizza", "o_paris_1", {}], ["Mathieu panini", "o_paris_1", { diet: "Non-vegetarian" }], ["Filter coffee flask", "o_paris_1", { category: "Snacks" }], ["Truffle fries box", "o_smash_1", {}], ["Margherita box", "o_pita_2", {}]] as [string, string, object][]) {
+      const r = await (await vc.request.post(srv.base + "/api/vendor/listings", { data: { title, category: "Meals", diet: "Vegetarian", originalPrice: 300, rescuePrice: 150, qty: 6, outletId, preparedAt: iso(nowMs - 600_000), windowStart: iso(nowMs + 5 * 60_000), windowEnd: iso(nowMs + 4 * 3_600_000), safeUntil: iso(nowMs + 6 * 3_600_000), safetyDeclaration: true, ...extra } })).json();
+      if (!r.ok) throw new Error(`seed ${title}: ${r.error}`);
+    }
+    await vc.close();
     for (const locale of ["en", "hi", "kn"]) for (const [w, h] of [[375, 812], [1280, 800]]) {
       const ctx = await browser.newContext({ locale: "en-IN", viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
       await ctx.addCookies([{ name: "sap_lang", value: locale, url: srv.base }]);
@@ -23,9 +31,9 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
         await page.waitForTimeout(250);
         if (act) { await act(page); await page.waitForTimeout(600); }
         await page.addScriptTag({ content: AXE });
-        const res: { id: string; impact: string; help: string; nodes: unknown[] }[] = await page.evaluate(`axe.run(document, { runOnly: { type: "tag", values: ["wcag2a","wcag2aa","wcag21a","wcag21aa"] } }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length })))`);
+        const res: { id: string; impact: string; help: string; nodes: unknown[]; ex: string[] }[] = await page.evaluate(`axe.run(document, { runOnly: { type: "tag", values: ["wcag2a","wcag2aa","wcag21a","wcag21aa"] } }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, ex: v.nodes.slice(0, 2).map(n => n.target.join(' ') + ' :: ' + ((n.any && n.any[0] && n.any[0].message) || '').slice(0, 140)) })))`);
         n++;
-        for (const v of res) { console.log(`${locale} ${w}px ${label}: ${v.impact} ${v.id} (${v.nodes} nodes) ${v.help}`); if (v.impact === "serious" || v.impact === "critical") blocking++; else other++; }
+        for (const v of res) { console.log(`${locale} ${w}px ${label}: ${v.impact} ${v.id} (${v.nodes} nodes) ${v.help}${v.id === "label-content-name-mismatch" ? "" : "\n     " + v.ex.join("\n     ")}`); if (v.impact === "serious" || v.impact === "critical") blocking++; else other++; }
         if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth || innerWidth > document.documentElement.clientWidth)) { console.log(`${locale} ${w}px ${label}: sideways scroll`); blocking++; }
       };
       const go = async (path: string) => { await page.goto(srv.base + path, { waitUntil: "networkidle" }); await page.waitForTimeout(500); };
@@ -37,6 +45,8 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
       await go("/c"); await check("filters sheet", async (p) => { await p.getByTestId("cx-filters").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.waitForTimeout(400); });
       await go("/c"); await check("decide sheet", async (p) => { await p.getByTestId("cx-decide").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.getByRole("dialog").getByRole("heading", { level: 3 }).waitFor({ timeout: 10000 }); await p.waitForTimeout(400); });
       await go("/c/you"); await check("you");
+      for (const [id, label] of [["o_1", "restaurant (plain look)"], ["o_paris_1", "restaurant (Paris Panini look)"], ["o_smash_1", "restaurant (Smash Guys look)"], ["o_pita_2", "restaurant (Pizza Bakery look)"], ["o_pita_1", "restaurant (nothing listed)"]]) { await go(`/c/restaurant/${id}`); await check(label); }
+      await go("/c/restaurant/o_paris_1"); await check("restaurant dish sheet", async (p) => { await p.locator("button[aria-haspopup=dialog]").first().click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.waitForTimeout(400); });
       await ctx.close();
     }
   } finally { await browser.close(); await srv.stop(); }

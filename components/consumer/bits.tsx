@@ -16,29 +16,38 @@ export function DietMark({ diet, className = "" }: { diet: string; className?: s
   );
 }
 
-/** the dish's picture, or (when the restaurant gave none yet) a tile in the restaurant's own colour with the dish name: never a striped placeholder */
-export function DishPicture({ item, className = "" }: { item: ExploreItem; className?: string }) {
+/**
+ * A dish's picture, or (when the restaurant gave none yet) a tile in the restaurant's own colour with the dish name: never a striped placeholder.
+ * `compact` is the small square used in menu rows: just the name, no label.
+ */
+export function TilePhoto({ title, restaurant, tile, ink, surprise, worth, src, compact = false, className = "" }: { title: string; restaurant: string; tile: string; ink: string; surprise?: boolean; worth?: number; src?: string; compact?: boolean; className?: string }) {
   const { t, fmt } = useT();
-  if (item.imageUrl) {
-    const own = item.imageUrl.startsWith("/api/uploads/");
+  if (src) {
+    const own = src.startsWith("/api/uploads/");
     return (
-      <div className={`relative overflow-hidden bg-sand ${className}`} role="img" aria-label={t(own ? "bits.photoVendorAlt" : "bits.photoDemoAlt", { title: item.title })}>
+      <div className={`relative overflow-hidden bg-sand ${className}`} role="img" aria-label={t(own ? "bits.photoVendorAlt" : "bits.photoDemoAlt", { title })}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.imageUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-        {!own && <span className="absolute bottom-1.5 left-1.5 rounded bg-cream/95 px-1.5 py-0.5 text-[11px] font-semibold text-burgundy">{t("bits.photoDemo")}</span>}
+        <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        {!own && !compact && <span className="absolute bottom-1.5 left-1.5 rounded bg-cream/95 px-1.5 py-0.5 text-[11px] font-semibold text-burgundy">{t("bits.photoDemo")}</span>}
       </div>
     );
   }
+  const plain = restaurant.replace(/\s*\(Demo\)\s*$/, "");
   return (
-    <div className={`relative flex flex-col justify-between overflow-hidden p-3 ${className}`} style={{ background: item.x.tile, color: item.x.tileInk }} role="img"
-      aria-label={t("cx.noPhotoAlt", { title: item.title, restaurant: item.x.restaurantName })}>
-      <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-[0.12]" style={{ background: item.x.tileInk }} />
-      <span className="relative flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide opacity-90">
-        {item.surpriseBag ? <><ShoppingBag size={14} aria-hidden="true" />{t("cx.surpriseWorth", { worth: fmt.inr(item.surpriseWorth ?? item.originalPrice) })}</> : <span className="line-clamp-1">{item.x.restaurantName.replace(/\s*\(Demo\)\s*$/, "")}</span>}
-      </span>
-      <span className="relative line-clamp-3 text-[17px] font-extrabold leading-tight">{item.title}</span>
+    <div className={`relative flex flex-col justify-between overflow-hidden ${compact ? "justify-end p-2" : "p-3"} ${className}`} style={{ background: tile, color: ink }} role="img" aria-label={t("cx.noPhotoAlt", { title, restaurant: plain })}>
+      <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-[0.12]" style={{ background: ink }} />
+      {!compact && (
+        <span className="relative flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide opacity-90">
+          {surprise ? <><ShoppingBag size={14} aria-hidden="true" />{t("cx.surpriseWorth", { worth: fmt.inr(worth ?? 0) })}</> : <span className="line-clamp-1">{plain}</span>}
+        </span>
+      )}
+      <span className={`relative font-extrabold leading-tight ${compact ? "line-clamp-4 text-[12.5px]" : "line-clamp-3 text-[17px]"}`}>{title}</span>
     </div>
   );
+}
+
+export function DishPicture({ item, className = "", compact = false }: { item: ExploreItem; className?: string; compact?: boolean }) {
+  return <TilePhoto title={item.title} restaurant={item.x.restaurantName} tile={item.x.tile} ink={item.x.tileInk} surprise={item.surpriseBag} worth={item.surpriseWorth ?? item.originalPrice} src={item.imageUrl} compact={compact} className={className} />;
 }
 
 /** "Closes in 38 min" / "Opens in 40 min" / the window, in the words of the moment */
@@ -93,21 +102,23 @@ export function DishCard({ item, compact = false }: { item: ExploreItem; compact
   );
 }
 
-export function RestaurantCard({ g, onSeeAll }: { g: RestaurantGroup; onSeeAll: (name: string) => void }) {
+export function RestaurantCard({ g }: { g: RestaurantGroup }) {
   const { t } = useT();
   const plain = g.name.replace(/\s*\(Demo\)\s*$/, "");
   return (
     <section aria-label={plain} className="rounded-3xl border border-line bg-white p-3.5 sm:p-4">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-lg font-extrabold" style={{ background: g.tile, color: g.tileInk }}>{plain.charAt(0).toUpperCase()}</span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-extrabold text-ink">{plain}</h2>
-          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-            <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{hoodLabel(t, g.area)}{g.distanceKm !== undefined ? ` · ${t("cx.km", { n: g.distanceKm.toFixed(1) })}` : ""}</span>
-            {g.rating !== null && <span className="inline-flex items-center gap-0.5"><Star size={11} aria-hidden="true" className="fill-current" /><span className="sr-only">{t("cx.ratingWord")} </span>{g.rating.toFixed(1)} ({g.ratingCount})</span>}
-          </p>
-        </div>
-        <button type="button" onClick={() => onSeeAll(plain)} className="min-h-[44px] shrink-0 rounded-xl px-3 text-xs font-bold text-tomato underline-offset-2 hover:underline">{t("cx.seeAll", { n: g.itemCount })}</button>
+        <Link href={`/c/restaurant/${g.outletId}`} className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-2xl">
+          <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-lg font-extrabold" style={{ background: g.tile, color: g.tileInk }}>{plain.charAt(0).toUpperCase()}</span>
+          <span className="min-w-0 flex-1">
+            <h2 className="truncate text-base font-extrabold text-ink">{plain}</h2>
+            <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+              <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{hoodLabel(t, g.area)}{g.distanceKm !== undefined ? ` · ${t("cx.km", { n: g.distanceKm.toFixed(1) })}` : ""}</span>
+              {g.rating !== null && <span className="inline-flex items-center gap-0.5"><Star size={11} aria-hidden="true" className="fill-current" /><span className="sr-only">{t("cx.ratingWord")} </span>{g.rating.toFixed(1)} ({g.ratingCount})</span>}
+            </span>
+          </span>
+        </Link>
+        <Link href={`/c/restaurant/${g.outletId}`} aria-hidden="true" tabIndex={-1} className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-3 text-xs font-bold text-tomato underline-offset-2 hover:underline">{t("cx.seeAll", { n: g.itemCount })}</Link>
       </div>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-burgundy">
         <span>{t("cx.upTo", { pct: g.bestDiscount })}</span>

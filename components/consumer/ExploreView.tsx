@@ -13,8 +13,9 @@ import { EMPTY_FILTERS, MOODS, SORT_IDS, activeFilterCount, fromSearchParams, or
 import type { ExploreItem, ExploreResult, WhyKey } from "@/lib/consumer/explore";
 import { DishCard, DishPicture, DietMark, RestaurantCard, SkeletonCards, timing } from "./bits";
 import { FilterPanel, type SavedFilter } from "./FilterPanel";
-import { SearchBox, rememberSearch } from "./SearchBox";
+import { SearchBox } from "./SearchBox";
 import { Sheet } from "./Sheet";
+import { rememberExplore } from "./ExploreBackLink";
 
 const SAVED = "sap-saved-filters";
 const readSaved = (): SavedFilter[] => { try { const v = JSON.parse(localStorage.getItem(SAVED) ?? "[]"); return Array.isArray(v) ? v.filter((x) => x && typeof x.name === "string" && typeof x.qs === "string").slice(0, 8) : []; } catch { return []; } };
@@ -42,6 +43,7 @@ export function ExploreView({ initial, initialResult, hasMapKey }: { initial: Fi
   const [decide, setDecide] = useState<{ open: boolean; busy: boolean; pick?: ExploreItem; why: WhyKey[]; seen: string[]; none?: boolean; err?: string }>({ open: false, busy: false, why: [], seen: [] });
   const qs = useMemo(() => toSearchParams(f).toString(), [f]);
   const first = useRef(true);
+  useEffect(() => { rememberExplore(qs ? `?${qs}` : ""); }, [qs]);
   const skipPush = useRef(false);
   const lastPushed = useRef(toSearchParams(initial).toString()); // the address we last asked for (or arrived on)
   const baseRef = useRef(baseRes);
@@ -107,14 +109,13 @@ export function ExploreView({ initial, initialResult, hasMapKey }: { initial: Fi
     } catch (e) { setDecide((d) => ({ ...d, busy: false, err: (e as Error).message })); }
   };
 
-  const seeAll = (name: string) => { setText(name); set({ q: name, view: "dishes" }); rememberSearch(name); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const views: { id: ViewId; Icon: typeof Store; key: string }[] = [{ id: "restaurants", Icon: Store, key: "cx.view.restaurants" }, { id: "dishes", Icon: UtensilsCrossed, key: "cx.view.dishes" }, { id: "map", Icon: MapIcon, key: "cx.view.map" }];
   const distinct = res.groups.length;
   const finding = res.total === 0 ? t("cx.finding0") : `${t("cx.finding", { dishes: t(res.total === 1 ? "cx.nDishes1" : "cx.nDishes", { n: res.total }), places: t(distinct === 1 ? "cx.nPlaces1" : "cx.nPlaces", { n: distinct }), km: f.radius })}${closing > 0 ? ` · ${t("cx.closingN", { n: closing })}` : ""}`;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-16 z-30 -mx-4 flex flex-col gap-2.5 bg-canvas/95 px-4 pb-3 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-16 z-20 -mx-4 flex flex-col gap-2.5 bg-canvas/95 px-4 pb-3 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
         <SearchBox value={text} onChange={setText} onCommit={(v) => { setText(v); set({ q: v }); }} qs={qs} />
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:-mx-6 sm:px-6" role="group" aria-label={t("cx.moods")}>
           <button type="button" onClick={() => setSheet("where")} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-line bg-white px-4 text-sm font-bold text-ink">
@@ -172,7 +173,7 @@ export function ExploreView({ initial, initialResult, hasMapKey }: { initial: Fi
         ) : f.view === "map" ? (
           <DemoMap items={res.items.map((i) => ({ id: i.id, title: i.title, lat: i.outlet.lat, lng: i.outlet.lng, qty: i.qtyAvailable, price: i.rescuePrice, vendor: i.x.restaurantName }))} origin={origin} radiusKm={f.radius} hasMapKey={hasMapKey} />
         ) : f.view === "restaurants" ? (
-          <ul className="flex flex-col gap-4">{res.groups.map((g) => <li key={g.key}><RestaurantCard g={g} onSeeAll={seeAll} /></li>)}</ul>
+          <ul className="flex flex-col gap-4">{res.groups.map((g) => <li key={g.key}><RestaurantCard g={g} /></li>)}</ul>
         ) : (
           <>
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{res.items.map((it) => <li key={it.id} className="flex"><DishCard item={it} /></li>)}</ul>

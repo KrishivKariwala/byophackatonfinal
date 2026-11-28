@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
 import { completedPickups, enrichListing, isCustomerVisible } from "@/lib/services";
@@ -8,7 +7,11 @@ import { isFollowing, vendorReviews } from "@/lib/p1";
 import { FollowButton, Rating, ReportButton, SurpriseBadge, VerifiedBadge } from "@/components/p1";
 import { directionsUrl } from "@/lib/geo";
 import { RULES } from "@/lib/rules";
-import { DietTag, Photo, Price, StatusPill } from "@/components/bits";
+import { DietTag, Price, StatusPill } from "@/components/bits";
+import { TilePhoto } from "@/components/consumer/bits";
+import { ExploreBackLink } from "@/components/consumer/ExploreBackLink";
+import { lookOf } from "@/lib/consumer/look";
+import { restaurantOf } from "@/lib/restaurant-name";
 import { LiveCount } from "@/components/LiveProvider";
 import { ReserveBox } from "./ReserveBox";
 import { cfg } from "@/lib/p2/settings";
@@ -26,6 +29,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const raw = db.listings.find((l) => l.id === id);
   if (!raw) notFound();
   const l = enrichListing(db, raw);
+  const look = lookOf(restaurantOf(l.outlet, l.vendor.businessName), l.vendor.businessName);
   const n = now(db);
   const visible = isCustomerVisible(db, raw, n);
   const suspended = me.suspendedUntil && Date.parse(me.suspendedUntil) > n ? me.suspendedUntil.slice(0, 10) : null;
@@ -40,8 +44,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
       <div className="flex flex-col gap-4">
-        <Link href="/c" className="inline-flex items-center gap-1 text-sm font-semibold text-tomato"><ChevronLeft size={16} aria-hidden="true" />{t("listing.back")}</Link>
-        <Photo title={l.title} surprise={l.surpriseBag} className="h-72 rounded-xl" src={l.imageUrl} />
+        <ExploreBackLink label={t("listing.back")} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-tomato" />
+        <TilePhoto title={l.title} restaurant={l.vendor.businessName} tile={look.tile} ink={look.ink} surprise={l.surpriseBag} worth={l.surpriseWorth ?? l.originalPrice} src={l.imageUrl} className="h-72 rounded-xl" />
         <div className="flex flex-wrap items-center gap-2">
           <DietTag diet={l.diet} large />
           <span className="chip bg-cream text-burgundy">{t(`category.${l.category}`)}</span>
@@ -57,7 +61,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           <div className="card p-3"><dt className="text-xs text-muted">{t("listing.prepared")}</dt><dd className="font-bold">{fmt.dateTime(l.preparedAt)}</dd></div>
           <div className="card p-3"><dt className="text-xs text-muted">{t("listing.allergens")}</dt><dd className="font-bold">{l.allergens.length ? l.allergens.map((a) => tOr(t, `allergen.${a}`, a)).join(", ") : t("listing.noneDeclared")}</dd></div>
           {l.safeUntil && <div className="card p-3"><dt className="text-xs text-muted">{t("listing.eatBy")}</dt><dd className="font-bold">{fmt.dateTime(l.safeUntil)}</dd></div>}
-          <div className="card p-3"><dt className="text-xs text-muted">{t("listing.restaurant")}</dt><dd className="font-bold">{l.vendor.businessName}</dd><dd><Rating avg={l.vendor.ratingAvg} count={l.vendor.ratingCount} /></dd></div>
+          <div className="card p-3"><dt className="text-xs text-muted">{t("listing.restaurant")}</dt><dd className="font-bold"><Link href={`/c/restaurant/${l.outletId}`} className="underline decoration-tomato underline-offset-2">{l.vendor.businessName}</Link></dd><dd><Rating avg={l.vendor.ratingAvg} count={l.vendor.ratingCount} /></dd></div>
         </dl>
         <div className="rounded-2xl bg-cream p-4 text-sm text-burgundy">
           <b>{t("listing.foodSafetyTitle")}</b> {t("listing.foodSafetyBody", { date: fmt.dateTime(l.safetyDeclaration.acceptedAt) })}

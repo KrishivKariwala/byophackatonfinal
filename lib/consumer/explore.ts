@@ -4,10 +4,10 @@ import { enrichListing, isCustomerVisible, type EnrichedListing } from "../servi
 import { reliability } from "../reliability";
 import { t } from "../core";
 import { priceAt } from "../p2/markdown";
-import { kitchenEnabled, themeForRestaurant } from "../kitchen-themes";
+import { lookOf, outletArea } from "./look";
 import { restaurantOf } from "../restaurant-name";
 import type { DB } from "../types";
-import { CUISINES, DISH_TYPES, containsDairy, deriveTags, dietFlags, interpret, normalize, readableOn, tileColour, tokens, wordScore, STOP_WORDS, type Cuisine, type DietFlags } from "./taxonomy";
+import { CUISINES, DISH_TYPES, containsDairy, deriveTags, dietFlags, interpret, normalize, tokens, wordScore, STOP_WORDS, type Cuisine, type DietFlags } from "./taxonomy";
 
 /**
  * The customer's "Explore": search, deep filters, sorting, and results grouped by restaurant. Customer side only: it reads the same live listings as the old
@@ -48,7 +48,7 @@ export interface ExploreMeta {
 export type ExploreItem = EnrichedListing & { x: ExploreMeta };
 
 export interface RestaurantGroup {
-  key: string; name: string; area: string; distanceKm?: number;
+  key: string; outletId: string; name: string; area: string; distanceKm?: number;
   rating: number | null; ratingCount: number;
   tile: string; tileInk: string; themed: boolean; walkIn: boolean;
   popularity: number; bestDiscount: number; itemCount: number; unitsLeft: number;
@@ -107,15 +107,13 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
   const stepsBy = new Map<string, DB["priceSteps"]>();
   for (const s of db.priceSteps) { if (s.appliedAt) continue; const l = stepsBy.get(s.listingId); if (l) l.push(s); else stepsBy.set(s.listingId, [s]); }
   const origin = { lat: p.lat, lng: p.lng };
-  const walkIns = kitchenEnabled();
   return db.listings.filter((l) => isCustomerVisible(db, l, nowMs)).map((l): ExploreItem => {
     const e = enrichListing(db, l, origin);
     const name = e.vendor.businessName;
-    const plain = restaurantOf(e.outlet, name).replace(/\s*\(Demo\)\s*$/, "").trim();
-    const theme = themeForRestaurant(plain);
-    const tags = deriveTags(l.title, l.category, plain);
-    const key = `${l.vendorId}:${restaurantOf(e.outlet, db.vendors.find((v) => v.id === l.vendorId)!.businessName)}`;
-    const color = theme ? theme.colors.brand : tileColour(plain || name);
+    const rname = restaurantOf(e.outlet, db.vendors.find((v) => v.id === l.vendorId)!.businessName);
+    const look = lookOf(restaurantOf(e.outlet, name), name);
+    const tags = deriveTags(l.title, l.category, look.plain);
+    const key = `${l.vendorId}:${rname}`;
     const start = t(l.windowStart), end = t(l.windowEnd);
     const rating = (e.vendor.ratingCount ?? 0) >= 1 && typeof e.vendor.ratingAvg === "number" ? e.vendor.ratingAvg : null;
     return {
@@ -128,8 +126,8 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
         opensInMin: Math.max(0, Math.round((start - nowMs) / 60_000)),
         nextDrop: nextDrop(stepsBy.get(l.id), l, nowMs),
         popularity: pop.get(key) ?? 0,
-        restaurantKey: `${key}:${l.outletId}`, restaurantName: name, area: e.outlet.neighbourhood,
-        tile: color, tileInk: readableOn(color), themed: !!theme && walkIns,
+        restaurantKey: `${key}:${l.outletId}`, restaurantName: name, area: outletArea(e.outlet),
+        tile: look.tile, tileInk: look.ink, themed: !!look.theme,
         flags: dietFlags(l),
         rating,
       },
@@ -252,7 +250,7 @@ export async function explore(p: ExploreParams): Promise<ExploreResult> {
     let g = at.get(it.x.restaurantKey);
     if (!g) {
       g = {
-        key: it.x.restaurantKey, name: it.x.restaurantName, area: it.x.area, distanceKm: it.distanceKm,
+        key: it.x.restaurantKey, outletId: it.outletId, name: it.x.restaurantName, area: it.x.area, distanceKm: it.distanceKm,
         rating: it.x.rating, ratingCount: it.vendor.ratingCount ?? 0,
         tile: it.x.tile, tileInk: it.x.tileInk, themed: it.x.themed, walkIn: it.x.themed,
         popularity: bucket(it.x.popularity), bestDiscount: 0, itemCount: 0, unitsLeft: 0, firstCloseMin: null, items: [],

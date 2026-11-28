@@ -3,6 +3,11 @@
 Goal: make the consumer side (the people who reserve and pick up food) as good as the vendor side, on a phone first and on a laptop too. Vendors list; consumers buy.
 Runs on the test branch `design/vendor-ux` behind `kitchenEnabled()` (preview and dev only). Nothing goes to the live site until the owner says so.
 
+## Status
+* Phase 1 (Explore): built and pushed 2026-11-29.
+* Phase 2 (restaurant page): built 2026-11-29: `/c/restaurant/<outletId>`, sectioned menu, reserve sheet using the dish page's reserve box, restaurant look, follow, other outlets, sold-out dishes.
+* Phases 3 to 6: not started.
+
 ## Decisions (the owner's answers, 2026-11-29)
 | Topic | Decision |
 |---|---|
