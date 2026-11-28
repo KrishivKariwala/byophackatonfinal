@@ -378,7 +378,7 @@ export function updateListing(actor: Profile | null, id: string, patch: Partial<
     if (l.vendorId !== v.id) throw new RuleError("forbidden", "Not your listing.", 403, undefined, "forbidden_not_listing");
     assertOutlet(ctx, l.outletId, "Listing not found for your outlet.");
     if (!["Live", "Paused", "Sold Out"].includes(l.status)) throw new RuleError("not_editable", `A ${l.status.toLowerCase()} listing cannot be edited.`, 409, { status: l.status.toLowerCase(), statusKey: `status.${l.status}` });
-    if (patch.imageUrl !== undefined) assertOwnUpload(me, patch.imageUrl);
+    if (patch.imageUrl !== undefined && patch.imageUrl !== l.imageUrl) assertOwnUpload(me, patch.imageUrl); // (keeping the photo the owner added is always fine)
     const allocated = l.qtyTotal - l.qtyAvailable;
     const merged: ListingInput = {
       title: patch.title ?? l.title, description: patch.description ?? l.description, category: patch.category ?? l.category,
@@ -682,21 +682,19 @@ export function submitVendorApplicationTx(tx: TxContext, me: Profile, i: VendorA
     let v = tx.db.vendors.find((x) => x.ownerId === me.id);
     if (v && v.status === "Approved") throw new RuleError("already_approved", "Already approved.", 409);
     const prev = v ? { needsInfo: !!v.needsInfo, rejected: v.status === "Rejected" } : undefined;
-    // registration (the new questions are answered): stricter checks, and the answers are kept for the admin
-    let details: Record<string, string | number | boolean> | undefined;
-    if (i.details !== undefined) {
-      if (!/^\d{14}$/.test(i.fssaiNumber.trim())) throw new RuleError("fssai_invalid", "An FSSAI licence number has 14 digits.");
-      if (!i.documents?.length) throw new RuleError("reg_docs_required", "Upload your food licence certificate.");
-      for (const d of [...i.documents, ...(i.logoUrl ? [i.logoUrl] : [])]) assertOwnUploadAny(me, d);
-      details = fromDetails(() => cleanVendorDetails(i.details!, new Date(tx.now).toISOString().slice(0, 10)));
-    }
+    // registration: the verification answers and the licence file are always required (a request without them is refused, not waved through)
+    if (i.details === null || typeof i.details !== "object" || Array.isArray(i.details)) throw new RuleError("field_required", "Registration answers are required.", 400, { label: "Registration answers", labelKey: "reg.sec.business" });
+    if (!/^\d{14}$/.test(String(i.fssaiNumber).trim())) throw new RuleError("fssai_invalid", "An FSSAI licence number has 14 digits.");
+    if (!Array.isArray(i.documents) || !i.documents.length) throw new RuleError("reg_docs_required", "Upload your food licence certificate.");
+    for (const d of [...i.documents, ...(i.logoUrl ? [i.logoUrl] : [])]) assertOwnUploadAny(me, String(d));
+    const details: Record<string, string | number | boolean> = fromDetails(() => cleanVendorDetails(i.details!, new Date(tx.now).toISOString().slice(0, 10)));
     const base = {
       businessName: i.businessName.trim(), contactName: i.contactName.trim(), phone: i.phone.trim(), email: i.email.trim(),
       fssaiNumber: i.fssaiNumber.trim(), operatingHours: i.operatingHours.trim(), payoutUpi: i.payoutUpi.trim(), documents: i.documents || [],
     };
     if (i.logoUrl && !/^\/api\/uploads\/[\w.-]+$/.test(i.logoUrl)) throw new RuleError("logo_invalid", "Upload the logo as an image file.");
     if (i.logoUrl) Object.assign(base, { logoUrl: i.logoUrl });
-    if (details) Object.assign(base, { details });
+    Object.assign(base, { details });
     if (v) Object.assign(v, base, { status: "Pending" as ApprovalStatus, rejectionReason: undefined, needsInfo: false });
     else {
       v = { id: newId("v"), ownerId: me.id, ...base, status: "Pending", needsInfo: false, createdAt: iso(tx.now) };
@@ -720,7 +718,7 @@ export function submitNgoApplicationTx(tx: TxContext, me: Profile, i: NgoApplica
   {
     for (const [k, label] of [["orgName", "Organisation name"], ["contactPerson", "Contact person"], ["phone", "Phone"], ["address", "Address"], ["handlingArrangements", "Food handling arrangements"]] as const)
       if (!String(i[k] ?? "").trim()) throw new RuleError("field_required", `${label} is required.`, 400, { label, labelKey: `rerr.f.${k}` });
-    if (!i.registrationDocs?.length) throw new RuleError("docs_required", "Upload your registration document.");
+    if (!Array.isArray(i.registrationDocs) || !i.registrationDocs.length) throw new RuleError("docs_required", "Upload your registration document.");
     if (!(Number(i.capacityMeals) > 0)) throw new RuleError("capacity_required", "Enter collection capacity.");
     let n = tx.db.ngos.find((x) => x.ownerId === me.id);
     if (n && n.status === "Approved") throw new RuleError("already_approved", "Already approved.", 409);
@@ -731,14 +729,19 @@ export function submitNgoApplicationTx(tx: TxContext, me: Profile, i: NgoApplica
     const reg = String(raw.registrationNumber ?? "").trim();
     if (reg.length > 60) throw new RuleError("registration_long", "The registration number is too long.");
     const prev = n ? { needsInfo: !!n.needsInfo, rejected: n.status === "Rejected" } : undefined;
-    let details: Record<string, string | number | boolean> | undefined;
-    if (i.details !== undefined) {
-      if (reg.length < 3) throw new RuleError("reg_number_required", "Enter your registration number.");
-      for (const d of i.registrationDocs) assertOwnUploadAny(me, d);
-      details = fromDetails(() => cleanNgoDetails(i.details!, new Date(tx.now).getUTCFullYear()));
-    }
-    const { eightyGNumber: _g, eightyGValidUntil: _u, eightyG: _e, registrationNumber: _r, details: _d, needsInfo: _n, ...rest } = raw as Record<string, unknown>; void _g; void _u; void _e; void _r; void _d; void _n;
-    const data = { ...(rest as Omit<typeof i, "details">), ...(details ? { details } : {}), registrationNumber: reg || undefined, eightyG: g ? { number: g, validUntil: gUntil } : undefined, capacityMeals: Number(i.capacityMeals), serviceAreaKm: Number(i.serviceAreaKm) || 5, lat: Number(i.lat), lng: Number(i.lng) };
+    if (i.details === null || typeof i.details !== "object" || Array.isArray(i.details)) throw new RuleError("field_required", "Registration answers are required.", 400, { label: "Registration answers", labelKey: "reg.sec.org" });
+    if (reg.length < 3) throw new RuleError("reg_number_required", "Enter your registration number.");
+    for (const d of i.registrationDocs) assertOwnUploadAny(me, String(d));
+    const details = fromDetails(() => cleanNgoDetails(i.details!, new Date(tx.now).getUTCFullYear()));
+    // only the fields of the form are taken from the request (never id, owner, status or dates)
+    const str = (k: string) => String(raw[k] ?? "").trim();
+    const data = {
+      orgName: str("orgName"), contactPerson: str("contactPerson"), phone: str("phone"), email: str("email"), address: str("address"), neighbourhood: str("neighbourhood"),
+      handlingArrangements: str("handlingArrangements"), ...(str("fssaiInfo") ? { fssaiInfo: str("fssaiInfo") } : { fssaiInfo: undefined }),
+      registrationDocs: [...i.registrationDocs], details, registrationNumber: reg,
+      eightyG: g ? { number: g, validUntil: gUntil } : undefined,
+      capacityMeals: Number(i.capacityMeals), serviceAreaKm: Number(i.serviceAreaKm) || 5, lat: Number(i.lat), lng: Number(i.lng),
+    };
     if (n) Object.assign(n, data, { status: "Pending" as ApprovalStatus, rejectionReason: undefined, needsInfo: false });
     else { n = { id: newId("n"), ownerId: me.id, ...data, status: "Pending", needsInfo: false, createdAt: iso(tx.now) }; tx.db.ngos.push(n); }
     audit(tx, me.id, "ngo_application_submitted", "ngo", n.id);

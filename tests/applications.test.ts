@@ -195,3 +195,39 @@ describe("who can see an application chat", () => {
     expect(store.read().notifications.length).toBeGreaterThan(before + 1);
   });
 });
+
+describe("a request cannot skip the checks", () => {
+  it("a vendor application without the registration answers is refused, and so is someone else's file", async () => {
+    const me = await newVendor();
+    const { details: _d, ...bare } = vendorInput(me.id); void _d;
+    expect(await code(svc.submitVendorApplication(me, bare as never))).toBe("field_required");
+    expect(await code(svc.submitVendorApplication(me, vendorInput(me.id, { documents: ["/api/uploads/u_ravi-licence.jpg"] })))).toBe("file_invalid");
+    expect(await code(svc.submitVendorApplication(me, vendorInput(me.id, { logoUrl: "/api/uploads/u_ravi-logo.png" })))).toBe("file_invalid");
+    expect(await code(svc.submitVendorApplication(me, vendorInput(me.id, { documents: [] })))).toBe("reg_docs_required");
+    expect(store.read().vendors.find((v) => v.ownerId === me.id)).toBeUndefined();
+  });
+  it("an NGO application without the answers is refused, and it cannot choose its own id, owner, status or date", async () => {
+    const me = await newNgo();
+    const { details: _d, ...bare } = ngoInput(me.id) as unknown as Record<string, unknown>; void _d;
+    expect(await code(svc.submitNgoApplication(me, bare as never))).toBe("field_required");
+    expect(await code(svc.submitNgoApplication(me, ngoInput(me.id, { registrationDocs: ["/api/uploads/u_joseph-reg.pdf"] })))).toBe("file_invalid");
+    const existing = store.read().ngos.find((n) => n.status === "Approved")!;
+    const n = await svc.submitNgoApplication(me, ngoInput(me.id, { id: existing.id, ownerId: existing.ownerId, status: "Approved", createdAt: "2001-01-01T00:00:00.000Z", dietPreference: "Vegetarian" } as never));
+    expect(n.id).not.toBe(existing.id);
+    expect(n.ownerId).toBe(me.id);
+    expect(n.status).toBe("Pending");
+    expect(n.createdAt).not.toBe("2001-01-01T00:00:00.000Z");
+    expect((n as { dietPreference?: string }).dietPreference).toBeUndefined();
+    expect(store.read().ngos.filter((x) => x.id === existing.id)).toHaveLength(1);
+  });
+  it("a teammate can edit a listing that carries the owner's photo, but cannot swap in someone else's file", async () => {
+    const db = store.read();
+    const owner = P("u_ravi");
+    const l = db.listings.find((x) => x.vendorId === db.vendors.find((v) => v.ownerId === owner.id)!.id && x.status === "Live")!;
+    const photo = `/api/uploads/${owner.id}-photo.jpg`;
+    await svc.updateListing(owner, l.id, { imageUrl: photo, safetyDeclaration: true });
+    const mgr = P("u_mgr1");
+    expect(await code(svc.updateListing(mgr, l.id, { imageUrl: photo, rescuePrice: l.rescuePrice, safetyDeclaration: true }))).toBe("ok");
+    expect(await code(svc.updateListing(mgr, l.id, { imageUrl: "/api/uploads/u_priya-x.jpg", safetyDeclaration: true }))).toBe("image_invalid");
+  });
+});
