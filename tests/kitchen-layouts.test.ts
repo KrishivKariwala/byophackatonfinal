@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AISLE_R, DISH_R, DISH_TH, EYE, FOCUS_LEAD, FOCUS_R, TH0, TH1, lerp, polar, smoothstep } from "../components/kitchen/scene/constants";
-import { DINER, dinerZ, layoutFor, makeDinerLayout, roundLayout } from "../components/kitchen/scene/layouts";
+import { DINER, HALL, dinerZ, hallSide, hallZ, layoutFor, makeDinerLayout, makeHallLayout, roundLayout } from "../components/kitchen/scene/layouts";
 import { KITCHEN_THEMES } from "../lib/kitchen-themes";
 
 describe("the round (Paris Panini) layout still gives the numbers the scene always used", () => {
@@ -21,6 +21,8 @@ describe("the round (Paris Panini) layout still gives the numbers the scene alwa
     expect(layoutFor(KITCHEN_THEMES["paris-panini"])).toBe(roundLayout);
     expect(layoutFor(KITCHEN_THEMES["smash-guys"]).id).toBe("diner");
     expect(layoutFor(KITCHEN_THEMES["smash-guys"]).count).toBe(7);
+    expect(layoutFor(KITCHEN_THEMES["pizza-bakery"]).id).toBe("hall");
+    expect(layoutFor(KITCHEN_THEMES["pizza-bakery"]).count).toBe(7);
   });
 });
 
@@ -59,5 +61,41 @@ describe("the diner (Smash Guys) layout is a straight, smooth walk", () => {
   });
   it("the nearest dish and the spotlight follow the camera", () => {
     for (let i = 0; i < n; i++) { expect(L.nearest(DINER.AISLE_X, dinerZ(i) + DINER.LEAD)).toBe(i); expect(L.spot(i).target[2]).toBe(dinerZ(i)); }
+  });
+});
+
+describe("the hall (The Pizza Bakery) layout weaves down the aisle, tables on alternate sides", () => {
+  const n = 7, L = makeHallLayout(n);
+  it("tables alternate between the right and the left, are spaced evenly and fit between the aisle and the wall", () => {
+    for (let i = 0; i < n; i++) expect(hallSide(i)).toBe(i % 2 === 0 ? 1 : -1);
+    for (let i = 1; i < n; i++) expect(hallZ(i - 1) - hallZ(i)).toBeCloseTo(HALL.SPACING, 9);
+    expect(HALL.SPACING * 2).toBeGreaterThan(HALL.TABLE_D + 0.8);                       // tables on the same side are far apart
+    expect(HALL.TABLE_X - HALL.TABLE_W / 2).toBeGreaterThan(0.6);                        // a clear aisle in the middle
+    expect(HALL.TABLE_X + HALL.TABLE_W / 2).toBeLessThan(HALL.X_RIGHT - 0.4);            // room for the banquette
+  });
+  it("every dish has its own stop on the scroll track, in order, inside 0..1, far enough apart to tell them apart", () => {
+    const p = Array.from({ length: n }, (_, i) => L.pForDish(i));
+    p.forEach((v) => { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(1); });
+    for (let i = 1; i < n; i++) expect(p[i] - p[i - 1]).toBeGreaterThan(L.stopWindow * 2);
+  });
+  it("the camera stays in the aisle and, at each dish, stands on the far side of it", () => {
+    for (let k = 0; k <= 200; k++) { const w = L.walk(k / 200); expect(Math.abs(w.x)).toBeLessThanOrEqual(HALL.SWAY + 1e-9); expect(Math.abs(w.x)).toBeLessThan(HALL.TABLE_X - HALL.TABLE_W / 2 - 0.3); }
+    for (let i = 0; i < n; i++) { const w = L.walk(L.pForDish(i)); expect(Math.sign(w.x)).toBe(-hallSide(i)); expect(w.z - hallZ(i)).toBeCloseTo(HALL.LEAD, 9); }
+    const z = [0, 0.5, 1].map((s) => L.walk(s).z); expect(z[0]).toBeGreaterThan(z[1]); expect(z[1]).toBeGreaterThan(z[2]);
+  });
+  it("the walk is smooth: no jumps in position or in where the camera looks", () => {
+    let prev = L.walk(0);
+    for (let k = 1; k <= 2000; k++) { const w = L.walk(k / 2000); expect(Math.hypot(w.x - prev.x, w.z - prev.z)).toBeLessThan(0.02); expect(Math.abs(w.yaw - prev.yaw)).toBeLessThan(0.01); prev = w; }
+  });
+  it("standing at a dish puts the camera across the aisle looking at the tray, and the tray faces the camera", () => {
+    for (let i = 0; i < n; i++) {
+      const f = L.focus(i), d = L.dish(i), dx = d.x - f.x, dz = d.z - f.z, len = Math.hypot(dx, dz);
+      expect(len).toBeGreaterThan(1.4); expect(len).toBeLessThan(2.6);
+      expect((-Math.sin(f.yaw) * dx + -Math.cos(f.yaw) * dz) / len).toBeGreaterThan(0.999);   // the camera looks at the tray
+      expect((Math.sin(d.yaw) * -dx + Math.cos(d.yaw) * -dz) / len).toBeGreaterThan(0.999);   // the tray's front points back at the camera
+    }
+  });
+  it("the nearest dish and the spotlight follow the camera", () => {
+    for (let i = 0; i < n; i++) { expect(L.nearest(0, hallZ(i) + HALL.LEAD)).toBe(i); expect(L.spot(i).target[2]).toBe(hallZ(i)); expect(Math.sign(L.spot(i).target[0])).toBe(hallSide(i)); }
   });
 });

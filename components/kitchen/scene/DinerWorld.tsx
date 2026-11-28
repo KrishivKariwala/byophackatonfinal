@@ -301,7 +301,7 @@ function HallLights({ ZC, L }: { ZC: number; L: number }) {
   );
 }
 
-function HallDust({ ZC, L }: { ZC: number; L: number }) {
+export function HallDust({ ZC, L }: { ZC: number; L: number }) {
   const fx = useFx();
   const geo = useMemo(() => { const g = new THREE.BufferGeometry(); const n = 80, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = -1.8 + ((i * 53) % 37) / 8.5; a[i * 3 + 1] = 0.8 + ((i * 31) % 20) / 9; a[i * 3 + 2] = ZC - L / 2 + ((i * 97) % 100) / 100 * L; } g.setAttribute("position", new THREE.BufferAttribute(a, 3)); return g; }, [ZC, L]);
   const base = useMemo(() => Float32Array.from(geo.attributes.position.array as Float32Array), [geo]);

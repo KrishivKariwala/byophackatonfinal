@@ -60,3 +60,12 @@
 [data-kt="smash-guys"] .k-plate { background: linear-gradient(180deg, #ffe27a 0%, #f4b400 52%, #c58a00 100%); color: #1a1409; border-color: rgba(255, 250, 220, .8); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
 [data-kt="smash-guys"] .k-push-plate { color: #1a1409; background: linear-gradient(#ffe27a, #d79a00); }
 [data-kt="smash-guys"].k-root .k-vignette, [data-kt="smash-guys"] .k-vignette { background: radial-gradient(120% 90% at 50% 52%, transparent 40%, rgba(12, 9, 4, .6) 100%), linear-gradient(rgba(12, 9, 4, .32), transparent 22%); }
+
+/* ------------------------------------------------------------------ The Pizza Bakery: bold italic serif for the headings (like its menu) over Karla, bulb-gold plates on charcoal, a warm vignette */
+.k-root[data-kt="pizza-bakery"] { font-family: "Karla", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif; }
+[data-kt="pizza-bakery"] .k-display { font-family: "Playfair Display", "Noto Sans Devanagari", "Noto Sans Kannada", Georgia, serif; font-weight: 800; font-style: italic; letter-spacing: 0; }
+:is(:lang(hi), :lang(kn)) [data-kt="pizza-bakery"] .k-display { font-style: normal; }
+section[data-kt="pizza-bakery"] > div:first-child > h3.k-display { text-shadow: 0 0 18px rgba(255, 190, 90, .55); }
+[data-kt="pizza-bakery"] .k-plate { background: linear-gradient(180deg, #ffe7a6 0%, #ffc65a 52%, #d99a1f 100%); color: #1b1408; border-color: rgba(255, 250, 225, .85); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+[data-kt="pizza-bakery"] .k-push-plate { color: #1b1408; background: linear-gradient(#ffe7a6, #d99a1f); }
+[data-kt="pizza-bakery"].k-root .k-vignette, [data-kt="pizza-bakery"] .k-vignette { background: radial-gradient(120% 90% at 50% 52%, transparent 40%, rgba(16, 11, 6, .6) 100%), linear-gradient(rgba(16, 11, 6, .32), transparent 22%); }

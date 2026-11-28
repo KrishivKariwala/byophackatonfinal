@@ -1605,5 +1605,19 @@
  "kitchen.rest.add": "रेस्तरां जोड़ें",
  "kitchen.rest.addHelp": "नया रेस्तरां अपने पहले आउटलेट के साथ शुरू होता है।",
  "kitchen.rest.name": "रेस्तरां का नाम",
- "kitchen.rest.save": "यह रेस्तरां जोड़ें"
+ "kitchen.rest.save": "यह रेस्तरां जोड़ें",
+ "kitchen.dish.stuffedGarlicBread.name": "क्लासिक स्टफ्ड गार्लिक ब्रेड",
+ "kitchen.dish.stuffedGarlicBread.about": "कैरामलाइज़्ड प्याज़ और मोज़रेला से भरी सावरडो ब्रेड, साथ में गार्लिक एयोली (डिप में अंडा है; बिना अंडे का डिप माँगने पर)।",
+ "kitchen.dish.margherita.name": "इटैलियन मार्गरीटा",
+ "kitchen.dish.margherita.about": "वुड-फ़ायर्ड सावरडो पर फ़ियोर दी लाटे मोज़रेला, सैन मार्ज़ानो टमाटर सॉस और तुलसी। 8 इंच।",
+ "kitchen.dish.fourCheese.name": "फ़ोर चीज़",
+ "kitchen.dish.fourCheese.about": "फ़ियोर दी लाटे मोज़रेला, हलापीन्यो, स्मोक्ड ब्लू चीज़ की छींट, फ़ेटा और परमेसन। 8 इंच।",
+ "kitchen.dish.truffledFunghi.name": "ट्रफल्ड फ़ंघी मिस्टी",
+ "kitchen.dish.truffledFunghi.about": "भुने बटन और ऑयस्टर मशरूम, कैरामलाइज़्ड प्याज़, लाल पैपरिका, ट्रफल ऑयल और मोज़रेला। 8 इंच।",
+ "kitchen.dish.lambPepp.name": "लैम्ब एंड पेप पिज़्ज़ा",
+ "kitchen.dish.lambPepp.about": "पेपरोनी (पोर्क), कीमा किया हुआ मटन, प्याज़, हलापीन्यो और मोज़रेला। ज़रूर चखने वाला। 8 इंच।",
+ "kitchen.dish.chickenCafreal.name": "स्पाइसी चिकन कैफ़्रील",
+ "kitchen.dish.chickenCafreal.about": "गोवा-स्टाइल कैफ़्रील चिकन, कॉन्फ़ित लहसुन, लाल प्याज़, सन-ड्राइड टमाटर और मोज़रेला। 8 इंच।",
+ "kitchen.dish.popoLasagna.name": "पोपो'ज़ लज़ान्या",
+ "kitchen.dish.popoLasagna.about": "हाथ से बनी पास्ता शीट्स की परतें, भुनी सब्ज़ियाँ, पोमोदोरो सॉस और कद्दूकस किया परमेसन।"
 }

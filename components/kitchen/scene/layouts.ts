@@ -104,11 +104,68 @@ export function makeDinerLayout(count: number): Layout {
   };
 }
 
+// ---------------------------------------------------------------- hall (The Pizza Bakery): a long dining hall walked in a weave, tables on alternate sides
+/**
+ * A hall 5.5 m wide along z. The dishes stand on tables that alternate between the right and the left of the aisle (the 1st on the right, the 2nd on the
+ * left, and so on), so the camera weaves down the hall like a waiter: at each stop it stands on the far side of the aisle, a little back, and looks across at
+ * the tray, which is turned to face it. Between stops it crosses the aisle on a smooth S, never stopping sideways.
+ */
+export const HALL = {
+  X_LEFT: -2.75, X_RIGHT: 2.75, Z_NEAR: 3.6, H: 3.7,
+  TABLE_X: 1.5, TRAY_X: 1.45, TABLE_TOP: 0.76, TABLE_W: 1.2, TABLE_D: 0.95,
+  Z_FIRST: 1.0, SPACING: 1.55, LEAD: 0.55, Z_START: 3.0, SWAY: 0.3, FOCUS_BACK: 1.05, LOOK: 0.4,
+} as const;
+export const hallZ = (i: number) => HALL.Z_FIRST - HALL.SPACING * i;
+/** which side of the aisle table i is on: +1 = right (+x), -1 = left */
+export const hallSide = (i: number) => (i % 2 === 0 ? 1 : -1);
+/** where the camera stands, across the aisle from table i */
+const hallStopX = (i: number) => -hallSide(i) * HALL.SWAY;
+
+export function makeHallLayout(count: number): Layout {
+  const zEnd = hallZ(count - 1) + HALL.LEAD - 1.1; // the walk runs a little past the last table, so the last dish is not at the very end of the scroll
+  const pFor = (i: number) => (hallZ(i) + HALL.LEAD - HALL.Z_START) / (zEnd - HALL.Z_START);
+  /** position along the walk in "stops": 0 at the first stop, 1 at the second, ... (negative before the first) */
+  const stops = (z: number) => (HALL.Z_FIRST + HALL.LEAD - z) / HALL.SPACING;
+  const tray = (i: number) => ({ x: hallSide(i) * HALL.TRAY_X, z: hallZ(i) });
+  /** where the camera stands when it looks at dish i */
+  const stand = (i: number) => ({ x: hallStopX(i), z: hallZ(i) + HALL.FOCUS_BACK });
+  return {
+    id: "hall",
+    count,
+    pForDish: pFor,
+    // each tray faces the spot the visitor stands in to look at it
+    dish: (i) => { const t = tray(i), s = stand(i); return { x: t.x, y: HALL.TABLE_TOP, z: t.z, yaw: Math.atan2(s.x - t.x, s.z - t.z) }; },
+    tag: (i) => [tray(i).x, HALL.TABLE_TOP + 1.28, hallZ(i)],
+    walk: (s) => {
+      const z = lerp(HALL.Z_START, zEnd, s), f = stops(z), n = count - 1;
+      const yawAt = (i: number) => -HALL.LOOK * hallSide(i);
+      if (f <= 0) { const t = smoothstep(stops(HALL.Z_START), 0, f); return { x: lerp(0, hallStopX(0), t), y: EYE, z, yaw: lerp(-0.04, yawAt(0), t), pitch: -0.07 }; }
+      const i = Math.min(Math.floor(f), n);
+      if (i >= n) return { x: hallStopX(n), y: EYE, z, yaw: yawAt(n), pitch: -0.07 };
+      const e = smoothstep(0, 1, f - i);
+      return { x: lerp(hallStopX(i), hallStopX(i + 1), e), y: EYE, z, yaw: lerp(yawAt(i), yawAt(i + 1), e), pitch: -0.07 };
+    },
+    focus: (i) => {
+      const s = stand(i), t = tray(i), fy = EYE - 0.1;
+      return { x: s.x, y: fy, z: s.z, yaw: Math.atan2(-(t.x - s.x), -(t.z - s.z)), pitch: Math.atan2(HALL.TABLE_TOP + 0.7 - fy, Math.hypot(t.x - s.x, t.z - s.z)) };
+    },
+    nearest: (_x, z) => {
+      let best = 0, bd = 99;
+      for (let i = 0; i < count; i++) { const dd = Math.abs(hallZ(i) + HALL.LEAD - z); if (dd < bd) { bd = dd; best = i; } }
+      return best;
+    },
+    spot: (i) => { const t = tray(i); return { pos: [hallSide(i) * 0.55, 2.85, hallZ(i) + 0.4], target: [t.x, HALL.TABLE_TOP + 0.35, t.z] }; },
+    tagRange: [4.7, 3.1],
+    stopWindow: 0.035,
+    tray: { scale: 1.32, lift: 0.14, tilt: 1.0 },
+  };
+}
+
 const cache = new Map<string, Layout>();
 /** the layout of a theme's room (built once per theme) */
 export function layoutFor(theme: { id: string; layout: KitchenLayout; dishes: unknown[] }): Layout {
   const key = `${theme.id}:${theme.layout}:${theme.dishes.length}`;
   let l = cache.get(key);
-  if (!l) { l = theme.layout === "diner" ? makeDinerLayout(theme.dishes.length) : roundLayout; cache.set(key, l); }
+  if (!l) { l = theme.layout === "diner" ? makeDinerLayout(theme.dishes.length) : theme.layout === "hall" ? makeHallLayout(theme.dishes.length) : roundLayout; cache.set(key, l); }
   return l;
 }

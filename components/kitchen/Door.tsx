@@ -37,7 +37,7 @@ const buzz = (ms: number) => { try { const ua = (navigator as Navigator & { user
 export function Door({ theme, onAwake, onOpening, onDone, onSkip }: { theme: KitchenTheme; onAwake: () => void; onOpening: () => void; onDone: () => void; onSkip: () => void }) {
   const { t } = useT();
   // the shopfront picture, the two door leaves and where they are (picture pixels) come from the restaurant's theme
-  const { w: IW, h: IH, leaf: LEAF, dir: IMG, fills: bg, glows, plateTop, spill: spillBg } = theme.door;
+  const { w: IW, h: IH, leaf: LEAF, dir: IMG, fills: bg, glows, plateTop, spill: spillBg } = theme.door, portraitW = theme.door.portraitW ?? 0.34;
   const HALF = Math.round(LEAF.w / 2), DC = { x: LEAF.x + LEAF.w / 2, y: LEAF.y + LEAF.h / 2 };
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), leafL = useRef<HTMLDivElement>(null), leafR = useRef<HTMLDivElement>(null);
   const shadeL = useRef<HTMLElement>(null), shadeR = useRef<HTMLElement>(null), spill = useRef<HTMLDivElement>(null), reveal = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
@@ -63,7 +63,7 @@ export function Door({ theme, onAwake, onOpening, onDone, onSkip }: { theme: Kit
       const el = root.current, st = stage.current; if (!el || !st) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now; const time = (now - t0) / 1000;
       const vw = el.clientWidth, vh = el.clientHeight, portrait = vw / vh < 1;
-      const s0 = portrait ? Math.min((vw * 0.34) / LEAF.w, (vh * 0.42) / LEAF.h) : Math.max(vw / IW, vh / IH);
+      const s0 = portrait ? Math.min((vw * portraitW) / LEAF.w, (vh * 0.42) / LEAF.h) : Math.max(vw / IW, vh / IH);
       const p0 = { x: vw / 2, y: portrait ? vh * 0.55 : vh * 0.58 };
       const smax = Math.max(2.4, Math.max(vw / ((LEAF.w - 4) * s0), vh / ((LEAF.h - 4) * s0)) * 1.12);
 

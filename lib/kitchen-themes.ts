@@ -36,11 +36,13 @@ export interface DoorSpec {
   fills: { top: string; bottom: string; left: string; right: string; loading: string };
   /** the colour of the spill of light on the step */
   spill: string;
+  /** on a phone held upright: how much of the screen's width the doorway takes (default 0.34; a wide doorway wants more) */
+  portraitW?: number;
 }
-export type KitchenLayout = "round" | "diner";
+export type KitchenLayout = "round" | "diner" | "hall";
 export interface KitchenTheme {
   id: string; brand: string; /** the restaurant's name without "(Demo)" */ name: string; tagline: string;
-  /** "round": the Paris Panini back kitchen; "diner": a straight walk past tables */
+  /** "round": the Paris Panini back kitchen; "diner": a straight walk past tables; "hall": a long dining hall walked in a weave, tables on alternate sides */
   layout: KitchenLayout;
   colors: { brand: string; brandDark: string; accent: string; cream: string; wood: string; ink: string; brass: string };
   /** fonts to wait for before the painted signs are drawn: a CSS font shorthand and the text that must be drawable in it (so the right subset is fetched) */
@@ -142,7 +144,52 @@ export const SMASH_GUYS: KitchenTheme = {
   ],
 };
 
-export const KITCHEN_THEMES: Record<string, KitchenTheme> = { [PARIS_PANINI.id]: PARIS_PANINI, [SMASH_GUYS.id]: SMASH_GUYS };
+const P = "/kitchen/pizza-bakery";
+const geminiP = (id: string, title: string): KitchenPhoto => ({ src: `${P}/${id}.webp`, title, author: "Google Gemini", license: "AI-generated" });
+/** a Pizza Bakery dish: slug is the file name stem (slug-a = from above, slug-b = at an angle, plate-slug = the round crop that goes on the tray) */
+const pizza = (slug: string, key: string, rest: Pick<KitchenDish, "veg" | "full" | "category" | "allergens"> & { mustTry?: boolean }, a: string, b: string): KitchenDish => ({
+  id: slug, nameKey: `kitchen.dish.${key}.name`, aboutKey: `kitchen.dish.${key}.about`, plate: `${P}/plate-${slug}.webp`, ...rest, photos: [geminiP(`${slug}-a`, a), geminiP(`${slug}-b`, b)],
+});
+
+/**
+ * The Pizza Bakery (a demo of the Bengaluru wood-fired sourdough pizzeria): a charcoal-grey front with marquee-bulb lettering, a black-and-white zigzag floor, rattan lamps and arched murals.
+ * The dishes are real items from its menu (pizza prices are the 8-inch size); the photos are AI-generated demo images, like the other restaurants'.
+ */
+export const PIZZA_BAKERY: KitchenTheme = {
+  id: "pizza-bakery",
+  brand: "The Pizza Bakery (Demo)", name: "The Pizza Bakery",
+  tagline: "wood-fired sourdough pizza",
+  layout: "hall",
+  fonts: { load: [{ font: '800 48px "Playfair Display"' }, { font: 'italic 800 48px "Playfair Display"' }, { font: '40px "Alfa Slab One"' }, { font: '40px "Karla"' }, { font: '700 40px "Noto Sans Kannada"', text: "ದಿ ಪಿಜ್ಜಾ ಬೇಕರಿ" }] },
+  scrollPerDish: 100,
+  door: {
+    dir: "/kitchen/pizza-bakery", w: 1376, h: 768, leaf: { x: 508, y: 374, w: 362, h: 252 }, plateTop: 104, portraitW: 0.62,
+    glows: [
+      { x: 460, y: 160, w: 460, h: 140, radius: 40, bg: "radial-gradient(ellipse, rgba(255,190,100,.32), transparent 70%)", delay: "-1.2s" },
+      { x: 170, y: 385, w: 150, h: 150, radius: 24, bg: "radial-gradient(ellipse, rgba(255,190,100,.30), transparent 70%)", delay: "-2.1s" },
+    ],
+    fills: { top: "linear-gradient(#070e18, #1b3350 65%, #2c5078)", bottom: "linear-gradient(#3d3635, #1c1918 45%, #0b0a0a)", left: "#161718", right: "#171a1e", loading: "#0c1520" },
+    spill: "rgba(255,206,130,.95), rgba(255,170,70,.35) 45%, transparent 72%",
+  },
+  hub: {
+    background: "radial-gradient(120% 90% at 50% 0%, #3b3e44 0%, #2b2d31 55%, #1f2024 100%)",
+    border: "#f1ece0", text: "#fbf6ea", sub: "#ffd27a",
+    shadow: "inset 0 0 0 9px #2b2d31, inset 0 0 0 10px rgba(255,255,255,.78), 0 18px 44px rgba(20,20,22,.4)",
+    titleSize: "2.1rem", add: { border: "#ffd27a", text: "#fbf6ea" },
+  },
+  colors: { brand: "#2b2d31", brandDark: "#17181b", accent: "#b3261e", cream: "#f6efdf", wood: "#a8743f", ink: "#1a1612", brass: "#ffc65a" },
+  dishes: [
+    pizza("stuffed-garlic-bread", "stuffedGarlicBread", { veg: true, full: 348, category: "Snacks", allergens: ["Gluten", "Milk", "Egg"] }, "Classic stuffed garlic bread from above: sourdough filled with caramelised onion and mozzarella, with garlic aioli", "The stuffed garlic bread at an angle"),
+    pizza("margherita", "margherita", { veg: true, full: 380, category: "Meals", allergens: ["Gluten", "Milk"] }, "Italian Margherita from above: fior di latte mozzarella, san marzano tomato sauce and basil", "The Margherita at an angle, with a cheese pull"),
+    pizza("four-cheese", "fourCheese", { veg: true, full: 455, category: "Meals", allergens: ["Gluten", "Milk"] }, "Four Cheese pizza from above: mozzarella, jalapeño, smoked blue cheese, feta and parmesan", "The Four Cheese at an angle, with a cheese pull"),
+    pizza("truffled-funghi", "truffledFunghi", { veg: true, full: 455, category: "Meals", allergens: ["Gluten", "Milk"] }, "Truffled Funghi Misti from above: button and oyster mushrooms, caramelised onion, red paprika and truffle oil", "The Truffled Funghi Misti at an angle"),
+    pizza("lamb-pepp", "lambPepp", { veg: false, full: 595, category: "Meals", allergens: ["Gluten", "Milk"], mustTry: true }, "Lamb and Pepp pizza from above: pepperoni, crumbled lamb, onion and jalapeño", "The Lamb and Pepp at an angle, with a cheese pull"),
+    pizza("chicken-cafreal", "chickenCafreal", { veg: false, full: 460, category: "Meals", allergens: ["Gluten", "Milk"] }, "Spicy Chicken Cafreal pizza from above: Goan-style cafreal chicken, confit garlic, red onion and sun-dried tomato", "The Spicy Chicken Cafreal at an angle"),
+    pizza("lasagna", "popoLasagna", { veg: true, full: 478, category: "Meals", allergens: ["Gluten", "Milk", "Egg"] }, "Popo's Lasagna from above: handmade pasta sheets, roasted vegetables, pomodoro sauce and grated parmesan", "The lasagna at an angle"),
+  ],
+};
+
+export const KITCHEN_THEMES: Record<string, KitchenTheme> = { [PARIS_PANINI.id]: PARIS_PANINI, [SMASH_GUYS.id]: SMASH_GUYS, [PIZZA_BAKERY.id]: PIZZA_BAKERY };
 
 /**
  * The 3D kitchen is a TEST feature: it exists on Vercel preview deployments and on `next dev`, never on the live site, in tests, or when a
@@ -157,7 +204,7 @@ export function kitchenEnabled() {
  * the restaurant is the part before the dot and no extra data is stored. A restaurant with an entry here has its own look and 3D kitchen; one without is shown
  * plain on the outlet page and has no 3D kitchen yet (it gets one when its look and photos are added).
  */
-export const RESTAURANT_THEME: Record<string, string> = { "Paris Panini": "paris-panini", "Smash Guys": "smash-guys" };
+export const RESTAURANT_THEME: Record<string, string> = { "Paris Panini": "paris-panini", "Smash Guys": "smash-guys", "The Pizza Bakery": "pizza-bakery" };
 export const SEP = " · ";
 export const restaurantOf = (outlet: { name?: string; address: string }, fallback: string): string => (outlet.name?.includes(SEP) ? outlet.name.split(SEP)[0] : fallback).trim();
 export const areaOf = (outlet: { name?: string; address: string }): string => (outlet.name?.includes(SEP) ? outlet.name.split(SEP).slice(1).join(SEP) : outlet.name ?? outlet.address).trim();

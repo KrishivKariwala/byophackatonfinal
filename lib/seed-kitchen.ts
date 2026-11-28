@@ -3,7 +3,7 @@ import type { DB, Outlet, Vendor } from "./types";
 
 /**
  * TEST VERSION ONLY (see kitchenEnabled): a demo restaurant owner who runs three restaurants, each with outlets: Paris Panini (which already has its look and
- * 3D kitchen), Smash Guys (also with its own look and 3D kitchen) and The Pizza Bakery (plain for now). One vendor account owns them all; an outlet's name is "<restaurant> · <area>", which is how the
+ * 3D kitchen), Smash Guys and The Pizza Bakery (each also with its own look and 3D kitchen). One vendor account owns them all; an outlet's name is "<restaurant> · <area>", which is how the
  * outlet page groups them. The people and businesses here are fictional demo data like everything else in the seed.
  */
 export const KITCHEN_OWNER_NAME = 'Abhijit "AB" Gupta (Demo vendor)';
@@ -15,8 +15,9 @@ const OUTLETS: { id: string; restaurant: string; area: string; hood: keyof typeo
   // Smash Guys' two outlets are the first and last on its real menu: 12th Main, Indiranagar and Sector 1, HSR Layout (o_smash_1 used to be in Koramangala; ensureKitchen moves it)
   { id: "o_smash_1", restaurant: "Smash Guys", area: "Indiranagar", hood: "Indiranagar", address: "12th Main, Indiranagar, Bengaluru (demo)", dLat: -0.002, dLng: 0.004 },
   { id: "o_smash_2", restaurant: "Smash Guys", area: "HSR Layout", hood: "HSR Layout", address: "Sector 1, HSR Layout, Bengaluru (demo)", dLat: -0.001, dLng: 0.002 },
+  // The Pizza Bakery: Jayanagar and Koramangala (@ Coco Grove, the shopfront in its photo); o_pita_2 used to be in Whitefield, ensureKitchen moves it
   { id: "o_pita_1", restaurant: "The Pizza Bakery", area: "Jayanagar", hood: "Jayanagar", address: "4th Block, Jayanagar, Bengaluru (demo)", dLat: 0.001, dLng: -0.001 },
-  { id: "o_pita_2", restaurant: "The Pizza Bakery", area: "Whitefield", hood: "Whitefield", address: "ITPL Main Road, Whitefield, Bengaluru (demo)", dLat: -0.001, dLng: 0.001 },
+  { id: "o_pita_2", restaurant: "The Pizza Bakery", area: "Koramangala", hood: "Koramangala", address: "Coco Grove, 5th Block, Koramangala, Bengaluru (demo)", dLat: 0.002, dLng: -0.002 },
 ];
 
 /** Creates whatever of the demo owner, vendor account, outlets and membership is missing, and renames the owner. Safe to run again and again (a store written by an earlier version gets topped up). */

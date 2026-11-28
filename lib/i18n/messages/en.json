@@ -1605,5 +1605,19 @@
  "kitchen.rest.add": "Add a restaurant",
  "kitchen.rest.addHelp": "A new restaurant starts with its first outlet.",
  "kitchen.rest.name": "Restaurant name",
- "kitchen.rest.save": "Add this restaurant"
+ "kitchen.rest.save": "Add this restaurant",
+ "kitchen.dish.stuffedGarlicBread.name": "Classic Stuffed Garlic Bread",
+ "kitchen.dish.stuffedGarlicBread.about": "Sourdough filled with caramelised onion and mozzarella, with garlic aioli (the dip has egg; an eggless dip is on request).",
+ "kitchen.dish.margherita.name": "Italian Margherita",
+ "kitchen.dish.margherita.about": "Fior di latte mozzarella, San Marzano tomato sauce and basil on wood-fired sourdough. 8-inch.",
+ "kitchen.dish.fourCheese.name": "Four Cheese",
+ "kitchen.dish.fourCheese.about": "Fior di latte mozzarella, jalapeño, a splash of smoked blue cheese, feta and parmesan. 8-inch.",
+ "kitchen.dish.truffledFunghi.name": "Truffled Funghi Misti",
+ "kitchen.dish.truffledFunghi.about": "Roasted button and oyster mushrooms, caramelised onion, red paprika, truffle oil and mozzarella. 8-inch.",
+ "kitchen.dish.lambPepp.name": "Lamb and Pepp Pizza",
+ "kitchen.dish.lambPepp.about": "Pepperoni (pork), crumbled lamb, onion, jalapeño and mozzarella. The one to try. 8-inch.",
+ "kitchen.dish.chickenCafreal.name": "Spicy Chicken Cafreal",
+ "kitchen.dish.chickenCafreal.about": "Goan-style cafreal chicken, confit garlic, red onion, sun-dried tomato and mozzarella. 8-inch.",
+ "kitchen.dish.popoLasagna.name": "Popo's Lasagna",
+ "kitchen.dish.popoLasagna.about": "Handmade pasta sheets layered with roasted vegetables, pomodoro sauce and grated parmesan."
 }

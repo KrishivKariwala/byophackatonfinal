@@ -264,3 +264,91 @@ export function tentCardTexture(name: string, price: string, veg: boolean, fonts
   g.fillStyle = veg ? "#0f6a28" : "#a93226"; g.beginPath(); g.arc(60, 360, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = "#f6d457"; g.beginPath(); g.arc(60, 360, 9, 0, Math.PI * 2); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+
+// ---------------------------------------------------------------- The Pizza Bakery: zigzag floor, plaster, woven rattan, leaves, a card and a marquee sign
+/** bold zigzag (chevron) bands `a` on a ground `b`. The points of the V face up the picture (on the floor that is towards -z, the far end of the hall); the tile repeats seamlessly both ways. */
+export function chevronTexture(a: string, b: string, w = 512, h = 256, band = 0.2) {
+  const [c, g] = canvas(w, h); g.fillStyle = b; g.fillRect(0, 0, w, h);
+  g.strokeStyle = a; g.lineWidth = h * band * 1.5; g.lineJoin = "miter"; g.miterLimit = 12; g.lineCap = "butt";
+  const over = 0.1; // run the band past both sides so its ends never show; one copy a tile above and below so the corners meet the next tile
+  for (const dy of [-h, 0, h]) { g.beginPath(); g.moveTo(-w * over, h * (0.78 + over) + dy); g.lineTo(w / 2, h * 0.28 + dy); g.lineTo(w * (1 + over), h * (0.78 + over) + dy); g.stroke(); }
+  noise(g, w, h, 2600, 0.06); noise(g, w, h, 900, 0.08, true);
+  return tex(c);
+}
+
+/** warm limewash plaster: soft blotches and fine grain */
+export function plasterTexture(base = "#e6d4b0") {
+  const [c, g] = canvas(256, 256); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 44; i++) {
+    const r = 30 + rnd() * 60, x = rnd() * 256, y = rnd() * 256, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rnd() > 0.5 ? "255,246,225" : "120,90,50"},${0.05 + rnd() * 0.08})`); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  noise(g, 256, 256, 3000, 0.05); noise(g, 256, 256, 1200, 0.07, true);
+  return tex(c);
+}
+
+/** woven rattan: upright strands held by ring bands, with see-through gaps between the strands (use with alphaTest) so lamp light shines through */
+export function weaveTexture(strand = "#dcc088", dark = "#8a6a38") {
+  const [c, g] = canvas(256, 256); g.clearRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 16) { const gr = g.createLinearGradient(x + 2, 0, x + 13, 0); gr.addColorStop(0, dark); gr.addColorStop(0.4, strand); gr.addColorStop(1, dark); g.fillStyle = gr; g.fillRect(x + 2, 0, 11, 256); }
+  for (let y = 0; y < 256; y += 32) { g.fillStyle = dark; g.fillRect(0, y, 256, 8); g.fillStyle = strand; g.fillRect(0, y + 1, 256, 4.5); }
+  return tex(c);
+}
+
+/** a leaf (transparent outside its outline) for the plants */
+export function leafTexture(dark = "#1c5428", light = "#3f9148") {
+  const [c, g] = canvas(128, 256); g.clearRect(0, 0, 128, 256);
+  g.beginPath(); g.moveTo(64, 254); g.bezierCurveTo(6, 190, 4, 80, 64, 2); g.bezierCurveTo(124, 80, 122, 190, 64, 254); g.closePath();
+  const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, dark); gr.addColorStop(0.5, light); gr.addColorStop(1, dark); g.fillStyle = gr; g.fill();
+  g.strokeStyle = "rgba(8,36,14,.55)"; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 252); g.lineTo(64, 6); g.stroke();
+  g.lineWidth = 1.5; for (let y = 36; y < 240; y += 24) { g.beginPath(); g.moveTo(64, y + 16); g.lineTo(16 + (y / 240) * 12, y - 8); g.moveTo(64, y + 16); g.lineTo(112 - (y / 240) * 12, y - 8); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+/** the card on every table of The Pizza Bakery: cream, a double black rule, the dish in bold italic serif and its price */
+export function menuCardTexture(name: string, price: string, veg: boolean, fontsOk: boolean) {
+  const [c, g] = canvas(768, 420); g.fillStyle = "#f6efdf"; g.fillRect(0, 0, 768, 420);
+  const gr = g.createLinearGradient(0, 0, 0, 420); gr.addColorStop(0, "rgba(255,255,255,.4)"); gr.addColorStop(1, "rgba(0,0,0,.1)"); g.fillStyle = gr; g.fillRect(0, 0, 768, 420);
+  g.strokeStyle = "#1a1612"; g.lineWidth = 7; g.strokeRect(14, 14, 740, 392); g.lineWidth = 2.5; g.strokeRect(28, 28, 712, 364);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  const fam = fontsOk ? "'Playfair Display', Georgia, serif" : "Georgia, serif";
+  let size = 118; g.font = `italic 800 ${size}px ${fam}`; while (g.measureText(name).width > 610 && size > 50) { size -= 5; g.font = `italic 800 ${size}px ${fam}`; }
+  g.fillStyle = "#1a1612"; g.fillText(name, 384, 148);
+  g.fillStyle = "#b3261e"; g.fillRect(150, 236, 190, 4); g.fillRect(428, 236, 190, 4); g.save(); g.translate(384, 238); g.rotate(Math.PI / 4); g.fillRect(-9, -9, 18, 18); g.restore();
+  g.fillStyle = "#1a1612"; g.font = `800 112px ${fam}`; g.fillText(price, 384, 320);
+  g.fillStyle = veg ? "#0f6a28" : "#a93226"; g.beginPath(); g.arc(70, 358, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = "#f6efdf"; g.beginPath(); g.arc(70, 358, 9, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+/** a dark panel with a thin white rule, like the shopfront's: lines marked `bulbs` are lettered in little glowing marquee bulbs (a dotted outline round warm letters) */
+export function marqueeTexture(opts: { w: number; h: number; lines: { text: string; size: number; font: string; y: number; spacing?: number; bulbs?: boolean; color?: string; weight?: string }[] }) {
+  const { w, h } = opts, [c, g] = canvas(w, h);
+  g.fillStyle = "#1b1c1f"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#f3f0e8"; g.lineWidth = 5; g.strokeRect(20, 20, w - 40, h - 40);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  for (const l of opts.lines) {
+    let size = l.size; const setFont = () => { g.font = `${l.weight ?? ""} ${size}px ${l.font}`; (g as unknown as { letterSpacing: string }).letterSpacing = `${l.spacing ?? 0}px`; };
+    setFont(); while (g.measureText(l.text).width > w - 150 && size > 24) { size -= 4; setFont(); }
+    if (l.bulbs) {
+      g.fillStyle = "#5c3d14"; g.fillText(l.text, w / 2, l.y);
+      g.save(); g.strokeStyle = "#fff0c0"; g.lineCap = "round"; g.lineWidth = Math.max(5, size * 0.05); g.setLineDash([0.1, Math.max(11, size * 0.085)]); g.shadowColor = "#ffb24a"; g.shadowBlur = 26; g.strokeText(l.text, w / 2, l.y); g.strokeText(l.text, w / 2, l.y); g.restore();
+    } else { g.fillStyle = l.color ?? "#f3f0e8"; g.fillText(l.text, w / 2, l.y); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+/** the mouth of a wood-fired oven: white-hot in the middle, orange, then dark at the edges */
+export function fireTexture() {
+  const [c, g] = canvas(128, 128); const gr = g.createRadialGradient(64, 92, 4, 64, 80, 78);
+  gr.addColorStop(0, "#fff3c0"); gr.addColorStop(0.25, "#ffb43a"); gr.addColorStop(0.6, "#e0560f"); gr.addColorStop(1, "#2a0c04");
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** dusk seen through an arched window: deep blue above, a warm glow at the horizon */
+export function duskTexture() {
+  const [c, g] = canvas(64, 256); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "#14233f"); gr.addColorStop(0.55, "#2f5a86"); gr.addColorStop(0.85, "#e4a56a"); gr.addColorStop(1, "#f6cf93");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}

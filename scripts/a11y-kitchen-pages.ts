@@ -1,6 +1,6 @@
 /**
  * Accessibility check (axe-core, WCAG A/AA) of the TEST-BUILD-ONLY restaurant pages (the outlet chooser, and each restaurant's door, kitchen list and
- * kitchen with a dish open: Paris Panini and Smash Guys), in English, Hindi and Kannada. These pages do not exist on the live site, so the normal audit (npm run a11y:audit) cannot reach them.
+ * kitchen with a dish open: Paris Panini, Smash Guys and The Pizza Bakery), in English, Hindi and Kannada. These pages do not exist on the live site, so the normal audit (npm run a11y:audit) cannot reach them.
  * Usage: npm run build && npx tsx scripts/a11y-kitchen-pages.ts
  */
 import fs from "node:fs";
@@ -27,7 +27,7 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
         for (const v of res) { console.log(`${locale} ${label}: ${v.impact} ${v.id} (${v.nodes} nodes) ${v.help}\n     ${v.detail}`); if (v.impact === "serious" || v.impact === "critical") blocking++; else other++; }
       };
       await page.goto(srv.base + "/v/outlets", { waitUntil: "load" }); await page.waitForTimeout(900); await axe("/v/outlets");
-      for (const outlet of ["o_paris_1", "o_smash_1"]) {
+      for (const outlet of ["o_paris_1", "o_smash_1", "o_pita_2"]) {
         // the quick menu list ("Animations off")
         await page.evaluate(`try { localStorage.setItem("sap-kitchen-anim", "off"); } catch (e) {}`);
         await page.goto(`${srv.base}/v/kitchen?outlet=${outlet}`, { waitUntil: "load" }); await page.waitForTimeout(1200); await axe(`${outlet} list`);

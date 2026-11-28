@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { buildSeed } from "../lib/seed";
 import { ensureKitchen, KITCHEN_OWNER_NAME } from "../lib/seed-kitchen";
 import { KITCHEN_THEMES, areaOf, restaurantOf, themeForRestaurant } from "../lib/kitchen-themes";
@@ -10,18 +12,34 @@ describe("restaurants are groups of outlets (test version)", () => {
     expect(restaurantOf({ name: "Koramangala", address: "x" }, "Crumb & Co.")).toBe("Crumb & Co.");
     expect(areaOf({ address: "12 Main Rd" })).toBe("12 Main Rd");
   });
-  it("Paris Panini and Smash Guys have their own look; The Pizza Bakery is plain", () => {
+  it("all three restaurants have their own look and kitchen", () => {
     expect(themeForRestaurant("Paris Panini")?.id).toBe("paris-panini");
     expect(themeForRestaurant("Smash Guys")?.id).toBe("smash-guys");
-    expect(themeForRestaurant("The Pizza Bakery")).toBeNull();
+    expect(themeForRestaurant("The Pizza Bakery")?.id).toBe("pizza-bakery");
+    expect(themeForRestaurant("Some Other Place")).toBeNull();
   });
   it("each look has its own room, fonts and colours (nothing is shared by accident)", () => {
-    const paris = KITCHEN_THEMES["paris-panini"], smash = KITCHEN_THEMES["smash-guys"];
-    expect(paris.layout).toBe("round"); expect(smash.layout).toBe("diner");
-    expect(paris.colors.brand).not.toBe(smash.colors.brand);
-    expect(paris.door.dir).not.toBe(smash.door.dir);
+    const paris = KITCHEN_THEMES["paris-panini"], smash = KITCHEN_THEMES["smash-guys"], pizza = KITCHEN_THEMES["pizza-bakery"];
+    expect(paris.layout).toBe("round"); expect(smash.layout).toBe("diner"); expect(pizza.layout).toBe("hall");
+    expect(new Set([paris.colors.brand, smash.colors.brand, pizza.colors.brand]).size).toBe(3);
+    expect(new Set([paris.door.dir, smash.door.dir, pizza.door.dir]).size).toBe(3);
+    expect(new Set([paris.hub.background, smash.hub.background, pizza.hub.background]).size).toBe(3);
     expect(smash.dishes).toHaveLength(7);
+    expect(pizza.dishes).toHaveLength(7);
     expect(paris.dishes).toHaveLength(5);
+  });
+  it("The Pizza Bakery sells mains and sides only, priced from its menu, with two photos each and a veg and a non-veg choice", () => {
+    const pizza = KITCHEN_THEMES["pizza-bakery"];
+    expect(pizza.dishes.every((d) => d.category === "Meals" || d.category === "Snacks")).toBe(true);
+    expect(pizza.dishes.every((d) => d.full > 0 && d.photos.length >= 2 && d.plate.includes("/kitchen/pizza-bakery/"))).toBe(true);
+    expect(new Set(pizza.dishes.map((d) => d.id)).size).toBe(7);
+    expect(pizza.dishes.some((d) => d.veg)).toBe(true); expect(pizza.dishes.some((d) => !d.veg)).toBe(true);
+    expect(Object.fromEntries(pizza.dishes.map((d) => [d.id, d.full]))).toEqual({ "stuffed-garlic-bread": 348, margherita: 380, "four-cheese": 455, "truffled-funghi": 455, "lamb-pepp": 595, "chicken-cafreal": 460, lasagna: 478 });
+    expect(pizza.dishes.filter((d) => d.mustTry).map((d) => d.id)).toEqual(["lamb-pepp"]);
+  });
+  it("every photo of every restaurant exists on disk", () => {
+    for (const t of Object.values(KITCHEN_THEMES)) for (const d of t.dishes) for (const f of [d.plate, ...d.photos.map((p) => p.src)]) expect(existsSync(path.join(process.cwd(), "public", f)), f).toBe(true);
+    for (const t of Object.values(KITCHEN_THEMES)) for (const f of ["facade", "door-left", "door-right"]) expect(existsSync(path.join(process.cwd(), "public", t.door.dir, `${f}.webp`)), `${t.id} ${f}`).toBe(true);
   });
   it("Smash Guys sells mains and sides only: no drinks or desserts, every dish priced and with two photos", () => {
     const smash = KITCHEN_THEMES["smash-guys"];
@@ -47,7 +65,7 @@ describe("restaurants are groups of outlets (test version)", () => {
     for (const o of db.outlets.filter((x) => x.id.startsWith("o_pita_"))) o.name = o.name!.replace("The Pizza Bakery", "Pita Bakery");
     ensureKitchen(db, Date.now());
     const names = db.outlets.filter((o) => o.id.startsWith("o_pita_")).map((o) => o.name);
-    expect(names).toEqual(["The Pizza Bakery · Jayanagar", "The Pizza Bakery · Whitefield"]);
+    expect(names).toEqual(["The Pizza Bakery · Jayanagar", "The Pizza Bakery · Koramangala"]);
     expect(db.outlets.filter((o) => o.vendorId === "v_paris")).toHaveLength(6);
   });
   it("a store whose Smash Guys outlet was still in Koramangala is moved to Indiranagar, not duplicated", () => {

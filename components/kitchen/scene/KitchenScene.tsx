@@ -8,6 +8,7 @@ import type { KitchenTheme } from "@/lib/kitchen-themes";
 import { AISLE_R, COUNTER_IN, COUNTER_OUT, COUNTER_TOP, DEG, DISH_TH, DOOR_TH, EYE, ISLAND_R, ROOM_R, WALL_H, lerp, lerpAngle, polar, smoothstep, type WalkApi } from "./constants";
 import { layoutFor, type Layout } from "./layouts";
 import DinerWorld from "./DinerWorld";
+import HallWorld from "./HallWorld";
 import * as TX from "./textures";
 import { QualityCtx, pickDpr, useFx } from "./quality";
 import { MatsProvider, useBuildMats, useMats } from "./materials";
@@ -307,7 +308,7 @@ function Lights({ api, layout }: { api: WalkApi; layout: Layout }) {
   const first = useMemo(() => layout.spot(0), [layout]);
   const cur = useRef({ p: new THREE.Vector3(...first.pos), t: new THREE.Vector3(...first.target), k: 0 });
   const goal = useMemo(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3() }), []);
-  const diner = layout.id === "diner";
+  const room = layout.id !== "round"; // the diner and the hall are real rooms: real shadows, brighter light
   useFrame(({ camera }, d) => {
     const f = api.focus.current;
     // the spotlight goes to the focused dish, or to the dish nearest the camera
@@ -316,13 +317,13 @@ function Lights({ api, layout }: { api: WalkApi; layout: Layout }) {
     const a = 1 - Math.exp(-4 * d);
     cur.current.p.lerp(goal.p, a); cur.current.t.lerp(goal.t, a);
     cur.current.k = THREE.MathUtils.damp(cur.current.k, f != null ? 1 : 0.6, 4, d);
-    if (spot.current) { spot.current.position.copy(cur.current.p); spot.current.intensity = diner ? 52 * cur.current.k + 20 : 26 * cur.current.k + 8; target.position.copy(cur.current.t); }
+    if (spot.current) { spot.current.position.copy(cur.current.p); spot.current.intensity = room ? 52 * cur.current.k + 20 : 26 * cur.current.k + 8; target.position.copy(cur.current.t); }
   });
   return (
     <>
-      <hemisphereLight args={diner ? ["#fff0d0", "#2a2418", 0.4] : ["#ffe0b8", "#1a2050", 0.3]} />
-      {!diner && <pointLight position={[0, 1.85, 0]} intensity={20} distance={7.5} decay={2} color="#ffb867" />}
-      <spotLight ref={spot} angle={diner ? 0.42 : 0.5} penumbra={0.85} distance={7} decay={1.6} color={diner ? "#fff0cc" : "#ffe0b0"} target={target} castShadow={diner} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-camera-near={0.3} shadow-camera-far={8} />
+      <hemisphereLight args={room ? ["#fff0d0", "#2a2418", 0.4] : ["#ffe0b8", "#1a2050", 0.3]} />
+      {!room && <pointLight position={[0, 1.85, 0]} intensity={20} distance={7.5} decay={2} color="#ffb867" />}
+      <spotLight ref={spot} angle={room ? 0.42 : 0.5} penumbra={0.85} distance={7} decay={1.6} color={room ? "#fff0cc" : "#ffe0b0"} target={target} castShadow={room} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-camera-near={0.3} shadow-camera-far={8} />
       <primitive object={target} />
     </>
   );
@@ -377,8 +378,8 @@ function Rig({ api, layout, tags, onAutoFocus, onUnfocus, portrait }: Pick<Scene
     const t = clock.elapsedTime;
     const moving = Math.abs(p - s.t);
     y += Math.sin(t * 1.5) * 0.004 + Math.sin(t * 9) * 0.006 * Math.min(1, moving * 90);
-    // walking in a real room: a slow sway of the head side to side while the walk is moving (diner only)
-    const sway = layout.id === "diner" ? Math.sin(t * 0.9) * 0.012 * Math.min(1, moving * 60 + 0.25) : 0;
+    // walking in a real room: a slow sway of the head side to side while the walk is moving (not in the round kitchen)
+    const sway = layout.id !== "round" ? Math.sin(t * 0.9) * 0.012 * Math.min(1, moving * 60 + 0.25) : 0;
     cam.position.set(x, y, z);
     cam.rotation.set(pitch + s.ly * damp, yaw + s.lx * damp + sway, Math.sin(t * 0.8) * 0.0025, "YXZ");
 
@@ -432,6 +433,7 @@ function World(p: SceneProps) {
   const dishes = theme.dishes.map((dish, i) => <Dish key={dish.id} index={i} dish={dish} layout={layout} focused={api.focus} onTap={p.onTap} onPlate={p.onPlate} onHover={p.onHover} />);
   const rig = <Rig api={api} layout={layout} tags={p.tags} onAutoFocus={p.onAutoFocus} onUnfocus={p.onUnfocus} portrait={p.portrait} />;
   if (theme.layout === "diner") return <DinerWorld theme={theme} fontsReady={p.fontsReady} layout={layout}>{dishes}{rig}</DinerWorld>;
+  if (theme.layout === "hall") return <HallWorld theme={theme} fontsReady={p.fontsReady} layout={layout}>{dishes}{rig}</HallWorld>;
   return <RoundWorld {...p}>{dishes}{rig}</RoundWorld>;
 }
 
@@ -511,14 +513,14 @@ function KitchenSceneInner(p: SceneProps) {
   const adapt = !forcedDpr && forcedFx == null;
   const probe = useMemo(() => ({ dpr, fx }), [dpr, fx]);
   return (
-    <Canvas shadows={theme.layout === "diner"} frameloop={p.paused ? "never" : "always"} dpr={dpr} camera={{ fov: 58, near: 0.08, far: 40, position: [0, EYE, 0] }} gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
+    <Canvas shadows={theme.layout !== "round"} frameloop={p.paused ? "never" : "always"} dpr={dpr} camera={{ fov: 58, near: 0.08, far: 40, position: [0, EYE, 0] }} gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
         style={{ position: "absolute", inset: 0 }} eventSource={p.eventSource as React.RefObject<HTMLElement>} eventPrefix="client" aria-hidden="true">
         <QualityCtx.Provider value={{ fx }}>
         <color attach="background" args={[theme.colors.ink]} />
-        <fogExp2 attach="fog" args={[theme.colors.ink, theme.layout === "diner" ? 0.017 : 0.05]} />
+        <fogExp2 attach="fog" args={[theme.colors.ink, theme.layout === "round" ? 0.05 : 0.017]} />
         {adapt && <PerformanceMonitor flipflops={4} bounds={(hz) => [hz * 0.7, hz * 0.93]} onDecline={() => { if (dpr > 1.01) setDpr((d) => Math.max(1, d - 0.25)); else setFx(false); }} onIncline={() => { if (!fx) setFx(true); else setDpr((d) => Math.min(base, d + 0.25)); }} />}
         <PerfProbe info={probe} />
-        <Env intensity={theme.layout === "diner" ? 0.62 : 0.3} />
+        <Env intensity={theme.layout === "round" ? 0.3 : 0.62} />
         <Lights api={api} layout={layoutFor(theme)} />
         <TapPosition />
         <Suspense fallback={null}>
