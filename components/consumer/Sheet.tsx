@@ -8,7 +8,7 @@ import { useT } from "@/components/I18n";
  * A dialog that rises from the bottom on a phone and slides in from the right on a laptop. Escape, the scrim and the close button dismiss it, focus moves in and
  * returns to the button that opened it, Tab stays inside, and the page behind is inert and does not scroll.
  */
-export function Sheet({ open, onClose, title, children, footer, labelledBy }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; labelledBy: string }) {
+export function Sheet({ open, onClose, title, children, footer, labelledBy, layer = "z-50" }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; labelledBy: string; /** the stacking class (a full-screen scene underneath needs a higher one) */ layer?: string }) {
   const { t } = useT();
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -45,7 +45,7 @@ export function Sheet({ open, onClose, title, children, footer, labelledBy }: { 
   }, [open]); // only when it opens or closes: a change of choices behind it re-renders the page, and must not take focus away from the control being used
   if (!open || !host) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-stretch lg:justify-end" role="presentation">
+    <div className={`fixed inset-0 ${layer} flex items-end justify-center lg:items-stretch lg:justify-end`} role="presentation">
       <div className="absolute inset-0 bg-[#2a0a0a]/55" onClick={onClose} aria-hidden="true" />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}
         className="sheet-in relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl outline-none lg:max-h-none lg:w-[440px] lg:rounded-none lg:rounded-l-3xl">

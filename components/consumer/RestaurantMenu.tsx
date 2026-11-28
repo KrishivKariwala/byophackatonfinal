@@ -3,18 +3,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock, TrendingDown } from "lucide-react";
 import { useT } from "@/components/I18n";
-import { tOr } from "@/components/i18n-helpers";
 import type { ExploreItem } from "@/lib/consumer/explore";
 import type { MenuSection, SoldOut } from "@/lib/consumer/restaurant";
-import { ReserveBox } from "@/app/c/listing/[id]/ReserveBox";
 import { DietMark, DishPicture, TilePhoto, timing } from "./bits";
 import { Sheet } from "./Sheet";
+import { DishDetail, type ReserveCommon } from "./DishDetail";
 
-/** what every reserve box on this page shares (the customer's limits and the outlet's payment options); the dish gives its own price and stock */
-export interface ReserveCommon {
-  payAtPickup: boolean; payAtPickupNote: string; activeCount: number; policy: string; creditBalance: number; creditMaxPct: number; maxActive: number; holdMinutes: number;
-  unitCap: number; suspended: string | null; limits: string;
-}
+export type { ReserveCommon } from "./DishDetail";
 /** the restaurant's own colours for this page (null: the website's look) */
 export interface MenuTheme { brand: string; brandInk: string; cream: string; ink: string; brass: string }
 
@@ -118,28 +113,7 @@ export function RestaurantMenu({ sections, soldOut, theme, reserve, restaurant }
       )}
 
       <Sheet open={!!sel} onClose={() => setOpenId(null)} title={sel?.title ?? ""} labelledBy="cx-dish-h">
-        {sel && (
-          <div className="flex flex-col gap-4">
-            <DishPicture item={sel} className={`${sel.imageUrl ? "aspect-[3/2]" : "aspect-[5/2]"} w-full rounded-2xl`} />
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <DietMark diet={sel.diet} /><span className="chip bg-cream text-burgundy">{t(`category.${sel.category}`)}</span>
-              {sel.surpriseBag && <span className="chip bg-peach text-burgundy">{t("cx.surpriseWorth", { worth: fmt.inr(sel.surpriseWorth ?? sel.originalPrice) })}</span>}
-            </div>
-            <p className="text-sm text-muted">{sel.description}</p>
-            <dl className="grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-xl border border-line p-3"><dt className="text-xs text-muted">{t("listing.pickupWindow")}</dt><dd className="font-bold">{fmt.window(sel.windowStart, sel.windowEnd)}</dd></div>
-              <div className="rounded-xl border border-line p-3"><dt className="text-xs text-muted">{t("listing.available")}</dt><dd className="font-bold">{sel.qtyAvailable}</dd></div>
-              <div className="col-span-2 rounded-xl border border-line p-3"><dt className="text-xs text-muted">{t("listing.allergens")}</dt><dd className="font-bold">{sel.allergens.length ? sel.allergens.map((a) => tOr(t, `allergen.${a}`, a)).join(", ") : t("listing.noneDeclared")}</dd></div>
-              {sel.safeUntil && <div className="col-span-2 rounded-xl border border-line p-3"><dt className="text-xs text-muted">{t("listing.eatBy")}</dt><dd className="font-bold">{fmt.dateTime(sel.safeUntil)}</dd></div>}
-            </dl>
-            {reserve.suspended ? <p role="alert" className="rounded-xl bg-sand p-3 text-sm font-semibold text-tomato">{t("listing.suspended", { date: reserve.suspended })}</p> : (
-              <ReserveBox listingId={sel.id} unitPrice={sel.rescuePrice} maxQty={Math.min(reserve.unitCap, sel.qtyAvailable)} payAtPickup={reserve.payAtPickup} payAtPickupNote={reserve.payAtPickupNote}
-                activeCount={reserve.activeCount} policy={reserve.policy} creditBalance={reserve.creditBalance} creditMaxPct={reserve.creditMaxPct} maxActive={reserve.maxActive} holdMinutes={reserve.holdMinutes} />
-            )}
-            <p className="text-[11px] text-muted">{reserve.limits}</p>
-            <Link href={`/c/listing/${sel.id}`} className="inline-flex min-h-[44px] items-center text-sm font-bold text-tomato underline">{t("cx.r.details")}</Link>
-          </div>
-        )}
+        {sel && <DishDetail item={sel} reserve={reserve} />}
       </Sheet>
     </div>
   );

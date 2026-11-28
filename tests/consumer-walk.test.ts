@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import os from "node:os";
+import path from "node:path";
+import fs from "node:fs";
+
+const tmp = path.join(os.tmpdir(), `sap-walk-test-${process.pid}.json`);
+process.env.DEMO_DB_PATH = tmp;
+process.env.VERCEL_ENV = "preview"; // the restaurant looks (and so the walk-in) exist on test deployments only
+
+const store = await import("@/lib/store");
+const { buildSeed } = await import("@/lib/seed");
+const { ensureKitchen } = await import("@/lib/seed-kitchen");
+const { KITCHEN_THEMES } = await import("@/lib/kitchen-themes");
+const walk = await import("@/lib/consumer/walk");
+import type { DB } from "@/lib/types";
+
+const paris = KITCHEN_THEMES["paris-panini"];
+function db0(): DB { const db = buildSeed(Date.now()); ensureKitchen(db, Date.now()); return db; }
+function list(db: DB, title: string, outletId = "o_paris_1", qty = 5) {
+  const diet = /mathieu|chicken/i.test(title) ? "Non-vegetarian" : "Vegetarian";
+  const base = db.listings.find((l) => l.status === "Live")!; const n = Date.now();
+  db.listings.push({ ...base, id: `w_${db.listings.length}_${title.length}`, vendorId: "v_paris", outletId, title, diet, qtyAvailable: qty, qtyTotal: qty, status: "Live", windowStart: new Date(n - 60_000).toISOString(), windowEnd: new Date(n + 3 * 3_600_000).toISOString(), publicVisibleAt: undefined, hiddenByAdmin: false, donationOnly: false });
+}
+beforeEach(async () => { if (fs.existsSync(tmp)) fs.rmSync(tmp); await store.resetStore(buildSeed(Date.now())); });
+
+describe("matching a listing to a signature dish", () => {
+  it("by the dish's name in English, Hindi or Kannada, ignoring case and extra words", () => {
+    expect(walk.matchDish(paris, "Laura panini")).toBe(0);
+    expect(walk.matchDish(paris, "LAURA PANINI (large)")).toBe(0);
+    expect(walk.matchDish(paris, "Mathieu पैनिनी")).toBe(2);
+    expect(walk.matchDish(paris, "Roasted Veggies & Mozzarella wrap")).toBe(3);
+  });
+  it("a generic title never becomes a particular dish; '&' equals 'and'; accents do not matter; veg and non-veg are never mixed up", () => {
+    expect(walk.matchDish(paris, "Panini")).toBe(-1);
+    expect(walk.matchDish(paris, "Mozzarella wrap")).toBe(-1);
+    expect(walk.matchDish(paris, "Roasted Veggies and Mozzarella wrap")).toBe(3);
+    expect(walk.matchDish(paris, "Laurá panini")).toBe(0); // the accent is folded away
+    expect(walk.matchDish(paris, "Peri-Peri Chicken & Mozzarella wrap", "Non-vegetarian")).toBe(4);
+    expect(walk.matchDish(paris, "Peri-Peri Chicken & Mozzarella wrap", "Vegetarian")).toBe(-1);
+    expect(walk.matchDish(paris, "Mathieu panini", "Vegetarian")).toBe(-1);
+    expect(walk.matchDish(paris, "Mathieu panini", "Non-vegetarian")).toBe(2);
+  });
+  it("does not match something unrelated or too short", () => {
+    expect(walk.matchDish(paris, "Filter coffee flask")).toBe(-1);
+    expect(walk.matchDish(paris, "ab")).toBe(-1);
+    expect(walk.matchDish(paris, "")).toBe(-1);
+  });
+});
+
+describe("the walk-in's dishes", () => {
+  it("shows today's signature dishes in the kitchen's order, and offers the other live dishes separately", async () => {
+    const db = db0(); list(db, "Mathieu panini"); list(db, "Laura panini"); list(db, "Filter coffee flask"); list(db, "Laura panini"); // a second Laura is not a second plate
+    await store.resetStore(db);
+    const w = walk.walkView(store.read(), "o_paris_1")!;
+    expect(w.dishes.map((d) => d.index)).toEqual([0, 2]);
+    expect(w.extras.map((e) => e.title).sort()).toEqual(["Filter coffee flask", "Laura panini"]);
+    expect(w.theme.id).toBe("paris-panini");
+  });
+  it("has no walk for a restaurant without its own look, or one with no signature dish on today", async () => {
+    const db = db0(); list(db, "Filter coffee flask");
+    await store.resetStore(db);
+    expect(walk.walkView(store.read(), "o_paris_1")!.dishes).toHaveLength(0);
+    expect(walk.walkView(store.read(), "o_1")).toBeNull();
+    expect(walk.walkView(store.read(), "nope")).toBeNull();
+  });
+  it("another outlet of the same restaurant has its own walk", async () => {
+    const db = db0(); list(db, "Laura panini", "o_paris_1"); list(db, "Mathieu panini", "o_paris_2");
+    await store.resetStore(db);
+    expect(walk.walkView(store.read(), "o_paris_1")!.dishes.map((d) => d.item.title)).toEqual(["Laura panini"]);
+    expect(walk.walkView(store.read(), "o_paris_2")!.dishes.map((d) => d.item.title)).toEqual(["Mathieu panini"]);
+  });
+});

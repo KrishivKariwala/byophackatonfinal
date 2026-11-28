@@ -47,7 +47,7 @@ export const STOP_WORDS = new Set(["near", "me", "the", "a", "an", "and", "with"
 
 /** lower case, no accents; Indic scripts are kept as they are (the same function is applied to what people type and to the word lists) */
 export function normalize(s: string): string {
-  return s.normalize("NFC").toLowerCase().replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim(); // accents on Latin letters are folded; Hindi and Kannada letters are kept
 }
 export function tokens(s: string): string[] {
   return normalize(s).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);

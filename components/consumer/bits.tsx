@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Clock, MapPin, ShoppingBag, Star, TrendingDown } from "lucide-react";
+import { Clock, MapPin, ShoppingBag, Star, TrendingDown, UtensilsCrossed } from "lucide-react";
 import { useT } from "@/components/I18n";
 import { hoodLabel } from "@/components/i18n-helpers";
 import type { ExploreItem, RestaurantGroup } from "@/lib/consumer/explore";
@@ -33,15 +33,22 @@ export function TilePhoto({ title, restaurant, tile, ink, surprise, worth, src, 
     );
   }
   const plain = restaurant.replace(/\s*\(Demo\)\s*$/, "");
+  // the small square beside a dish's own name just wears the restaurant's colour with a plate mark (the name is already next to it)
+  if (compact) {
+    return (
+      <div className={`relative grid place-items-center overflow-hidden ${className}`} style={{ background: tile, color: ink }} role="img" aria-label={t("cx.noPhotoAlt", { title, restaurant: plain })}>
+        <span aria-hidden="true" className="pointer-events-none absolute -right-5 -top-5 h-16 w-16 rounded-full opacity-[0.12]" style={{ background: ink }} />
+        {surprise ? <ShoppingBag size={26} aria-hidden="true" className="relative opacity-90" /> : <UtensilsCrossed size={26} aria-hidden="true" className="relative opacity-90" />}
+      </div>
+    );
+  }
   return (
-    <div className={`relative flex flex-col justify-between overflow-hidden ${compact ? "justify-end p-2" : "p-3"} ${className}`} style={{ background: tile, color: ink }} role="img" aria-label={t("cx.noPhotoAlt", { title, restaurant: plain })}>
+    <div className={`relative flex flex-col justify-between overflow-hidden p-3 ${className}`} style={{ background: tile, color: ink }} role="img" aria-label={t("cx.noPhotoAlt", { title, restaurant: plain })}>
       <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-[0.12]" style={{ background: ink }} />
-      {!compact && (
-        <span className="relative flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide opacity-90">
-          {surprise ? <><ShoppingBag size={14} aria-hidden="true" />{t("cx.surpriseWorth", { worth: fmt.inr(worth ?? 0) })}</> : <span className="line-clamp-1">{plain}</span>}
-        </span>
-      )}
-      <span className={`relative font-extrabold leading-tight ${compact ? "line-clamp-4 text-[12.5px]" : "line-clamp-3 text-[17px]"}`}>{title}</span>
+      <span className="relative flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide opacity-90">
+        {surprise ? <><ShoppingBag size={14} aria-hidden="true" />{t("cx.surpriseWorth", { worth: fmt.inr(worth ?? 0) })}</> : <span className="line-clamp-1">{plain}</span>}
+      </span>
+      <span className="relative line-clamp-3 text-[17px] font-extrabold leading-tight">{title}</span>
     </div>
   );
 }

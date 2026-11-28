@@ -17,19 +17,18 @@ import { notFound } from "next/navigation";
 import { Clock, MapPin } from "lucide-react";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
-import { completedPickups } from "@/lib/services";
 import { isFollowing } from "@/lib/p1";
 import { FollowButton, Rating } from "@/components/p1";
 import { hoodLabel } from "@/components/i18n-helpers";
 import { directionsUrl } from "@/lib/geo";
-import { RULES } from "@/lib/rules";
-import { cfg } from "@/lib/p2/settings";
-import { creditQuote } from "@/lib/p2/credits";
 import { getT } from "@/lib/i18n/server";
 import { themeVars } from "@/lib/kitchen-themes";
 import { restaurantView } from "@/lib/consumer/restaurant";
+import { reserveFor } from "@/lib/consumer/reserve";
 import { RestaurantMenu, type MenuTheme } from "@/components/consumer/RestaurantMenu";
 import { ExploreBackLink } from "@/components/consumer/ExploreBackLink";
+import { WalkInButton } from "@/components/consumer/WalkInButton";
+import { walkView } from "@/lib/consumer/walk";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ outletId: string }> }) {
@@ -54,17 +53,9 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
   const mt: MenuTheme | null = theme ? { brand: theme.colors.brand, brandInk: v.look.ink, cream: theme.colors.cream, ink: theme.colors.ink, brass: theme.colors.brass } : null;
 
   const vendor = db.vendors.find((x) => x.id === v.vendorId)!;
-  const picks = completedPickups(db, me.id);
-  const payOk = v.payAtPickup && picks >= RULES.PAY_AT_PICKUP_MIN_PICKUPS;
-  const active = db.reservations.filter((r) => r.customerId === me.id && (r.status === "Reserved" || r.status === "Ready")).length + db.holds.filter((h) => h.customerId === me.id && h.status === "Active").length;
-  const unitCap = Math.max(RULES.MAX_UNITS_PER_ORDER, vendor.maxUnitsPerOrder ?? 0);
-  const suspended = me.suspendedUntil && Date.parse(me.suspendedUntil) > n ? me.suspendedUntil.slice(0, 10) : null;
-  const c = cfg(db);
-  const reserve = {
-    payAtPickup: payOk, payAtPickupNote: !v.payAtPickup ? t("listing.payOff") : t("listing.payLocked", { need: RULES.PAY_AT_PICKUP_MIN_PICKUPS, done: picks }), activeCount: active,
-    policy: t("cancel.policy", { minutes: c.freeCancelMinutes }), creditBalance: creditQuote(db, me.id, 0, n).balance, creditMaxPct: c.creditMaxPct, maxActive: c.maxActiveReservations, holdMinutes: c.holdMinutes,
-    unitCap, suspended, limits: t("listing.limits", { max: unitCap, active: c.maxActiveReservations, have: active }),
-  };
+  const reserve = reserveFor(db, me, { payAtPickup: v.payAtPickup }, vendor.maxUnitsPerOrder, n, t);
+  const walk = walkView(db, outletId, n);
+  const canWalk = !!walk && walk.dishes.length > 0;
   const following = await isFollowing(me.id, v.vendorId);
   const others = v.siblings.filter((s) => s.outletId !== v.outletId);
 
@@ -85,6 +76,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
         <ExploreBackLink label={t("cx.r.back")} />
         {hero}
+        {canWalk && <WalkInButton outletId={v.outletId} brand={theme?.colors.brand} ink={v.look.ink} />}
 
         <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4 text-sm text-ink">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

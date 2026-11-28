@@ -2179,5 +2179,16 @@
  "cx.r.soldOutChip": "Sold out",
  "cx.r.empty.title": "Nothing listed right now",
  "cx.r.empty.body": "{name} lists food when it has surplus. Follow it to hear when it does.",
- "cx.r.openHint": "Open to reserve"
+ "cx.r.openHint": "Open to reserve",
+ "cx.w.walkIn": "Walk in",
+ "cx.w.walkInHint": "Step through the door and walk the kitchen",
+ "cx.w.aria": "Walk through the kitchen of {name}",
+ "cx.w.back": "Back to the menu",
+ "cx.w.off": "Animations off",
+ "cx.w.dishes": "Today's dishes",
+ "cx.w.also": "Also today {n}",
+ "cx.w.alsoTitle": "Also on offer today",
+ "cx.w.alsoNote": "More from {name} today that are not on the walk.",
+ "cx.w.notToday": "Not on today",
+ "cx.w.notTodayBody": "This one is not listed today. Follow {name} to hear when it is."
 }

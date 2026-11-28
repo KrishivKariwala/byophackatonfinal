@@ -6,7 +6,8 @@ Runs on the test branch `design/vendor-ux` behind `kitchenEnabled()` (preview an
 ## Status
 * Phase 1 (Explore): built and pushed 2026-11-29.
 * Phase 2 (restaurant page): built 2026-11-29: `/c/restaurant/<outletId>`, sectioned menu, reserve sheet using the dish page's reserve box, restaurant look, follow, other outlets, sold-out dishes.
-* Phases 3 to 6: not started.
+* Phase 3 (walk-in): built 2026-11-29/30: `/c/restaurant/<outletId>/walk`, the restaurant's own door and 3D kitchen with the whole signature menu (today's dishes carry live price and stock, the others are marked "Not on today"), a reserve sheet in the walk, "Also today" for other live dishes, "Animations off" remembered, automatic plain menu for no 3D / reduced motion.
+* Phases 4 to 6: in progress.
 
 ## Decisions (the owner's answers, 2026-11-29)
 | Topic | Decision |
