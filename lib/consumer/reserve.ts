@@ -17,6 +17,6 @@ export function reserveFor(db: DB, me: Profile, outlet: { payAtPickup: boolean }
   return {
     payAtPickup: payOk, payAtPickupNote: !outlet.payAtPickup ? t("listing.payOff") : t("listing.payLocked", { need: RULES.PAY_AT_PICKUP_MIN_PICKUPS, done: picks }), activeCount: active,
     policy: t("cancel.policy", { minutes: c.freeCancelMinutes }), creditBalance: creditQuote(db, me.id, 0, nowMs).balance, creditMaxPct: c.creditMaxPct, maxActive: c.maxActiveReservations, holdMinutes: c.holdMinutes,
-    unitCap, suspended, limits: t("listing.limits", { max: unitCap, active: c.maxActiveReservations, have: active }),
+    uid: me.id, unitCap, suspended, limits: t("listing.limits", { max: unitCap, active: c.maxActiveReservations, have: active }),
   };
 }

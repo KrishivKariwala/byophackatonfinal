@@ -45,6 +45,15 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
       await go("/c"); await check("filters sheet", async (p) => { await p.getByTestId("cx-filters").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.waitForTimeout(400); });
       await go("/c"); await check("decide sheet", async (p) => { await p.getByTestId("cx-decide").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.getByRole("dialog").getByRole("heading", { level: 3 }).waitFor({ timeout: 10000 }); await p.waitForTimeout(400); });
       await go("/c/you"); await check("you");
+      // Phase 5: alerts, the orders list, a pickup pass with its tools (and the full-screen pass), a dish sheet with the price alert open
+      await go("/c/alerts"); await check("alerts");
+      await go("/c/orders"); await check("orders");
+      const passHref = await page.locator("a[href^='/c/orders/']").first().getAttribute("href");
+      if (passHref) {
+        await go(passHref); await check("pickup pass");
+        if (await page.getByTestId("cx-pass-here").count()) await check("full-screen pass", async (p) => { await p.getByTestId("cx-pass-here").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); });
+      }
+      await go("/c/restaurant/o_paris_1"); await check("dish sheet with the price alert open", async (p) => { await p.locator("button[aria-haspopup=dialog]").first().click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.getByTestId("cx-pa-open").click(); await p.waitForTimeout(300); });
       // the Walking Street: its swipe lane with the plain list, its 3D street, a search street, the weather moods, an empty search
       for (const mode of ["lane", "3d"]) {
         await page.evaluate((m) => { try { localStorage.setItem("sap-street-mode", m); } catch { /* ignore */ } }, mode);

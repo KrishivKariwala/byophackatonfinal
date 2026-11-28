@@ -4,6 +4,9 @@ import { sweep } from "@/lib/services";
 import { explore } from "@/lib/consumer/explore";
 import { fromSearchParams, originOf } from "@/lib/consumer/filters";
 import { kitchenEnabled } from "@/lib/kitchen-themes";
+import { readDb, now } from "@/lib/store";
+import { usualFor } from "@/lib/consumer/usual";
+import { liveFollows } from "@/lib/consumer/alerts";
 import { ExploreView } from "@/components/consumer/ExploreView";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +17,7 @@ export async function generateMetadata() {
 
 /** The customer's Explore. The first screen is built on the server from the address, so a shared or reloaded search shows its results straight away. */
 export default async function CustomerHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePage("customer");
+  const me = await requirePage("customer");
   await sweep();
   const sp = await searchParams;
   const u = new URLSearchParams();
@@ -28,9 +31,13 @@ export default async function CustomerHome({ searchParams }: { searchParams: Pro
     openNow: f.openNow || undefined, closingSoon: f.closingSoon || undefined, surpriseOnly: f.surpriseOnly || undefined,
     after: f.after || undefined, by: f.by || undefined, category: f.category || undefined, sort: f.sort,
   });
+  const db = await readDb();
+  const un = usualFor(db, me, now(db));
+  const usual = un?.item ? { listingId: un.item.id, title: un.item.title, restaurant: un.restaurant, price: un.item.rescuePrice, original: un.item.originalPrice, left: un.item.qtyAvailable, picks: un.picks, method: un.method, credit: un.credit } : null;
+  const followsLive = liveFollows(db, me, now(db)).length;
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} street={kitchenEnabled()} />
+      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} street={kitchenEnabled()} uid={me.id} usual={usual} followsLive={followsLive} />
     </div>
   );
 }

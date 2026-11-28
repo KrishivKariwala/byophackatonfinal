@@ -64,7 +64,7 @@ describe("the live reading", () => {
     const m = await fresh(); const t0 = ist(2026, 11, 29, 12);
     expect(await m.currentWeather(t0)).toMatchObject({ sky: "rain", source: "live", tempC: 24 });
     await m.currentWeather(t0); expect(f).toHaveBeenCalledTimes(1);
-    expect(String(f.mock.calls[0][0])).toContain("latitude=12.9716"); // Bangalore's fixed place, nothing about the customer
+    expect(String((f.mock.calls[0] as unknown[])[0])).toContain("latitude=12.9716"); // Bangalore's fixed place, nothing about the customer
   });
   it("when the service fails, falls back to the clock and does not ask again for a minute", async () => {
     const f = vi.fn(async () => { throw new Error("down"); });

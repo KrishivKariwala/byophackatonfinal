@@ -5,11 +5,14 @@ import { tOr } from "@/components/i18n-helpers";
 import type { ExploreItem } from "@/lib/consumer/explore";
 import { ReserveBox } from "@/app/c/listing/[id]/ReserveBox";
 import { DietMark, DishPicture, TilePhoto } from "./bits";
+import { ShareButton } from "./ShareButton";
+import { PriceAlert } from "./PriceAlert";
 
 /** what every reserve box for one outlet shares (the customer's limits and the outlet's payment options); the dish gives its own price and stock */
 export interface ReserveCommon {
   payAtPickup: boolean; payAtPickupNote: string; activeCount: number; policy: string; creditBalance: number; creditMaxPct: number; maxActive: number; holdMinutes: number;
   unitCap: number; suspended: string | null; limits: string;
+  /** the customer's account id: alerts are kept on their phone under it */ uid?: string;
 }
 
 /** Everything about one dish plus the real reserve box (quantity, pay now or at pickup, credit): the body of the sheet on the restaurant page and in the walk-in. */
@@ -36,7 +39,11 @@ export function DishDetail({ item, reserve, photo }: { item: ExploreItem; reserv
           activeCount={reserve.activeCount} policy={reserve.policy} creditBalance={reserve.creditBalance} creditMaxPct={reserve.creditMaxPct} maxActive={reserve.maxActive} holdMinutes={reserve.holdMinutes} />
       )}
       <p className="text-[11px] text-muted">{reserve.limits}</p>
-      <Link href={`/c/listing/${item.id}`} className="inline-flex min-h-[44px] items-center text-sm font-bold text-tomato underline">{t("cx.r.details")}</Link>
+      <PriceAlert uid={reserve.uid} listingId={item.id} title={item.title} price={item.rescuePrice} nextDrop={item.x.nextDrop?.price} />
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
+        <ShareButton path={`/c/listing/${item.id}`} title={item.title} text={t("cx.share.text", { title: item.title, restaurant: item.x.restaurantName.replace(/\s*\(Demo\)\s*$/, ""), price: fmt.inr(item.rescuePrice) })} />
+        <Link href={`/c/listing/${item.id}`} className="inline-flex min-h-[44px] items-center text-sm font-bold text-tomato underline">{t("cx.r.details")}</Link>
+      </div>
     </div>
   );
 }

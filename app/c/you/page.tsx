@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, HeartHandshake, Gift, Heart } from "lucide-react";
+import { BellRing, ChevronRight, HeartHandshake, Gift, Heart } from "lucide-react";
 import { requirePage } from "@/lib/guard";
 import { getT } from "@/lib/i18n/server";
 import { isFlagOn } from "@/lib/p2/platform";
@@ -13,6 +13,7 @@ export default async function YouPage() {
   const me = await requirePage("customer");
   const { t } = await getT();
   const rows = [
+    { href: "/c/alerts", Icon: BellRing, label: t("cx.al.title"), sub: t("cx.you.alertsSub") },
     { href: "/c/impact", Icon: HeartHandshake, label: t("nav.myImpact"), sub: t("cx.you.impactSub") },
     { href: "/c/following", Icon: Heart, label: t("nav.following"), sub: t("cx.you.followingSub") },
     ...(isFlagOn("referrals") ? [{ href: "/c/referrals", Icon: Gift, label: t("nav.referrals"), sub: t("cx.you.referralsSub") }] : []),

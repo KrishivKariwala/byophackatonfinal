@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { Clock, Search, Store, UtensilsCrossed, X, Flame } from "lucide-react";
+import { Clock, Mic, Search, Store, UtensilsCrossed, X, Flame } from "lucide-react";
 import { useT } from "@/components/I18n";
 import { api } from "@/components/client";
 import type { Suggestions } from "@/lib/consumer/explore";
@@ -9,6 +9,10 @@ const RECENT = "sap-recent-searches";
 const read = (): string[] => { try { const v = JSON.parse(localStorage.getItem(RECENT) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 6) : []; } catch { return []; } };
 const write = (v: string[]) => { try { localStorage.setItem(RECENT, JSON.stringify(v.slice(0, 6))); } catch { /* private mode: recents just are not kept */ } };
 export const rememberSearch = (q: string) => { const s = q.trim(); if (s.length >= 2) write([s, ...read().filter((x) => x.toLowerCase() !== s.toLowerCase())]); };
+
+/** the part of the browser's speech recognition we use (Chrome, Edge and Safari have it under one name or the other) */
+interface Recognition { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; stop(): void; abort(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
+const speechCtor = (): (new () => Recognition) | null => { const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }; return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null; };
 
 interface Opt { id: string; label: string; sub?: string; icon: "recent" | "dish" | "cuisine" | "place" | "fire"; q: string }
 
@@ -26,6 +30,21 @@ export function SearchBox({ value, onChange, onCommit, qs }: { value: string; on
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  // voice search (English first; Hindi and Kannada later): only where the browser can listen
+  const [voice, setVoice] = useState<"off" | "idle" | "listening">("off");
+  const [voiceMsg, setVoiceMsg] = useState("");
+  const rec = useRef<Recognition | null>(null);
+  useEffect(() => { setVoice(speechCtor() ? "idle" : "off"); return () => rec.current?.abort(); }, []);
+  const listen = () => {
+    if (voice === "listening") { rec.current?.stop(); return; }
+    const C = speechCtor(); if (!C) return;
+    const r = new C(); r.lang = "en-IN"; r.interimResults = false; r.maxAlternatives = 1;
+    r.onresult = (e) => { const text = (e.results[0]?.[0]?.transcript ?? "").replace(/[.?!]+$/, "").trim().slice(0, 80); if (text) { onChange(text); onCommit(text); rememberSearch(text); setOpen(false); } else setVoiceMsg(t("cx.voice.none")); };
+    r.onerror = (e) => setVoiceMsg(e.error === "not-allowed" || e.error === "service-not-allowed" ? t("cx.voice.denied") : e.error === "no-speech" ? t("cx.voice.none") : t("cx.voice.failed"));
+    r.onend = () => setVoice("idle");
+    rec.current = r; setVoiceMsg(""); setVoice("listening");
+    try { r.start(); } catch { setVoice("idle"); setVoiceMsg(t("cx.voice.failed")); }
+  };
 
   useEffect(() => { if (open) setRecent(read()); }, [open]);
   useEffect(() => {
@@ -62,7 +81,7 @@ export function SearchBox({ value, onChange, onCommit, qs }: { value: string; on
           <Search size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input ref={input} id={`${id}-in`} type="search" enterKeyHint="search" autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
-            value={value} placeholder={t("cx.searchPlaceholder")}
+            value={value} maxLength={80} placeholder={t("cx.searchPlaceholder")}
             onChange={(e) => { onChange(e.target.value); setActive(-1); setOpen(true); }} onFocus={() => setOpen(true)}
             onKeyDown={(e) => {
               if (e.key === "Escape") { setOpen(false); setActive(-1); }
@@ -70,10 +89,15 @@ export function SearchBox({ value, onChange, onCommit, qs }: { value: string; on
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(-1, a - 1)); }
               else if (e.key === "Enter" && active >= 0 && opts[active]) { e.preventDefault(); pick(opts[active]); }
             }}
-            className="h-12 w-full rounded-2xl border-2 border-line bg-white pl-11 pr-12 text-base text-ink shadow-sm placeholder:text-muted focus:border-tomato focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
+            className={`h-12 w-full rounded-2xl border-2 border-line bg-white pl-11 ${voice !== "off" && value ? "pr-24" : "pr-12"} text-base text-ink shadow-sm placeholder:text-muted focus:border-tomato focus:outline-none [&::-webkit-search-cancel-button]:hidden`} />
           {value && <button type="button" aria-label={t("cx.clearSearch")} onClick={() => { onChange(""); onCommit(""); input.current?.focus(); }} className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-sand"><X size={18} aria-hidden="true" /></button>}
+          {voice !== "off" && (
+            <button type="button" onClick={listen} aria-pressed={voice === "listening"} aria-label={voice === "listening" ? t("cx.voice.stop") : t("cx.voice.start")}
+              className={`absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full ${value ? "right-12" : "right-1"} ${voice === "listening" ? "bg-tomato text-white" : "text-muted hover:bg-sand"}`}><Mic size={18} aria-hidden="true" /></button>
+          )}
         </div>
       </form>
+      <p role="status" className={voice === "listening" || voiceMsg ? "mt-1 text-xs font-semibold text-burgundy" : "sr-only"}>{voice === "listening" ? t("cx.voice.listening") : voiceMsg}</p>
       {open && opts.length > 0 && (
         <div className="absolute inset-x-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-2xl border border-line bg-white shadow-xl">
           <p className="px-4 pb-1 pt-3 text-xs font-bold text-muted" aria-live="polite">{head} <span className="sr-only">· {t("cx.nSuggestions", { n: opts.length })}</span></p>

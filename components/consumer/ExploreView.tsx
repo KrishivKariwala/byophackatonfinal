@@ -16,6 +16,7 @@ import { FilterPanel, type SavedFilter } from "./FilterPanel";
 import { SearchBox } from "./SearchBox";
 import { Sheet } from "./Sheet";
 import { rememberExplore } from "./ExploreBackLink";
+import { AlertsChip, SaveAlertButton, UsualCard, type UsualSlim } from "./ExploreExtras";
 
 const SAVED = "sap-saved-filters";
 const readSaved = (): SavedFilter[] => { try { const v = JSON.parse(localStorage.getItem(SAVED) ?? "[]"); return Array.isArray(v) ? v.filter((x) => x && typeof x.name === "string" && typeof x.qs === "string").slice(0, 8) : []; } catch { return []; } };
@@ -25,7 +26,7 @@ const writeSaved = (v: SavedFilter[]) => { try { localStorage.setItem(SAVED, JSO
  * The customer's Explore. One question: "What would you like to rescue?". Search and a few one-tap moods on top, then restaurants with their live dishes (or every dish,
  * or the map). Every choice lives in the page address, so Back, sharing and saved filters all just work. This is the plain, fast mode; the animated walk-in is a layer on top later.
  */
-export function ExploreView({ initial, initialResult, hasMapKey, street = false }: { initial: FilterState; initialResult: ExploreResult; hasMapKey: boolean; street?: boolean }) {
+export function ExploreView({ initial, initialResult, hasMapKey, street = false, uid, usual = null, followsLive = 0 }: { initial: FilterState; initialResult: ExploreResult; hasMapKey: boolean; street?: boolean; uid?: string; usual?: UsualSlim | null; followsLive?: number }) {
   const { t } = useT();
   const { subscribe } = useLive();
   const [f, setF] = useState<FilterState>(initial);
@@ -140,6 +141,8 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false 
         {res.fuzzy && !loading && <p className="mt-0.5 text-xs font-semibold text-burgundy">{t("cx.fuzzy")}</p>}
       </div>
 
+      {uid && <AlertsChip uid={uid} followsLive={followsLive} />}
+      {usual && !f.q.trim() && count === 0 && <UsualCard u={usual} />}
       {street && (
         <Link href={f.q.trim() ? `/c/street?q=${encodeURIComponent(f.q.trim())}` : "/c/street"} className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-sm">
           <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15"><Footprints size={20} /></span>
@@ -168,6 +171,8 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false 
           <button type="button" onClick={clearAll} className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 font-bold text-tomato hover:bg-cream"><RotateCcw size={14} aria-hidden="true" />{t("cx.clearAll")}</button>
         </div>
       )}
+
+      {uid && (f.q.trim() || count > 0) && !loading && res.total > 0 && <SaveAlertButton uid={uid} qs={qs} label={f.q.trim() || t("cx.al.thisSearch")} />}
 
       <div aria-busy={loading}>
         {loading && res.items.length === 0 ? <SkeletonCards /> : res.total === 0 ? (

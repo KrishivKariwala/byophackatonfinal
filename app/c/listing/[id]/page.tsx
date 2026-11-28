@@ -10,6 +10,7 @@ import { RULES } from "@/lib/rules";
 import { DietTag, Price, StatusPill } from "@/components/bits";
 import { TilePhoto } from "@/components/consumer/bits";
 import { ExploreBackLink } from "@/components/consumer/ExploreBackLink";
+import { ShareButton } from "@/components/consumer/ShareButton";
 import { lookOf } from "@/lib/consumer/look";
 import { restaurantOf } from "@/lib/restaurant-name";
 import { LiveCount } from "@/components/LiveProvider";
@@ -79,6 +80,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             ))}</ul>
           </section>
         )}
+        {visible && <div><ShareButton path={`/c/listing/${l.id}`} title={l.title} text={t("cx.share.text", { title: l.title, restaurant: look.plain, price: fmt.inr(l.rescuePrice) })} /></div>}
         <ReportButton targetType="listing" targetId={l.id} />
         <p className="text-sm">
           {l.outlet.address} ·{" "}

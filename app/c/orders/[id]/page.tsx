@@ -12,6 +12,7 @@ import { OrderMenu } from "@/components/OrderMenu";
 import { cancelQuote } from "@/lib/cancel";
 import { RULES } from "@/lib/rules";
 import { EtaButton } from "@/components/p2-customer";
+import { PassTools } from "@/components/consumer/PassTools";
 import { isFlagOn } from "@/lib/p2/platform";
 import { getT } from "@/lib/i18n/server";
 import { statusLabel } from "@/components/i18n-helpers";
@@ -78,7 +79,7 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
           </>
         ) : (
           <p className="rounded-xl bg-cream/10 p-3 text-center text-sm">
-            {r.status === "Picked up" ? t("order.collected", { when: fmt.dateTime(r.pickedUpAt!) }) : r.status === "No-show" ? t("order.noShow") : cancelReasonText(t, r.cancelReason) ?? t("order.isStatus", { status: statusLabel(t, r.status).toLowerCase() })}
+            {r.status === "Picked up" ? t("order.collected", { when: fmt.dateTime(r.pickedUpAt!) }) : r.status === "No-show" ? t(l.donateRest ? "cx.noShow.donate" : "cx.noShow.plain") : cancelReasonText(t, r.cancelReason) ?? t("order.isStatus", { status: statusLabel(t, r.status).toLowerCase() })}
           </p>
         )}
       </div>
@@ -96,6 +97,7 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
         <a className="btn-primary mt-2" href={directionsUrl(o, NEIGHBOURHOODS.Koramangala)} target="_blank" rel="noreferrer">{t("order.directions")}</a>
         <p className="text-[11px] text-muted">{t("order.directionsNote")}</p>
       </div>
+      {active && qr && <PassTools refNo={r.ref} code={r.code} shop={shownName(v, o)} address={o.address} lat={o.lat} lng={o.lng} startMs={Date.parse(l.windowStart)} endMs={Date.parse(l.windowEnd)} windowText={fmt.window(l.windowStart, l.windowEnd)} qr={qr} open={started && n <= Date.parse(l.windowEnd)} />}
       {r.status === "Picked up" && l.surpriseBag && <p className="rounded-2xl bg-peach p-4 text-sm text-burgundy"><b>{t("order.surprise")}</b> {l.description.startsWith("Surprise Bag") ? t("order.surpriseVaried") : l.description}</p>}
       {active && isFlagOn("liveEta") && <EtaButton reservationId={r.id} outlet={{ lat: o.lat, lng: o.lng }} initialMinutes={r.etaMinutes} canStart={n >= Date.parse(l.windowStart) - 90 * 60_000 && n <= Date.parse(l.windowEnd)} />}
       {canReview && <ReviewForm reservationId={r.id} />}
