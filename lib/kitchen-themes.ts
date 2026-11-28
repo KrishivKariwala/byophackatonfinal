@@ -6,6 +6,7 @@
  * DEMO DATA: the dishes below are real items from the Paris Panini menu, but the photos are AI-generated demo images (Google Gemini,
  * labelled as such in the app), NOT photos of this restaurant's own food. A real restaurant replaces them with its own photos. The brand is shown as a DEMO.
  */
+import { SEP, restaurantOf, areaOf } from "./restaurant-name";
 export interface KitchenPhoto { src: string; title: string; author: string; license: string; licenseUrl?: string; source?: string }
 export interface KitchenDish {
   id: string;
@@ -205,9 +206,7 @@ export function kitchenEnabled() {
  * plain on the outlet page and has no 3D kitchen yet (it gets one when its look and photos are added).
  */
 export const RESTAURANT_THEME: Record<string, string> = { "Paris Panini": "paris-panini", "Smash Guys": "smash-guys", "The Pizza Bakery": "pizza-bakery" };
-export const SEP = " · ";
-export const restaurantOf = (outlet: { name?: string; address: string }, fallback: string): string => (outlet.name?.includes(SEP) ? outlet.name.split(SEP)[0] : fallback).trim();
-export const areaOf = (outlet: { name?: string; address: string }): string => (outlet.name?.includes(SEP) ? outlet.name.split(SEP).slice(1).join(SEP) : outlet.name ?? outlet.address).trim();
+export { SEP, restaurantOf, areaOf };
 export const themeForRestaurant = (restaurant: string): KitchenTheme | null => KITCHEN_THEMES[RESTAURANT_THEME[restaurant] ?? ""] ?? null;
 /** the CSS variables that dress a page in a restaurant's own colours */
 export const themeVars = (t: KitchenTheme): Record<string, string> => ({ "--k-brand": t.colors.brand, "--k-dark": t.colors.brandDark, "--k-accent": t.colors.accent, "--k-cream": t.colors.cream, "--k-wood": t.colors.wood, "--k-ink": t.colors.ink, "--k-brass": t.colors.brass });

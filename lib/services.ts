@@ -1,4 +1,5 @@
 import "server-only";
+import { shownName } from "./restaurant-name";
 import { transaction, readDb, now as clockNow, type TxContext } from "./store";
 import {
   iso, t, requireRole, approvedCtx, ngoOf, outletOf, listingIn, audit, notifyT, notifyOutletT, move, emitRes, setResStatus,
@@ -743,7 +744,7 @@ export function enrichListing(db: DB, l: Listing, origin?: { lat: number; lng: n
     surpriseWorth: l.surpriseBag ? l.originalPrice : undefined,
     outlet,
     vendor: {
-      id: vendor.id, businessName: vendor.businessName, ratingDemo: vendor.ratingDemo,
+      id: vendor.id, businessName: shownName(vendor, outlet), ratingDemo: vendor.ratingDemo,
       ratingAvg: vendor.ratingAvg, ratingCount: vendor.ratingCount ?? 0, verified: vendor.status === "Approved", logoUrl: vendor.logoUrl,
     },
     distanceKm: origin ? distanceKm(origin, outlet) : undefined,
@@ -838,7 +839,11 @@ export async function impactSummary() {
     byHood: Object.entries(byHood).sort((a, b) => b[1] - a[1]),
     recent: [...rescued].sort((a, b) => t(b.at) - t(a.at)).slice(0, 8).map((e) => ({
       ...e,
-      vendor: db.vendors.find((v) => v.id === e.vendorId)?.businessName ?? "",
+      vendor: (() => { // the restaurant that sold it, not the account that owns several restaurants
+        const v = db.vendors.find((x) => x.id === e.vendorId); if (!v) return "";
+        const outletId = e.source === "customer_pickup" ? db.reservations.find((r) => r.id === e.refId)?.outletId : e.source === "ngo_collection" ? db.donationBatches.find((b) => b.id === e.refId)?.outletId : undefined;
+        return shownName(v, db.outlets.find((o) => o.id === outletId));
+      })(),
       ngo: e.source === "ngo_collection" ? db.ngos.find((x) => x.id === db.donationBatches.find((b) => b.id === e.refId)?.claimedByNgoId)?.orgName : undefined,
     })),
   };

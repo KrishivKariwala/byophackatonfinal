@@ -1,4 +1,5 @@
 import "server-only";
+import { shownName } from "./restaurant-name";
 import { readDb, now as clockNow } from "./store";
 import { RuleError } from "./rules";
 import { randomToken } from "./crypto";
@@ -52,7 +53,7 @@ export async function volunteerView(token: string): Promise<VolunteerView> {
   const vendor = db.vendors.find((v) => v.id === b.vendorId)!;
   const outlet = outletOf(db, b.outletId);
   return {
-    state: "ok", ref: b.ref, qty: b.qty, title: b.title, vendorName: vendor.businessName, vendorPhone: vendor.phone, address: outlet.address,
+    state: "ok", ref: b.ref, qty: b.qty, title: b.title, vendorName: shownName(vendor, outlet), vendorPhone: vendor.phone, address: outlet.address,
     directions: directionsUrl(outlet), slot: b.pickupSlot, collectBy: b.collectBy, code: b.collectionCode ?? "", volunteerName: b.volunteerName,
   };
 }

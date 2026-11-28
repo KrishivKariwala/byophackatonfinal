@@ -1,4 +1,5 @@
 import "server-only";
+import { shownName } from "./restaurant-name";
 import type { TxContext } from "./store";
 import { RULES, noShowSuspensionOn } from "./rules";
 import { notificationText } from "./notify";
@@ -82,9 +83,10 @@ export function runScheduledJobs(tx: TxContext) {
     if (t(b.collectBy) - now > RULES.ESCALATE_MINUTES_BEFORE_DEADLINE * MIN) continue;
     b.escalatedAt = iso(now);
     const vendor = db.vendors.find((v) => v.id === b.vendorId);
-    const targets = ngosNear(db, outletOf(db, b.outletId), RULES.ESCALATION_RADIUS_KM);
+    const outlet = outletOf(db, b.outletId);
+    const targets = ngosNear(db, outlet, RULES.ESCALATION_RADIUS_KM);
     for (const n of targets)
-      notifyT(tx, n.ownerId, "donationEscalation", { qty: b.qty, title: b.title, vendor: String(vendor?.businessName), by: b.collectBy }, "donation_escalation", { batchId: b.id });
+      notifyT(tx, n.ownerId, "donationEscalation", { qty: b.qty, title: b.title, vendor: vendor ? shownName(vendor, outlet) : "", by: b.collectBy }, "donation_escalation", { batchId: b.id });
     audit(tx, "system", "donation_escalated", "donation_batch", b.id, `${targets.length} charities notified`);
   }
 

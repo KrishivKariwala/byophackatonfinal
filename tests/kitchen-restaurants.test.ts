@@ -4,6 +4,7 @@ import path from "node:path";
 import { buildSeed } from "../lib/seed";
 import { ensureKitchen, KITCHEN_OWNER_NAME } from "../lib/seed-kitchen";
 import { KITCHEN_THEMES, areaOf, restaurantOf, themeForRestaurant } from "../lib/kitchen-themes";
+import { shownName } from "../lib/restaurant-name";
 
 describe("restaurants are groups of outlets (test version)", () => {
   it("an outlet's restaurant and area come from its name", () => {
@@ -81,5 +82,36 @@ describe("restaurants are groups of outlets (test version)", () => {
     ensureKitchen(db, Date.now());
     expect(db.outlets.filter((o) => o.vendorId === "v_paris")).toHaveLength(6);
     expect(db.profiles.find((p) => p.id === "u_paris")?.name).toBe(KITCHEN_OWNER_NAME);
+  });
+});
+
+describe("customers and charities see the restaurant's own name, not the account's", () => {
+  it("shownName: the restaurant of the outlet, keeping a demo account's (Demo) marking", () => {
+    expect(shownName({ businessName: "Paris Panini (Demo)" }, { name: "Smash Guys · Indiranagar" })).toBe("Smash Guys (Demo)");
+    expect(shownName({ businessName: "Real Bakery" }, { name: "Second Place · Jayanagar" })).toBe("Second Place");
+  });
+  it("shownName: the short form of the account's own name is the same business, so the account's name stays", () => {
+    expect(shownName({ businessName: "Crumb & Co. Bakery (Demo)" }, { name: "Crumb & Co. · Koramangala" })).toBe("Crumb & Co. Bakery (Demo)");
+    expect(shownName({ businessName: "Real Bakery" }, { name: "Real Bakery · Indiranagar" })).toBe("Real Bakery");
+  });
+  it("shownName: an outlet with a plain name, or no outlet, shows the account's own business name", () => {
+    expect(shownName({ businessName: "Crumb & Co. (Demo)" }, { name: "Koramangala" })).toBe("Crumb & Co. (Demo)");
+    expect(shownName({ businessName: "Crumb & Co. (Demo)" }, {})).toBe("Crumb & Co. (Demo)");
+    expect(shownName({ businessName: "Crumb & Co. (Demo)" }, null)).toBe("Crumb & Co. (Demo)");
+    expect(shownName({ businessName: "Crumb & Co. (Demo)" })).toBe("Crumb & Co. (Demo)");
+  });
+  it("a listing from each of the owner's restaurants carries that restaurant's name; another vendor's listing is unchanged", async () => {
+    process.env.DEMO_DB_PATH = path.join(process.cwd(), "node_modules", ".cache", `sap-names-${process.pid}.json`);
+    const { enrichListing } = await import("../lib/services");
+    const db = buildSeed(Date.now()); ensureKitchen(db, Date.now());
+    const base = db.listings.find((l) => l.vendorId !== "v_paris")!;
+    expect(enrichListing(db, base).vendor.businessName).toBe(db.vendors.find((v) => v.id === base.vendorId)!.businessName);
+    const mine = { ...base, vendorId: "v_paris" };
+    const nameAt = (outletId: string) => enrichListing(db, { ...mine, outletId }).vendor.businessName;
+    expect(nameAt("o_paris_1")).toBe("Paris Panini (Demo)");
+    expect(nameAt("o_smash_1")).toBe("Smash Guys (Demo)");
+    expect(nameAt("o_smash_2")).toBe("Smash Guys (Demo)");
+    expect(nameAt("o_pita_1")).toBe("The Pizza Bakery (Demo)");
+    expect(nameAt("o_pita_2")).toBe("The Pizza Bakery (Demo)");
   });
 });

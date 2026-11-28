@@ -71,6 +71,17 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     await cp.getByRole("button", { name: /Simulate successful payment/ }).click(); await cp.waitForURL(/\/c\/orders\/[\w-]+$/, { timeout: 20000 });
     const head = await cp.locator("main").innerText(); const code = (head.match(/\n(\d{4})\n/) || [])[1], ref = (head.match(/SAP-\d+/) || [])[0];
     ok(code && ref, `the customer has a pickup pass (${ref})`);
+    // customers see the restaurant's OWN name for each outlet, not the account's name for all of them
+    ok(/Paris Panini \(Demo\)/.test(head), "the customer's order page names the restaurant: Paris Panini (Demo)");
+    const cn = await cc.newPage();                                   // a second page of the same customer, so the order page above stays open
+    const other = async (title: string, outletId: string) => (await vc.request.post(srv.base + "/api/vendor/listings", { data: { title, category: "Meals", diet: "Vegetarian", originalPrice: 400, rescuePrice: 200, qty: 6, outletId, preparedAt: iso(now - 600_000), windowStart: iso(now + 5 * 60_000), windowEnd: iso(now + 65 * 60_000), donateRest: false, safetyDeclaration: true } })).json();
+    for (const [title, outletId, want] of [["Truffle fries box", "o_smash_1", "Smash Guys (Demo)"], ["Margherita box", "o_pita_2", "The Pizza Bakery (Demo)"]]) {
+      const l2 = await other(title, outletId); ok(l2.ok, `a listing for ${outletId} is published: ` + (l2.error ?? "ok"));
+      await cn.goto(`${srv.base}/c/listing/${l2.data.id}`); const txt = await cn.locator("main").innerText();
+      ok(txt.includes(want) && !/Paris Panini/.test(txt), `the customer's listing page names the restaurant: ${want} (not the account's Paris Panini)`);
+    }
+    await cn.goto(`${srv.base}/c`); await cn.getByText("Truffle fries box").first().waitFor({ timeout: 15000 });
+    const disc = await cn.locator("main").innerText(); ok(/Smash Guys \(Demo\)/.test(disc) && /The Pizza Bakery \(Demo\)/.test(disc), "the discover list names each restaurant too");
 
     await vc.request.post(srv.base + "/api/demo", { data: { action: "clock", minutes: 15 } });
     await v.getByRole("link", { name: /Live orders/ }).first().click(); await v.waitForURL(/\/v$/, { timeout: 15000 });

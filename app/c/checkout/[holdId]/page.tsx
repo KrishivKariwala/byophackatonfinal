@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { shownName } from "@/lib/restaurant-name";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
 import { razorpayConfigured } from "@/lib/payments";
@@ -26,13 +27,14 @@ export default async function Checkout({ params }: { params: Promise<{ holdId: s
   }
   const l = db.listings.find((x) => x.id === h.listingId)!;
   const v = db.vendors.find((x) => x.id === l.vendorId)!;
+  const outlet = db.outlets.find((x) => x.id === l.outletId);
   const p = db.payments.find((x) => x.holdId === h.id);
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4 px-4 py-8">
       <h1 className="page-title">{t("checkout.title")}</h1>
       <div className="card flex flex-col gap-2 p-5 text-sm">
         <p className="font-bold">{h.qty} × {l.title}</p>
-        <p className="text-muted">{v.businessName}</p>
+        <p className="text-muted">{shownName(v, outlet)}</p>
         {h.creditApplied ? <div className="flex justify-between text-veg"><span>{t("checkout.creditUsed")}</span><span>−₹{h.creditApplied}</span></div> : null}
         <div className="flex justify-between border-t border-line pt-2 font-bold"><span>{h.creditApplied ? t("credit.toPay") : t("common.total")}</span><span>₹{h.amount}</span></div>
         <p className="text-xs text-muted">{t("checkout.status", { pay: statusLabel(t, p?.status ?? "Pending"), hold: statusLabel(t, h.status) })}</p>

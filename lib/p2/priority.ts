@@ -1,4 +1,5 @@
 import "server-only";
+import { shownName } from "../restaurant-name";
 import type { TxContext } from "../store";
 import { RuleError, RULES } from "../rules";
 import { write, lockClaimTx } from "../services";
@@ -36,7 +37,7 @@ export function setupPriority(tx: TxContext, l: Listing, outlet: Outlet, vendor:
   l.publicVisibleAt = iso(visibleAt);
   const near = ngosNear(db, outlet);
   for (const n of near)
-    notifyT(tx, n.ownerId, "priorityOffer", { qty: l.qtyTotal, title: l.title, vendor: vendor.businessName, minutes }, "priority_listing", { listingId: l.id, until: l.publicVisibleAt });
+    notifyT(tx, n.ownerId, "priorityOffer", { qty: l.qtyTotal, title: l.title, vendor: shownName(vendor, outlet), minutes }, "priority_listing", { listingId: l.id, until: l.publicVisibleAt });
   audit(tx, "system", "priority_window_started", "listing", l.id, `${minutes} min, ${near.length} charities notified`);
 }
 

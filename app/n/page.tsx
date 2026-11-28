@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shownName } from "@/lib/restaurant-name";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
 import { distanceKm, directionsUrl } from "@/lib/geo";
@@ -66,7 +67,7 @@ export default async function NgoFeed({ searchParams }: { searchParams: Promise<
               {offers.map(({ l, outlet, vendor, km }) => (
                 <li key={l.id} className="card flex flex-col gap-1.5 p-4 text-sm">
                   <div className="flex items-start justify-between gap-2"><b className="text-lg">{l.qtyAvailable} × {l.title}</b><DietTag diet={l.diet} /></div>
-                  <span className="text-muted">{vendor.businessName} · {hoodLabel(t, outlet.neighbourhood)} · {t("units.km", { n: km.toFixed(1) })}</span>
+                  <span className="text-muted">{shownName(vendor, outlet)} · {hoodLabel(t, outlet.neighbourhood)} · {t("units.km", { n: km.toFixed(1) })}</span>
                   <span>{t("ngo.allergensLine", { list: l.allergens.length ? l.allergens.map((a) => tOr(t, `allergen.${a}`, a)).join(", ") : t("ngo.noneDeclared") })}</span>
                   <span className="font-bold text-tomato">{t("prio.until", { time: fmt.time(l.publicVisibleAt!) })}</span>
                   <ActionButton path={`/api/ngo/priority/${l.id}`} label={t("prio.claim", { n: l.qtyAvailable })} className="btn-primary mt-2" successText={t("prio.claimed")} />
@@ -85,7 +86,7 @@ export default async function NgoFeed({ searchParams }: { searchParams: Promise<
                 <Photo title={b.title} className="h-28" />
                 <div className="flex flex-col gap-1.5 p-4 text-sm">
                   <div className="flex items-start justify-between gap-2"><b className="text-lg">{b.qty} × {b.title}</b><DietTag diet={b.diet} /></div>
-                  <span className="text-muted">{b.vendor.businessName} · {hoodLabel(t, b.outlet.neighbourhood)} · {t("units.km", { n: b.km.toFixed(1) })}</span>
+                  <span className="text-muted">{shownName(b.vendor, b.outlet)} · {hoodLabel(t, b.outlet.neighbourhood)} · {t("units.km", { n: b.km.toFixed(1) })}</span>
                   <span>{t("ngo.allergensLine", { list: b.allergens.length ? b.allergens.map((a) => tOr(t, `allergen.${a}`, a)).join(", ") : t("ngo.noneDeclared") })}</span>
                   <span>{t("ngo.prepared", { when: fmt.dateTime(b.preparedAt) })}{b.listing?.storageNote ? ` · ${b.listing.storageNote}` : ""}</span>
                   <span className="font-bold text-tomato">{t("ngo.collectBy", { time: fmt.time(b.collectBy) })}</span>
@@ -109,7 +110,7 @@ export default async function NgoFeed({ searchParams }: { searchParams: Promise<
               <li key={b.id} className="card flex flex-col gap-1 p-4 text-sm">
                 <div className="flex items-center justify-between"><b>{b.ref}</b><StatusPill status={b.status} /></div>
                 <span>{b.qty} × {b.title}</span>
-                <span className="flex flex-wrap items-center gap-1.5 text-muted">{b.vendor.businessName}{b.vendor.status === "Approved" && <VerifiedBadge />}</span>
+                <span className="flex flex-wrap items-center gap-1.5 text-muted">{shownName(b.vendor, b.outlet)}{b.vendor.status === "Approved" && <VerifiedBadge />}</span>
                 {b.fromPriorityListing && <span className="chip w-fit bg-peach text-burgundy">{t("prio.title")}</span>}
                 {b.status === "Claimed" && (
                   <>

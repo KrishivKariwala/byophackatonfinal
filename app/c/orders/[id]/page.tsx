@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { shownName } from "@/lib/restaurant-name";
 import QRCode from "qrcode";
 import { Check } from "lucide-react";
 import { requirePage } from "@/lib/guard";
@@ -73,7 +74,7 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
             <img src={qr} alt={t("order.qrAlt", { ref: r.ref })} width={220} height={220} className="rounded-2xl bg-white p-2" />
             <p className="text-xs text-peach">{t("order.orTell")}</p>
             <p className="display text-5xl tracking-[0.3em]" aria-label={t("order.fallbackAria", { code: r.code.split("").join(" ") })}>{r.code}</p>
-            <p className="text-center text-[11px] text-peach">{t("order.once", { vendor: v.businessName })}</p>
+            <p className="text-center text-[11px] text-peach">{t("order.once", { vendor: shownName(v, o) })}</p>
           </>
         ) : (
           <p className="rounded-xl bg-cream/10 p-3 text-center text-sm">
@@ -82,7 +83,7 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
         )}
       </div>
       <div className="card flex flex-col gap-1.5 p-4 text-sm">
-        <div className="flex items-center justify-between"><b>{v.businessName}</b><StatusPill status={r.status} /></div>
+        <div className="flex items-center justify-between"><b>{shownName(v, o)}</b><StatusPill status={r.status} /></div>
         <p>{r.qty} × {l.title} · ₹{r.amount}{r.creditApplied ? <span className="text-muted"> {t("order.paidWithCredit", { amount: r.creditApplied })}</span> : null}</p>
         <p className="text-muted">{t("order.payment", { status: p ? statusLabel(t, p.status) : "—", method: r.method === "online" ? t("order.methodOnline") : t("order.methodPickup") })}</p>
         <p className="text-muted">{t("order.window", { window: fmt.window(l.windowStart, l.windowEnd) })}</p>

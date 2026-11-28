@@ -1,4 +1,5 @@
 import type { TxContext } from "../store";
+import { shownName } from "../restaurant-name";
 import type { DB, Listing } from "../types";
 import { audit, iso, notifyT, t } from "../core";
 import { distanceKm } from "../geo";
@@ -63,6 +64,6 @@ function notifyPriceDrop(tx: TxContext, l: Listing, was: number) {
     const lat = f.lat ?? me?.homeLat, lng = f.lng ?? me?.homeLng;
     if (lat !== undefined && lng !== undefined && distanceKm({ lat, lng }, outlet) > RULES.FOLLOW_ALERT_RADIUS_KM) continue;
     told.add(f.customerId);
-    notifyT(tx, f.customerId, "priceDrop", { title: l.title, vendor: vendor.businessName, price: l.rescuePrice, was, pct }, "price_drop", { listingId: l.id, vendorId: vendor.id });
+    notifyT(tx, f.customerId, "priceDrop", { title: l.title, vendor: shownName(vendor, outlet), price: l.rescuePrice, was, pct }, "price_drop", { listingId: l.id, vendorId: vendor.id });
   }
 }

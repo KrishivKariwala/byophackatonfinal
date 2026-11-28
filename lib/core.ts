@@ -1,4 +1,5 @@
 import "server-only";
+import { shownName } from "./restaurant-name";
 import type { TxContext } from "./store";
 import { RULES, RuleError } from "./rules";
 import { newId } from "./crypto";
@@ -168,7 +169,7 @@ export function openBatch(tx: TxContext, l: Listing, qty: number, collectBy: num
   const vendor = db.vendors.find((v) => v.id === l.vendorId);
   const outlet = outletOf(db, l.outletId);
   if (notifyNgos) for (const n of ngosNear(db, outlet))
-    sendNotificationT(tx, n.ownerId, "new_donation", "newDonation", { qty, title: l.title, vendor: String(vendor?.businessName), by: iso(collectBy) }, { batchId: b.id });
+    sendNotificationT(tx, n.ownerId, "new_donation", "newDonation", { qty, title: l.title, vendor: vendor ? shownName(vendor, outlet) : "", by: iso(collectBy) }, { batchId: b.id });
   tx.emit({ type: "donation", batchId: b.id, status: b.status });
   return b;
 }
