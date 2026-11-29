@@ -4,6 +4,7 @@ import { DoorOpen, Footprints } from "lucide-react";
 import { useT } from "@/components/I18n";
 import { hoodLabel } from "@/components/i18n-helpers";
 import type { FeaturedRestaurant } from "@/lib/consumer/showcase";
+import { RestaurantMark } from "./bits";
 
 /**
  * The top of Explore on the test version: the five restaurants, the three with their own 3D kitchen first (their own shopfront picture, a "Walk in" button), then the
@@ -43,7 +44,7 @@ export function FeaturedStrip({ items }: { items: FeaturedRestaurant[] }) {
           {plain.map((r) => (
             <li key={r.key}>
               <Link href={`/c/restaurant/${r.outletId}`} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-sm hover:shadow-md">
-                <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-extrabold" style={{ background: r.brand, color: r.ink }}>{r.name.charAt(0)}</span>
+                <RestaurantMark name={r.name} tile={r.brand} ink={r.ink} logo={r.logo} className="h-12 w-12 rounded-xl text-xl" />
                 <span className="min-w-0 flex-1"><b className="block truncate text-base text-ink">{r.name}</b><span className="block truncate text-xs text-muted">{hoodLabel(t, r.area)}</span><span className="block truncate text-xs">{status(r)}</span></span>
                 <DoorOpen size={18} aria-hidden="true" className="shrink-0 text-muted" />
               </Link>

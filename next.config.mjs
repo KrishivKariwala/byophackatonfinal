@@ -11,6 +11,7 @@ const nextConfig = {
     return [
       { source: "/street/:path*", headers: KEEP(86400, 2592000) },
       { source: "/kitchen/:path*", headers: KEEP(3600, 604800) },
+      { source: "/restaurants/:path*", headers: KEEP(3600, 604800) },
       {
       source: "/:path*",
       headers: [

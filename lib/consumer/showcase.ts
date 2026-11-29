@@ -2,6 +2,7 @@ import { KITCHEN_THEMES, RESTAURANT_THEME, kitchenEnabled } from "../kitchen-the
 import { restaurantOf, shownName } from "../restaurant-name";
 import { readableOn, tileColour } from "./taxonomy";
 import { artOf } from "../../components/consumer/street/scene/art";
+import { plainLogo } from "./plain";
 import type { ExploreItem } from "./explore";
 import type { DB, Outlet, Vendor } from "../types";
 
@@ -24,7 +25,7 @@ export function inShowcase(vendor: Pick<Vendor, "id" | "businessName">, outlet: 
 /** one of the five restaurants as the top of Explore shows it: whether or not it has any dish listed today */
 export interface FeaturedRestaurant {
   key: string; outletId: string; name: string; area: string; tagline?: string; themed: boolean;
-  brand: string; ink: string;
+  brand: string; ink: string; /** a simple logo (the two ordinary restaurants) */ logo?: string;
   /** the restaurant's own shopfront picture (from its kitchen), a small copy for the card, and where to centre it when cropped */ facade?: string; card?: string; focus?: string;
   live: number; units: number; bestDiscount: number; outlets: number;
 }
@@ -48,7 +49,7 @@ export function featuredRestaurants(db: DB, items: ExploreItem[]): FeaturedResta
     const v = vendors.get(vid); if (!v || v.status !== "Approved" || v.hiddenByAdmin) continue;
     const mine = db.outlets.filter((o) => o.vendorId === vid); const o = pick(mine); if (!o) continue;
     const name = plainName(shownName(v, o)), tile = tileColour(name);
-    out.push({ key: vid, outletId: o.id, name, area: o.name?.includes(" · ") ? o.name.split(" · ").slice(1).join(" · ") : o.neighbourhood, themed: false, brand: tile, ink: readableOn(tile), ...stat(o), outlets: mine.length });
+    out.push({ key: vid, outletId: o.id, name, area: o.name?.includes(" · ") ? o.name.split(" · ").slice(1).join(" · ") : o.neighbourhood, themed: false, brand: tile, ink: readableOn(tile), logo: plainLogo(vid), ...stat(o), outlets: mine.length });
   }
   return out;
 }

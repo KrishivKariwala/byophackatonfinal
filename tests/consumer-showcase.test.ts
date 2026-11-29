@@ -118,3 +118,33 @@ describe("walking into a kitchen with nothing listed", () => {
     expect(s.shops.length).toBeLessThanOrEqual(STREET_PLOTS);
   });
 });
+
+describe("the two ordinary restaurants have a logo and a picture of every dish", () => {
+  it("every dish on their menu has a picture file, and both have a logo file", async () => {
+    const { plainLogo, plainPhoto } = await import("@/lib/consumer/plain");
+    const db = db0();
+    const titles = (v: string) => [...new Set(db.listings.filter((l) => l.vendorId === v && !l.title.includes("(past)")).map((l) => l.title))];
+    expect(titles("v_1").length).toBeGreaterThanOrEqual(6);
+    expect(titles("v_2").length).toBeGreaterThanOrEqual(3);
+    for (const v of ["v_1", "v_2"]) {
+      expect(fs.existsSync(path.join("public", plainLogo(v)!))).toBe(true);
+      for (const t of titles(v)) { const src = plainPhoto(v, t); expect(src, `${v} ${t}`).toBeTruthy(); expect(fs.existsSync(path.join("public", src!)), src).toBe(true); }
+    }
+    expect(plainPhoto("v_1", "Indiranagar Bun Box")).toContain("bun-box"); // "bun box" is not the "bread box"
+    expect(plainPhoto("v_1", "Evening Bread Box")).toContain("bread-box");
+    expect(plainPhoto("v_paris", "Garlic Loaf")).toBeUndefined(); // only these two restaurants
+  });
+  it("Explore gives those dishes their pictures and the cards their logos, and the live site is unchanged", async () => {
+    await store.resetStore(db0());
+    const live = structuredClone(store.read());
+    const items = explore.buildItems(live, ORIGIN);
+    const crumbDish = items.filter((i) => i.x.restaurantName.startsWith("Crumb"));
+    expect(crumbDish.length).toBeGreaterThan(3);
+    expect(crumbDish.every((i) => !!i.imageUrl && i.x.logo?.endsWith("crumb-co/logo.webp"))).toBe(true);
+    const r = await explore.explore({ ...ORIGIN, radiusKm: 25 });
+    expect(r.groups.find((g) => /Masala/.test(g.name))!.logo).toContain("masala-lane/logo.webp");
+    process.env.VERCEL_ENV = "production";
+    const prod = explore.buildItems(structuredClone(store.read()), ORIGIN);
+    expect(prod.every((i) => !i.x.logo)).toBe(true);
+  });
+});

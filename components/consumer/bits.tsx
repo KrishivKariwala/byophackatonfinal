@@ -5,6 +5,19 @@ import { useT } from "@/components/I18n";
 import { hoodLabel } from "@/components/i18n-helpers";
 import type { ExploreItem, RestaurantGroup } from "@/lib/consumer/explore";
 
+/** a restaurant's mark: its logo when it has one (the two ordinary showcase restaurants), else its first letter on its own colour */
+export function RestaurantMark({ name, tile, ink, logo, className = "" }: { name: string; tile: string; ink: string; logo?: string; className?: string }) {
+  if (logo) {
+    return (
+      <span aria-hidden="true" className={`block shrink-0 overflow-hidden border border-line bg-[#f2f1ea] ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      </span>
+    );
+  }
+  return <span aria-hidden="true" className={`grid shrink-0 place-items-center font-extrabold ${className}`} style={{ background: tile, color: ink }}>{name.charAt(0).toUpperCase()}</span>;
+}
+
 /** the Indian veg / non-veg mark: a square outline with a dot; the word is there for screen readers */
 export function DietMark({ diet, className = "" }: { diet: string; className?: string }) {
   const { t } = useT();
@@ -117,7 +130,7 @@ export function RestaurantCard({ g }: { g: RestaurantGroup }) {
     <section aria-label={plain} className="rounded-3xl border border-line bg-white p-3.5 sm:p-4">
       <div className="flex items-center gap-3">
         <Link href={`/c/restaurant/${g.outletId}`} className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-2xl">
-          <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-lg font-extrabold" style={{ background: g.tile, color: g.tileInk }}>{plain.charAt(0).toUpperCase()}</span>
+          <RestaurantMark name={plain} tile={g.tile} ink={g.tileInk} logo={g.logo} className="h-12 w-12 rounded-2xl text-lg" />
           <span className="min-w-0 flex-1">
             <h2 className="truncate text-base font-extrabold text-ink">{plain}</h2>
             <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">

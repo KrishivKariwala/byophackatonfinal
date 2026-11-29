@@ -29,6 +29,7 @@ import { RestaurantMenu, type MenuTheme } from "@/components/consumer/Restaurant
 import { ExploreBackLink } from "@/components/consumer/ExploreBackLink";
 import { WalkInButton } from "@/components/consumer/WalkInButton";
 import { UnlistedMenu } from "@/components/consumer/UnlistedMenu";
+import { RestaurantMark } from "@/components/consumer/bits";
 import { walkView } from "@/lib/consumer/walk";
 import { artOf } from "@/components/consumer/street/scene/art";
 
@@ -74,7 +75,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
     </section>
   ) : (
     <section aria-label={v.plain} className="flex items-center gap-4">
-      <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl text-3xl font-extrabold" style={{ background: v.look.tile, color: v.look.ink }}>{v.plain.charAt(0).toUpperCase()}</span>
+      <RestaurantMark name={v.plain} tile={v.look.tile} ink={v.look.ink} logo={v.logo} className="h-16 w-16 rounded-3xl text-3xl" />
       <div className="min-w-0"><p className="eyebrow text-burgundy">{hoodLabel(t, v.area)}</p><h1 className="page-title !leading-tight">{v.plain}</h1></div>
     </section>
   );

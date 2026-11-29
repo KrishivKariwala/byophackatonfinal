@@ -6,6 +6,7 @@ import { t } from "../core";
 import { priceAt } from "../p2/markdown";
 import { lookOf, outletArea } from "./look";
 import { themedPhoto } from "./dishmatch";
+import { plainLogo, plainPhoto } from "./plain";
 import { inShowcase } from "./showcase";
 import { restaurantOf } from "../restaurant-name";
 import type { DB } from "../types";
@@ -43,7 +44,7 @@ export interface ExploreMeta {
   nextDrop?: { atMs: number; price: number };
   popularity: number;       // completed pickups in the last 30 days, restaurant-wide
   restaurantKey: string; restaurantName: string; area: string;
-  tile: string; tileInk: string; themed: boolean;
+  tile: string; tileInk: string; themed: boolean; /** the restaurant's logo (the two ordinary showcase restaurants) */ logo?: string;
   flags: DietFlags;
   rating: number | null;
 }
@@ -53,7 +54,7 @@ export interface RestaurantGroup {
   key: string; /** the outlet the card opens: the nearest one that has a dish today */ outletId: string; name: string; area: string; distanceKm?: number;
   /** every area the restaurant has a dish in today, the card's own area first (a restaurant with several outlets is ONE card) */ areas: string[];
   rating: number | null; ratingCount: number;
-  tile: string; tileInk: string; themed: boolean; walkIn: boolean;
+  tile: string; tileInk: string; themed: boolean; walkIn: boolean; logo?: string;
   popularity: number; bestDiscount: number; itemCount: number; unitsLeft: number;
   firstCloseMin: number | null;
   items: ExploreItem[];
@@ -126,7 +127,7 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
     const photo = !e.imageUrl && look.theme ? themedPhoto(look.theme, l.title, l.diet) : undefined;
     return {
       ...e,
-      imageUrl: e.imageUrl ?? photo,
+      imageUrl: e.imageUrl ?? photo ?? plainPhoto(l.vendorId, l.title),
       x: {
         dishType: tags.dishTypes[0], dishTypes: tags.dishTypes, cuisines: tags.cuisines,
         discountPct: l.originalPrice > 0 ? Math.round((1 - l.rescuePrice / l.originalPrice) * 100) : 0,
@@ -136,7 +137,7 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
         nextDrop: nextDrop(stepsBy.get(l.id), l, nowMs),
         popularity: pop.get(key) ?? 0,
         restaurantKey: key, restaurantName: name, area: outletArea(e.outlet),
-        tile: look.tile, tileInk: look.ink, themed: !!look.theme,
+        tile: look.tile, tileInk: look.ink, themed: !!look.theme, logo: plainLogo(l.vendorId),
         flags: dietFlags(l),
         rating,
       },
@@ -261,7 +262,7 @@ export async function explore(p: ExploreParams): Promise<ExploreResult> {
       g = {
         key: it.x.restaurantKey, outletId: it.outletId, name: it.x.restaurantName, area: it.x.area, areas: [it.x.area], distanceKm: it.distanceKm,
         rating: it.x.rating, ratingCount: it.vendor.ratingCount ?? 0,
-        tile: it.x.tile, tileInk: it.x.tileInk, themed: it.x.themed, walkIn: it.x.themed,
+        tile: it.x.tile, tileInk: it.x.tileInk, themed: it.x.themed, walkIn: it.x.themed, logo: it.x.logo,
         popularity: bucket(it.x.popularity), bestDiscount: 0, itemCount: 0, unitsLeft: 0, firstCloseMin: null, items: [],
       };
       at.set(it.x.restaurantKey, g); groups.push(g);
