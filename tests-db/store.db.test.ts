@@ -68,6 +68,10 @@ describe("the Postgres store holds the same data the demo store does", () => {
     expect(sold.rescuePrice).toBe(180);
     const gift = await createListing(vendor, { ...base, title: "Donation tray", donationOnly: true });
     expect(gift.rescuePrice).toBe(0);
+    // the Quick list form hides the price boxes for a donation-only item and sends 0 for both prices (this was the live bug fixed by migration 0014)
+    const free = await createListing(vendor, { ...base, title: "Donation with no price", donationOnly: true, originalPrice: 0, rescuePrice: 0 });
+    expect(free.originalPrice).toBe(0); expect(free.rescuePrice).toBe(0);
+    await expect(createListing(vendor, { ...base, title: "Sold with no price", originalPrice: 0, rescuePrice: 0 })).rejects.toBeTruthy(); // a sold item still needs a price
     const back = (await readDb()).listings;
     expect(back.find((x) => x.id === sold.id)?.status).toBe("Live");
     expect(back.find((x) => x.id === gift.id)?.donationOnly).toBe(true);
