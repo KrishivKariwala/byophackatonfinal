@@ -8,9 +8,8 @@ import { LiveCount } from "@/components/LiveProvider";
 import { DonationVerify } from "./VendorClient";
 import { ListingMenu } from "@/components/ListingMenu";
 import { ScheduleManager } from "@/components/ScheduleManager";
-import { RepostButton, VendorSettings, VerifiedBadge, Rating } from "@/components/p1";
+import { RepostButton, VerifiedBadge, Rating } from "@/components/p1";
 import { profileCompleteness } from "@/lib/vendor";
-import { RULES } from "@/lib/rules";
 import { vendorScope } from "@/lib/p2/scope";
 import { OutletSwitcher } from "@/components/p2";
 import { getT } from "@/lib/i18n/server";
@@ -190,13 +189,6 @@ export default async function VendorHome() {
           </div>
         )}
       </section>
-
-      {approved && outlet && scope.can("outlet.settings") && (
-        <section aria-labelledby="set-h">
-          <h2 id="set-h" className="editorial mb-3 text-3xl">{t("vdash.settings")}</h2>
-          <VendorSettings payAtPickup={outlet.payAtPickup} maxUnits={v.maxUnitsPerOrder} defaultCap={RULES.MAX_UNITS_PER_ORDER} outletId={outlet.id} canSetCap={scope.can("org.settings")} />
-        </section>
-      )}
 
       <section aria-labelledby="list-h">
         <h2 id="list-h" className="editorial mb-3 text-3xl">{t("vdash.listings")}</h2>
