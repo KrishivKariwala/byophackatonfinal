@@ -139,8 +139,10 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const entered = useCallback(() => setArrived(true), []);
   const ready3d = useCallback(() => setReady(true), []);
   // the street measures its own smoothness: on a machine that cannot keep it up, it drops to the lighter look (no shadows, no mirror road, no soft edges) by itself and remembers that for the visit
+  const visibleSince = useRef(typeof performance === "undefined" ? 0 : performance.now());
+  useEffect(() => { const f = () => { visibleSince.current = performance.now(); }; document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, []);
   const busyRef = useRef(false); // the kitchen is being built under the street, or the visitor is walking in: a slow moment then says nothing about the machine
-  const slow = useCallback(() => { if (busyRef.current) return; setQuality("low"); try { sessionStorage.setItem("sap-street-slow", "1"); } catch { /* no storage */ } }, []);
+  const slow = useCallback(() => { if (busyRef.current || document.hidden || performance.now() - visibleSince.current < 10000) return; /* (a tab that was in the background runs slowly for a while, which says nothing about the machine) */ setQuality("low"); try { sessionStorage.setItem("sap-street-slow", "1"); } catch { /* no storage */ } }, []);
   const thunder = useCallback(() => amb.current?.thunder(), []);
   // The walk through the doorway: as the door leaves swing open the kitchen (already built) dissolves in over the street while its own camera pushes in, with a warm glow at the
   // midpoint, so what is seen through the door is the real kitchen and the street's plain room behind the doorway is never shown. If the kitchen is not ready yet (a slow phone),
