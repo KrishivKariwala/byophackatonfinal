@@ -25,7 +25,7 @@ function listing(db: DB, title: string, outletId: string, o: Record<string, unkn
 }
 function pick(db: DB, customerId: string, outletId: string, daysAgo: number, qty = 1) {
   const base = db.reservations[0]; const n = Date.now(); const lid = listing(db, `Past dish ${++seq}`, outletId, { status: "Closed", qtyAvailable: 0 });
-  db.reservations.push({ ...base, id: `p6r_${++seq}`, customerId, listingId: lid, outletId, vendorId: "v_paris", qty, status: "Picked up", pickedUpAt: new Date(n - daysAgo * DAY).toISOString(), createdAt: new Date(n - daysAgo * DAY - 3_600_000).toISOString() });
+  db.reservations.push({ ...base, id: `p6r_${++seq}`, customerId, listingId: lid, outletId, vendorId: db.outlets.find((o) => o.id === outletId)!.vendorId, qty, status: "Picked up", pickedUpAt: new Date(n - daysAgo * DAY).toISOString(), createdAt: new Date(n - daysAgo * DAY - 3_600_000).toISOString() });
 }
 beforeEach(async () => { if (fs.existsSync(tmp)) fs.rmSync(tmp); await store.resetStore(buildSeed(Date.now())); });
 
@@ -45,6 +45,15 @@ describe("the rescue passport", () => {
     pick(db, me.id, "o_paris_1", 2);
     const next = passportFor(copy(db), me).next;
     expect(next.map((n) => n.name)).not.toContain("Paris Panini"); expect(next[0]).toMatchObject({ name: "The Pizza Bakery", live: 8 }); expect(next.length).toBeLessThanOrEqual(3);
+  });
+  it("a restaurant is one stamp under the name shown everywhere else, and is never also suggested as the next stamp", () => {
+    const db = db0(); const me = fresh(db);
+    const crumb = db.vendors.find((v) => v.businessName.startsWith("Crumb & Co."))!; const outlet = db.outlets.find((o) => o.vendorId === crumb.id)!;
+    expect(outlet.name).toContain("Crumb & Co."); // an outlet named in its short form ("Crumb & Co. · Koramangala") under the account "Crumb & Co. Bakery (Demo)"
+    pick(db, me.id, outlet.id, 2);
+    const p = passportFor(copy(db), me);
+    expect(p.stamps.map((x) => x.name)).toEqual(["Crumb & Co. Bakery"]);
+    expect(p.next.map((x) => x.name)).not.toContain("Crumb & Co. Bakery"); expect(p.next.map((x) => x.name)).not.toContain("Crumb & Co.");
   });
   it("the streak only counts up and a missed week takes nothing from the best", () => {
     const db = db0(); const me = fresh(db);

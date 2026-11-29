@@ -1,7 +1,7 @@
 import "server-only";
 import { now as clockNow } from "../store";
 import { weeklyStreaks } from "../p1";
-import { restaurantOf } from "../restaurant-name";
+import { restaurantOf, shownName } from "../restaurant-name";
 import { lookOf } from "./look";
 import { buildItems } from "./explore";
 import type { DB, Profile } from "../types";
@@ -31,10 +31,11 @@ export function passportFor(db: DB, me: Profile, nowMs = clockNow(db)): Passport
   const hoodCount = new Map<string, number>();
   for (const r of picked) {
     const o = outlets.get(r.outletId), v = vendors.get(r.vendorId); if (!o || !v) continue;
-    const name = plain(restaurantOf(o, v.businessName)), at = Date.parse(r.pickedUpAt ?? r.createdAt);
+    // the name customers see everywhere else (Explore, the street), so a restaurant is one stamp and never also "next"
+    const name = plain(shownName(v, o)), at = Date.parse(r.pickedUpAt ?? r.createdAt);
     const s = by.get(name);
     if (s) { s.orders += 1; s.meals += r.qty; if (at > s.lastMs) { s.lastMs = at; s.outletId = o.id; } }
-    else { const l = lookOf(name, v.businessName); by.set(name, { name, outletId: o.id, tile: l.tile, ink: l.ink, orders: 1, meals: r.qty, lastMs: at }); }
+    else { const l = lookOf(plain(restaurantOf(o, v.businessName)), v.businessName); by.set(name, { name, outletId: o.id, tile: l.tile, ink: l.ink, orders: 1, meals: r.qty, lastMs: at }); }
     hoodCount.set(o.neighbourhood, (hoodCount.get(o.neighbourhood) ?? 0) + 1);
   }
   const stamps = [...by.values()].sort((a, b) => b.lastMs - a.lastMs);

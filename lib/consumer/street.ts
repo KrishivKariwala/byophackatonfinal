@@ -2,7 +2,7 @@ import "server-only";
 import { now as clockNow } from "../store";
 import { t } from "../core";
 import { KITCHEN_THEMES, RESTAURANT_THEME, kitchenEnabled } from "../kitchen-themes";
-import { restaurantOf } from "../restaurant-name";
+import { shownName } from "../restaurant-name";
 import { buildItems, explore, relevance, type RestaurantGroup } from "./explore";
 import { STOP_WORDS, tokens, readableOn } from "./taxonomy";
 import { walkView } from "./walk";
@@ -32,7 +32,7 @@ export async function streetView(db: DB, q: string, nowMs = clockNow(db)): Promi
     for (const r of db.reservations) {
       if (r.status !== "Picked up" || !r.pickedUpAt || nowMs - t(r.pickedUpAt) > 30 * 86_400_000) continue;
       const o = outletById.get(r.outletId), v = vendorById.get(r.vendorId); if (!o || !v) continue;
-      const name = restaurantOf(o, v.businessName).replace(/\s*\(Demo\)\s*$/, "").trim();
+      const name = shownName(v, o).replace(/\s*\(Demo\)\s*$/, "").trim();
       picks.set(name, (picks.get(name) ?? 0) + 1);
     }
     for (const [name, themeId] of Object.entries(RESTAURANT_THEME)) {
@@ -44,7 +44,7 @@ export async function streetView(db: DB, q: string, nowMs = clockNow(db)): Promi
       const byOutlet = new Map<string, number>();
       for (const i of matching) byOutlet.set(i.outletId, (byOutlet.get(i.outletId) ?? 0) + 1);
       const outletId: string | undefined = [...byOutlet.entries()].sort((x, y) => y[1] - x[1])[0]?.[0]
-        ?? db.outlets.find((o) => { const v = vendorById.get(o.vendorId); return v?.status === "Approved" && !v.hiddenByAdmin && restaurantOf(o, v.businessName).replace(/\s*\(Demo\)\s*$/, "").trim() === name; })?.id;
+        ?? db.outlets.find((o) => { const v = vendorById.get(o.vendorId); return v?.status === "Approved" && !v.hiddenByAdmin && shownName(v, o).replace(/\s*\(Demo\)\s*$/, "").trim() === name; })?.id;
       if (!outletId) continue;
       const w = walkView(db, outletId, nowMs);
       const here = matching.filter((i) => i.outletId === outletId);
