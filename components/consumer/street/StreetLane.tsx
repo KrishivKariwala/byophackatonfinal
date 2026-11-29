@@ -7,6 +7,8 @@ import type { StreetShop } from "@/lib/consumer/street";
 import type { Weather } from "@/lib/consumer/weather";
 import { streetLook } from "./look";
 
+/** from the street in 3D: the door has just been walked through, so the walk starts inside */
+export const streetEntryHref = (s: StreetShop) => (s.canWalk ? `/c/restaurant/${s.outletId}/walk?from=street` : `/c/restaurant/${s.outletId}`);
 export const shopHref = (s: StreetShop) => (s.canWalk ? `/c/restaurant/${s.outletId}/walk?door=1` : `/c/restaurant/${s.outletId}`);
 
 /**
@@ -40,7 +42,7 @@ export function StreetLane({ shops, weather }: { shops: StreetShop[]; weather: W
       {/* string lights over the street */}
       <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1 h-10 w-full" preserveAspectRatio="none" viewBox="0 0 400 40">
         <path d="M0 6 Q50 36 100 6 T200 6 T300 6 T400 6" fill="none" stroke="#2a1b12" strokeOpacity=".55" strokeWidth="1" />
-        {Array.from({ length: 33 }, (_, i) => { const x = i * 12.5; return <circle key={i} cx={x} cy={Math.abs(Math.sin((x / 100) * Math.PI)) * 15 + 6} r={1.9} fill={i % 3 === 0 ? "#ffd27a" : i % 3 === 1 ? "#ffb25c" : "#fff0b0"} opacity={0.35 + look.glow * 0.65} />; })}
+        {Array.from({ length: 33 }, (_, i) => { const x = i * 12.5; return <circle key={i} cx={x} cy={+(Math.abs(Math.sin((x / 100) * Math.PI)) * 15 + 6).toFixed(2)} r={1.9} fill={i % 3 === 0 ? "#ffd27a" : i % 3 === 1 ? "#ffb25c" : "#fff0b0"} opacity={0.35 + look.glow * 0.65} />; })}
       </svg>
       {look.rain > 0 && !reduce && <div aria-hidden="true" className="street-rain pointer-events-none absolute inset-0 z-[3]" data-rain={look.rain} />}
 

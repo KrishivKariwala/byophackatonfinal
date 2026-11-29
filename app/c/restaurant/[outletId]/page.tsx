@@ -29,6 +29,7 @@ import { RestaurantMenu, type MenuTheme } from "@/components/consumer/Restaurant
 import { ExploreBackLink } from "@/components/consumer/ExploreBackLink";
 import { WalkInButton } from "@/components/consumer/WalkInButton";
 import { walkView } from "@/lib/consumer/walk";
+import { artOf } from "@/components/consumer/street/scene/art";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ outletId: string }> }) {
@@ -60,9 +61,15 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
   const others = v.siblings.filter((s) => s.outletId !== v.outletId);
 
   const hero = theme ? (
-    <section aria-label={v.plain} className="rounded-[26px] border-[3px] p-5 sm:p-7" style={{ background: theme.hub.background, borderColor: theme.hub.border, color: theme.hub.text, boxShadow: theme.hub.shadow }}>
-      <p className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: theme.hub.sub }}>{hoodLabel(t, v.area)}</p>
-      <h1 className="k-display mt-1 leading-tight" style={{ fontSize: `clamp(2rem, 7vw, ${theme.hub.titleSize === "2rem" ? "3rem" : "3.4rem"})` }}>{v.plain}</h1>
+    // the restaurant's own shopfront, from the vendor side, with its name over it
+    <section aria-label={v.plain} className="relative overflow-hidden rounded-[26px] border-[3px]" style={{ background: theme.hub.background, borderColor: theme.hub.border, color: "#fff", boxShadow: theme.hub.shadow }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${theme.door.dir}/facade.webp`} alt="" width={theme.door.w} height={theme.door.h} className="h-44 w-full object-cover sm:h-64" style={{ objectPosition: artOf(theme.id).focus }} />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+        <p className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: theme.colors.cream }}>{hoodLabel(t, v.area)}</p>
+        <h1 className="k-display mt-1 leading-tight" style={{ fontSize: `clamp(2rem, 7vw, ${theme.hub.titleSize === "2rem" ? "3rem" : "3.4rem"})`, textShadow: "0 2px 14px rgba(0,0,0,.6)" }}>{v.plain}</h1>
+      </div>
     </section>
   ) : (
     <section aria-label={v.plain} className="flex items-center gap-4">

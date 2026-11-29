@@ -5,6 +5,7 @@ import { reliability } from "../reliability";
 import { t } from "../core";
 import { priceAt } from "../p2/markdown";
 import { lookOf, outletArea } from "./look";
+import { themedPhoto } from "./dishmatch";
 import { restaurantOf } from "../restaurant-name";
 import type { DB } from "../types";
 import { CUISINES, DISH_TYPES, containsDairy, deriveTags, dietFlags, interpret, normalize, tokens, wordScore, STOP_WORDS, type Cuisine, type DietFlags } from "./taxonomy";
@@ -116,8 +117,11 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
     const key = `${l.vendorId}:${rname}`;
     const start = t(l.windowStart), end = t(l.windowEnd);
     const rating = (e.vendor.ratingCount ?? 0) >= 1 && typeof e.vendor.ratingAvg === "number" ? e.vendor.ratingAvg : null;
+    // a restaurant with its own look shows ITS photo of a signature dish (from the vendor side's kitchen) in place of a coloured tile
+    const photo = !e.imageUrl && look.theme ? themedPhoto(look.theme, l.title, l.diet) : undefined;
     return {
       ...e,
+      imageUrl: e.imageUrl ?? photo,
       x: {
         dishType: tags.dishTypes[0], dishTypes: tags.dishTypes, cuisines: tags.cuisines,
         discountPct: l.originalPrice > 0 ? Math.round((1 - l.rescuePrice / l.originalPrice) * 100) : 0,

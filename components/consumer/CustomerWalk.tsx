@@ -49,7 +49,7 @@ const LAYER = "z-[90]"; // sheets sit above the full-screen walk
  * price and stock. Tap a dish to see it and reserve it right there. The plain menu page is one tap away at all times ("Animations off"), and is used by itself when
  * the device cannot draw 3D or the person has asked for reduced motion.
  */
-export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showDoor }: { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string }; showDoor: boolean }) {
+export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showDoor, fromStreet = false }: { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string }; showDoor: boolean; /** arrived by walking through this restaurant's door in the Walking Street: the door is already behind you */ fromStreet?: boolean }) {
   const { t, locale, fmt } = useT();
   const router = useRouter();
   const plainHref = `/c/restaurant/${restaurant.outletId}`;
@@ -87,7 +87,8 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
     store.set(WALK_PREF, "on");
     try { sessionStorage.setItem(`sap-walk-auto-${restaurant.outletId}`, "1"); } catch { /* ignore */ } // Back from the walk must stay on the menu, however the walk was entered
     let seen = false; try { seen = sessionStorage.getItem(DOOR_SEEN) === "1"; } catch { /* no storage: show the door */ }
-    if (showDoor || !seen) setPhase("door"); else { api.enter.current = 1; setPhase("walk"); }
+    if (fromStreet) { try { sessionStorage.setItem(DOOR_SEEN, "1"); } catch { /* ignore */ } api.enter.current = 1; setPhase("walk"); }
+    else if (showDoor || !seen) setPhase("door"); else { api.enter.current = 1; setPhase("walk"); }
     Promise.all(live.fonts.load.map((f) => document.fonts.load(f.font, f.text))).then(() => setFontsReady(true)).catch(() => setFontsReady(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -219,6 +220,7 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
       {(phase === "walk" || phase === "door") && phase === "walk" && (
         <button type="button" data-k-ui data-k-bg onClick={() => setCredits(true)} className="absolute bottom-3 right-3 z-20 min-h-[44px] rounded-full bg-black/55 px-3.5 text-xs font-bold text-white hover:bg-black/70">{t("kitchen.credits")}</button>
       )}
+      {fromStreet && <div aria-hidden="true" className="street-in pointer-events-none absolute inset-0 z-[96]" />}
       {phase === "door" && <Door theme={live} onAwake={() => setPaused(false)} onOpening={() => { api.enter.current = 1; }} onDone={() => { try { sessionStorage.setItem(DOOR_SEEN, "1"); } catch { /* ignore */ } setPhase("walk"); }} onSkip={() => { api.enter.current = 1; try { sessionStorage.setItem(DOOR_SEEN, "1"); } catch { /* ignore */ } setPhase("walk"); }} />}
       {phase === "door" && <div data-k-ui className="absolute left-2.5 top-2.5 z-[95] sm:left-3 sm:top-3"><Link href={plainHref} aria-label={t("cx.w.back")} className="grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></Link></div>}
       <p className="sr-only" aria-live="polite">{hover != null && live.dishes[hover] ? t(live.dishes[hover].nameKey) : ""}</p>

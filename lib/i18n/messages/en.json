@@ -2359,5 +2359,10 @@
  "cx.pp.shareText1": "I have rescued a meal on SAVE A PLATE",
  "cx.pp.shareTextPlace": "I have rescued {meals} meals from one place on SAVE A PLATE",
  "cx.pp.streakGentle1": "A missed week never takes anything away. Your best is 1 week.",
- "cx.pp.hoodFew": "Neighbours in {hood} are rescuing food too. Every meal you rescue adds to it."
+ "cx.pp.hoodFew": "Neighbours in {hood} are rescuing food too. Every meal you rescue adds to it.",
+ "cx.st.soundOn": "Turn on the street sound",
+ "cx.st.soundOff": "Turn off the street sound",
+ "cx.st.demo.storm": "Storm",
+ "cx.st.demo.dusk": "Evening",
+ "cx.st.sceneFailed": "The 3D street could not load, so here is the plain street. You can try the 3D street again from the button below."
 }

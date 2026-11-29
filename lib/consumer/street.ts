@@ -1,7 +1,7 @@
 import "server-only";
 import { now as clockNow } from "../store";
 import { t } from "../core";
-import { KITCHEN_THEMES, RESTAURANT_THEME, kitchenEnabled } from "../kitchen-themes";
+import { KITCHEN_THEMES, RESTAURANT_THEME, kitchenEnabled, type DoorSpec } from "../kitchen-themes";
 import { shownName } from "../restaurant-name";
 import { buildItems, explore, relevance, type RestaurantGroup } from "./explore";
 import { STOP_WORDS, tokens, readableOn } from "./taxonomy";
@@ -14,6 +14,7 @@ import type { DB } from "../types";
  */
 export interface StreetShop {
   themeId: string; outletId: string; name: string; facade: string; facadeW: number; facadeH: number; brand: string; ink: string;
+  /** the restaurant's own door from the vendor side: the shopfront picture's doorway, the two leaves, where the lights are */ door: DoorSpec;
   live: number; units: number; bestDiscount: number; matching: string[]; canWalk: boolean; open: boolean; rank: number;
 }
 export interface StreetView { shops: StreetShop[]; others: RestaurantGroup[]; q: string; total: number }
@@ -49,7 +50,7 @@ export async function streetView(db: DB, q: string, nowMs = clockNow(db)): Promi
       const w = walkView(db, outletId, nowMs);
       const here = matching.filter((i) => i.outletId === outletId);
       shops.push({
-        themeId, outletId, name, facade: `${theme.door.dir}/facade.webp`, facadeW: theme.door.w, facadeH: theme.door.h, brand: theme.colors.brand, ink: readableOn(theme.colors.brand),
+        themeId, outletId, name, facade: `${theme.door.dir}/facade.webp`, facadeW: theme.door.w, facadeH: theme.door.h, door: theme.door, brand: theme.colors.brand, ink: readableOn(theme.colors.brand),
         live: matching.length, units: matching.reduce((s, i) => s + i.qtyAvailable, 0), bestDiscount: Math.max(0, ...matching.map((i) => i.x.discountPct)), matching: here.slice(0, 3).map((i) => i.title),
         canWalk: !!w && w.dishes.length > 0, open: matching.some((i) => i.x.isOpen), rank: picks.get(name) ?? 0,
       });

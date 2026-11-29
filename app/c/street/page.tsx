@@ -14,11 +14,11 @@ export async function generateMetadata() {
   return { title: t("cx.st.title") };
 }
 
-const DEMO_MOODS = new Set(["rain", "clear", "night"]);
+const DEMO_MOODS = new Set(["rain", "storm", "clear", "dusk", "dawn", "night"]);
 
 /**
  * The Walking Street: the restaurants with their own look as shopfronts on one street, under Bangalore's real sky. A search builds a street of the shops with a
- * matching dish today. On test deployments `?weather=rain|clear|night` shows any mood. The street is a test-deployment feature (like the 3D kitchens): elsewhere it
+ * matching dish today. On test deployments `?weather=rain|storm|clear|dusk|dawn|night` shows any mood. The street is a test-deployment feature (like the 3D kitchens): elsewhere it
  * lists the restaurants that are open with matching dishes, without shopfronts.
  */
 export default async function StreetPage({ searchParams }: { searchParams: Promise<{ q?: string; weather?: string }> }) {

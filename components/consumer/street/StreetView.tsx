@@ -3,16 +3,18 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Cloud, CloudFog, CloudLightning, CloudRain, DoorOpen, List, Moon, Search, Sun, Sunrise, Sunset, X, Footprints } from "lucide-react";
+import { ChevronLeft, Cloud, CloudFog, CloudLightning, CloudRain, DoorOpen, List, Moon, Search, Sun, Sunrise, Sunset, Volume2, VolumeX, X, Footprints } from "lucide-react";
 import { useT } from "@/components/I18n";
 import type { StreetView as StreetData, StreetShop } from "@/lib/consumer/street";
 import type { Sky, Light, Weather } from "@/lib/consumer/weather";
 import { RestaurantCard } from "../bits";
 import { webglOk } from "../webgl";
-import { StreetLane, shopHref } from "./StreetLane";
+import { StreetLane, shopHref, streetEntryHref } from "./StreetLane";
 import { streetLook } from "./look";
 import { progressFor } from "./geometry";
 import type { StreetApi } from "./StreetScene3D";
+import { makeAmbience, type Ambience } from "./scene/sound";
+import { SceneBoundary } from "./SceneBoundary";
 
 // Three.js is large: it is fetched only when the 3D street is opened, and only in the browser.
 const StreetScene3D = dynamic(() => import("./StreetScene3D"), { ssr: false });
@@ -24,7 +26,7 @@ const store = {
 };
 const SKY_ICON: Record<Sky, typeof Sun> = { clear: Sun, cloudy: Cloud, rain: CloudRain, storm: CloudLightning, fog: CloudFog };
 const LIGHT_ICON: Record<Light, typeof Sun> = { day: Sun, dawn: Sunrise, dusk: Sunset, night: Moon };
-const DEMOS: { id: string; key: string }[] = [{ id: "", key: "cx.st.demo.live" }, { id: "rain", key: "cx.st.demo.rain" }, { id: "clear", key: "cx.st.demo.clear" }, { id: "night", key: "cx.st.demo.night" }];
+const DEMOS: { id: string; key: string }[] = [{ id: "", key: "cx.st.demo.live" }, { id: "rain", key: "cx.st.demo.rain" }, { id: "storm", key: "cx.st.demo.storm" }, { id: "clear", key: "cx.st.demo.clear" }, { id: "dusk", key: "cx.st.demo.dusk" }, { id: "night", key: "cx.st.demo.night" }];
 
 /**
  * The Walking Street. A swipe lane of shopfronts (light, works on any phone) with a plain list of the same shops beneath it, always; on a capable laptop it opens as
@@ -38,6 +40,15 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const [mode, setMode] = useState<"lane" | "3d">("lane");
   const [can3d, setCan3d] = useState(false);
   const [near, setNear] = useState<number | null>(0);
+  const [entering, setEntering] = useState<number | null>(null);
+  const [quality, setQuality] = useState<"high" | "low">("high");
+  const [reduce, setReduce] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const walkBtn = useRef<HTMLButtonElement>(null);
+  const prevMode = useRef<"lane" | "3d">("lane");
+  const fade = useRef<HTMLDivElement>(null);
+  const amb = useRef<Ambience | null>(null);
   const [ready, setReady] = useState(false);
   const [text, setText] = useState(q);
   const page = useRef<HTMLDivElement>(null);
@@ -46,19 +57,22 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const api = useRef<StreetApi>({ progress: { current: 0 } }).current;
   useEffect(() => setText(q), [q]);
 
-  // ---- can this device walk the street in 3D, and does it want to? (no 3D, reduced motion or data saver: the lane; a roomy laptop starts in 3D unless the person chose otherwise)
+  // ---- can this device walk the street in 3D? Everything that can draw it does (a phone too), unless the person asked for less motion, has data saver on, or chose the lane;
+  // the lane is always one tap away. A roomy laptop gets the full look, a phone a lighter one.
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-    const ok = shops.length > 0 && !reduce && !nav.connection?.saveData && webglOk();
-    setCan3d(ok);
-    const pref = store.get(STREET_PREF);
-    const strong = window.innerWidth >= 900 && (nav.deviceMemory ?? 8) >= 4 && (navigator.hardwareConcurrency ?? 8) >= 4;
-    if (ok && (pref === "3d" || (pref == null && strong))) setMode("3d");
+    const ok = shops.length > 0 && !rm && !nav.connection?.saveData && webglOk();
+    setCan3d(ok); setReduce(rm);
+    setQuality(window.innerWidth >= 900 && (nav.deviceMemory ?? 8) >= 4 && (navigator.hardwareConcurrency ?? 8) >= 4 ? "high" : "low");
+    const pref = store.get(STREET_PREF), lowEnd = (nav.deviceMemory ?? 8) <= 2;
+    if (ok && (pref === "3d" || (pref == null && !lowEnd))) setMode("3d");
   }, [shops.length]);
   // a new search or weather builds a new street: back to the start of it
   const key = shops.map((s) => s.themeId).join(",");
-  useEffect(() => { api.progress.current = 0; setNear(0); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]);
+  useEffect(() => { api.progress.current = 0; setNear(0); setEntering(null); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]);
+  // closing the 3D street: keyboard focus goes back to the button that opens it
+  useEffect(() => { if (prevMode.current === "3d" && mode === "lane") walkBtn.current?.focus(); prevMode.current = mode; }, [mode]);
   useEffect(() => { if (mode === "3d" && shops.length === 0) setMode("lane"); }, [mode, shops.length]);
   // while the 3D street is open, the page under it is out of keyboard reach
   useEffect(() => {
@@ -71,8 +85,17 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
     return () => { els.forEach((e) => e.removeAttribute("inert")); document.documentElement.removeAttribute("data-street-open"); };
   }, [mode]);
 
-  const choose = (m: "lane" | "3d") => { store.set(STREET_PREF, m); setReady(false); setMode(m); };
-  const enter = useCallback((i: number) => { const s = shops[i]; if (s) router.push(shopHref(s)); }, [router, shops]);
+  const choose = (m: "lane" | "3d") => { store.set(STREET_PREF, m); setReady(false); setEntering(null); if (fade.current) fade.current.style.opacity = "0"; setMode(m); };
+  // walking into a shop: the scene walks up to its door, pushes it open and goes in; then the shop's own walk (or its menu) opens with the door already behind you
+  const start = useCallback((i: number) => { if (!shops[i] || entering != null) return; if (reduce) { router.push(streetEntryHref(shops[i])); return; } setEntering(i); }, [router, shops, reduce, entering]);
+  const entered = useCallback(() => { if (mode === "3d" && entering != null && shops[entering]) router.push(streetEntryHref(shops[entering])); }, [router, shops, entering, mode]);
+  const ready3d = useCallback(() => setReady(true), []);
+  const thunder = useCallback(() => amb.current?.thunder(), []);
+  const progress = useCallback((t: number) => { if (fade.current) fade.current.style.opacity = String(t); }, []);
+  // the sound of the weather, only after the sound button has been tapped
+  useEffect(() => { if (!(mode === "3d" && sound)) { amb.current?.stop(); amb.current = null; return; } amb.current = amb.current ?? makeAmbience(); amb.current.start(look.rain); return () => undefined; }, [mode, sound, look.rain]);
+  useEffect(() => () => { amb.current?.stop(); amb.current = null; }, []);
+  const toggleSound = () => setSound((v) => !v); // (sound can only start from a tap, so it is never remembered as already on)
   const jump = (i: number) => {
     const el = scroller.current; if (!el) return;
     el.scrollTo({ top: progressFor(i, shops.length) * Math.max(1, el.scrollHeight - el.clientHeight), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -108,10 +131,11 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
             {chip}
           </div>
           <p className="text-sm text-muted">{q ? t("cx.st.subQ", { q }) : t("cx.st.sub")}</p>
+          {failed && <p role="status" className="rounded-xl bg-sand p-3 text-sm font-semibold text-burgundy">{t("cx.st.sceneFailed")}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {searchForm("flex min-w-0 flex-1 basis-64 items-center gap-2 sm:max-w-md", "street-q")}
             {q && <Link href={hrefFor({ q: "" })} className="inline-flex min-h-[44px] items-center gap-1 rounded-full border-2 border-line bg-white px-3.5 text-sm font-bold text-ink"><X size={14} aria-hidden="true" />{t("cx.st.clear")}</Link>}
-            {can3d && <button type="button" onClick={() => choose("3d")} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-extrabold text-white"><Footprints size={16} aria-hidden="true" />{t("cx.st.walk3d")}</button>}
+            {can3d && <button ref={walkBtn} type="button" onClick={() => choose("3d")} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-extrabold text-white"><Footprints size={16} aria-hidden="true" />{t("cx.st.walk3d")}</button>}
           </div>
           {demo && (
             <div role="group" aria-label={t("cx.st.demo")} className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -163,7 +187,10 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
 
       {mode === "3d" && shops.length > 0 && (
         <div ref={root} data-testid="street-3d" className="fixed inset-0 z-[60] overflow-hidden" style={{ background: look.sky[1] }} data-sky={weather.sky} data-light={weather.light}>
-          <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} onEnter={enter} onNearest={setNear} onReady={() => setReady(true)} />
+          <SceneBoundary onError={() => { setFailed(true); setMode("lane"); }}>
+            <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} quality={quality} reduce={reduce} entering={entering} onEnter={start} onNearest={setNear} onReady={ready3d} onEnterProgress={progress} onEntered={entered} onThunder={thunder} />
+          </SceneBoundary>
+          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[#fff3d6]" style={{ opacity: 0 }} />
           {/* the scroll track: scroll or swipe anywhere to walk down the street */}
           <div ref={scroller} role="region" tabIndex={0} aria-label={t("cx.st.threeAria")} className="absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}
             onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); }}>
@@ -176,18 +203,19 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
             <button type="button" onClick={() => choose("lane")} aria-label={t("cx.st.lane")} className="pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-extrabold text-ink shadow-lg"><ChevronLeft size={18} aria-hidden="true" /><span>{t("cx.st.lane")}</span></button>
             <b className="hidden px-1 text-xl text-white sm:block" style={{ textShadow: "0 2px 10px #000" }}>{title}</b>
             <span className="pointer-events-auto">{chip}</span>
+            <button type="button" onClick={toggleSound} aria-pressed={sound} aria-label={t(sound ? "cx.st.soundOff" : "cx.st.soundOn")} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-lg">{sound ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}</button>
             <div className="pointer-events-auto ml-auto hidden w-72 sm:block">{searchForm("flex items-center gap-2", "street-q3")}</div>
           </header>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {nearShop ? (
-              <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-xl backdrop-blur" key={nearShop.themeId}>
+              <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-xl backdrop-blur">
                 <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg font-extrabold" style={{ background: nearShop.brand, color: nearShop.ink }}>{nearShop.name.charAt(0)}</span>
                 <span className="min-w-0 flex-1" aria-live="polite">
                   <b className="block truncate text-sm text-ink">{nearShop.name}</b>
                   <span className="block truncate text-xs text-muted">{nearShop.live > 0 ? `${t(nearShop.live === 1 ? "cx.nDishes1" : "cx.nDishes", { n: nearShop.live })} · ${t("cx.upTo", { pct: nearShop.bestDiscount })}` : t("cx.st.closed")}</span>
                 </span>
-                <Link href={shopHref(nearShop)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold" style={{ background: nearShop.brand, color: nearShop.ink }}><DoorOpen size={16} aria-hidden="true" />{t(nearShop.canWalk ? "cx.st.enter" : "cx.st.menu")}</Link>
+                <button type="button" onClick={() => near != null && start(near)} disabled={entering != null} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold" style={{ background: nearShop.brand, color: nearShop.ink }}><DoorOpen size={16} aria-hidden="true" />{t(nearShop.canWalk ? "cx.st.enter" : "cx.st.menu")}</button>
               </div>
             ) : <p className="rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white">{t("cx.st.hint")}</p>}
             {shops.length > 1 && (

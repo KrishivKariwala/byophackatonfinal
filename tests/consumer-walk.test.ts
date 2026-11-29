@@ -88,7 +88,23 @@ describe("the Walking Street", () => {
     const pizza = await streetView(store.read(), "pizza");
     expect(pizza.shops.map((s) => s.name).sort()).toEqual(["Paris Panini", "The Pizza Bakery"]);
     expect(pizza.shops.every((s) => s.live >= 1 && s.matching.length >= 1)).toBe(true);
+    expect(all.shops.every((s) => s.door.leaf.w > 0 && s.door.dir.startsWith("/kitchen/"))).toBe(true); // each shop carries its own vendor-side door
     expect(pizza.shops.find((s) => s.name === "The Pizza Bakery")!.outletId).toBe("o_pita_2");
     expect((await streetView(store.read(), "zzzz")).shops).toHaveLength(0);
+  });
+});
+
+describe("the restaurant's own photos", () => {
+  it("a signature dish of a restaurant with its own look carries that restaurant's photo; other dishes keep the tile", async () => {
+    const { themedPhoto } = await import("@/lib/consumer/dishmatch");
+    expect(themedPhoto(paris, "Laura panini")).toBe("/kitchen/paris-panini/laura-a.webp");
+    expect(themedPhoto(paris, "LAURA PANINI (large)")).toBe("/kitchen/paris-panini/laura-a.webp");
+    expect(themedPhoto(paris, "Filter coffee flask")).toBeUndefined();
+    const { buildItems } = await import("@/lib/consumer/explore");
+    const db = db0(); list(db, "Laura panini"); list(db, "Filter coffee flask");
+    await store.resetStore(db);
+    const items = buildItems(store.read(), { lat: 12.95, lng: 77.62 });
+    expect(items.find((i) => i.title === "Laura panini")?.imageUrl).toBe("/kitchen/paris-panini/laura-a.webp");
+    expect(items.find((i) => i.title === "Filter coffee flask")?.imageUrl).toBeFalsy();
   });
 });

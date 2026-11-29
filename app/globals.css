@@ -121,3 +121,8 @@ html[data-sheet-open] .test-ribbon { display: none; }
 .rescued-pop { animation: rescued-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
 .rescued-bit { position: absolute; top: 0; left: var(--x); width: 8px; height: 12px; border-radius: 2px; background: var(--c); opacity: 0; animation: rescued-fall 1.7s ease-out var(--d) forwards; }
 @media (prefers-reduced-motion: reduce) { .rescued-pop { animation: none; } .rescued-bit { display: none; } }
+
+/* Walking in from the Walking Street: the warm light of the doorway fades away to show the kitchen (not when motion is reduced). */
+@keyframes street-in { from { opacity: 1; } to { opacity: 0; } }
+.street-in { background: #fff3d6; animation: street-in 1.1s ease-out .15s forwards; }
+@media (prefers-reduced-motion: reduce) { .street-in { display: none; } }
