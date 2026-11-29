@@ -74,7 +74,7 @@ async function signIn(ctx: BrowserContext, id: string) { const r = await (await 
     });
 
     // ---------------- B4/B5/B6 do not need to wait, so run the donation loop now; B3 (hand-over) comes after the pickup window opens
-    let donTitle = "Donation test bread " + RUN;
+    const donTitle = "Donation test bread " + RUN;
     await step("B4 Quick list: the owner opens “List another item” from the kitchen", async () => {
       await v.goto(BASE + `/v/kitchen?outlet=${state.outlet}&door=1`, { waitUntil: "domcontentloaded" });
       await v.waitForSelector(".k-skip", { timeout: 40000 }); await v.click(".k-skip");
@@ -100,30 +100,35 @@ async function signIn(ctx: BrowserContext, id: string) { const r = await (await 
     await step("B5 the charity claims it and gets a collection code", async () => {
       const li = n.locator("li").filter({ hasText: donTitle }).first(); await li.getByRole("button", { name: /Claim all/ }).click();
       await n.getByText("Show this collection code to the vendor:").first().waitFor({ timeout: 25000 });
-      const t = await n.locator("#mine-h ~ ul").innerText(); ngoCode = (t.match(/\b(\d{4})\b/) || [])[1] ?? ""; if (!ngoCode) throw new Error("no code shown"); await shot(n, "B5-ngo-claimed"); return `collection code ${ngoCode}`;
+      const t = await n.locator("#mine-h ~ ul").innerText(); ngoCode = (t.match(/collection code[^\d]*(\d{4})/i) || [])[1] ?? ""; // (not the batch reference DON-1234) if (!ngoCode) throw new Error("no code shown"); await shot(n, "B5-ngo-claimed"); return `collection code ${ngoCode}`;
     });
-    await step("B6 the owner verifies the charity's code on Scan & hand over", async () => {
-      await v.goto(BASE + "/v/scan", { waitUntil: "networkidle" }); await v.getByLabel("4-digit pickup code").fill(ngoCode);
-      await v.getByRole("button", { name: "Verify & hand over" }).click(); await v.getByText(/VERIFIED|Donation recorded/i).first().waitFor({ timeout: 25000 }); await shot(v, "B6-donation-verified"); return "donation handed over and recorded";
+    await step("B6 the owner enters the charity's collection code in the Donations section of the dashboard", async () => {
+      await v.goto(BASE + "/v", { waitUntil: "networkidle" }); await v.getByLabel("NGO collection code").first().fill(ngoCode); await v.getByRole("button", { name: "Verify handover" }).first().click();
+      await v.getByText(/Handover verified/i).first().waitFor({ timeout: 25000 }); await shot(v, "B6-donation-verified"); return "donation handed over and recorded";
     });
     await step("B6 the charity's page shows it as collected", async () => {
       await n.goto(BASE + "/n", { waitUntil: "networkidle" }); await n.getByText(/Collected/).first().waitFor({ timeout: 20000 }); await shot(n, "B6-ngo-collected");
     });
 
-    // ---------------- B3: hand-over of the customer's order (the pickup window opens ~10 minutes after listing)
+    // ---------------- B3: hand-over of the customer's order. The kitchen opens pickup 20 minutes after publishing; the app refuses the code until then (the demo clock is never moved)
     if (ref) {
-      const opensAt = Number(state.listedAt) + 10 * 60_000 + 40_000;
-      const wait = opensAt - Date.now(); if (wait > 0) { console.log(`...waiting ${Math.ceil(wait / 1000)} s for the pickup window to open (the demo clock is never moved)`); await new Promise((r) => setTimeout(r, wait)); }
       await step("B3 the owner sees the order on Live orders and marks it ready", async () => {
         await v.goto(BASE + "/v", { waitUntil: "networkidle" }); await v.getByText(ref).first().waitFor({ timeout: 20000 }); await shot(v, "B3-live-orders");
         const card = v.locator("div.card", { hasText: ref }).first(); await card.getByRole("button", { name: "Mark ready" }).click(); await v.waitForTimeout(1500);
       });
       await step("B3 the customer's pass switches to READY FOR YOU", async () => { await c.goto(BASE + "/c/orders", { waitUntil: "networkidle" }); await c.getByText(ref).first().click().catch(() => undefined); await c.getByText("READY FOR YOU").first().waitFor({ timeout: 25000 }); await shot(c, "B3-pass-ready"); });
-      await step("B3 the owner verifies the customer's pickup code: the order is handed over", async () => {
-        await v.goto(BASE + "/v/scan", { waitUntil: "networkidle" }); await v.getByLabel("4-digit pickup code").fill(code);
-        await v.getByRole("button", { name: "Verify & hand over" }).click(); await v.getByText(/VERIFIED/).first().waitFor({ timeout: 25000 }); await shot(v, "B3-handover"); return `order ${ref} picked up`;
+      await step("B3 before the pickup window opens the app refuses the code, afterwards it hands the order over", async () => {
+        let refused = false, said = "";
+        for (let i = 0; i < 60; i++) {
+          await v.goto(BASE + "/v/scan", { waitUntil: "networkidle" }); await v.getByLabel("4-digit pickup code").fill(code); await v.getByRole("button", { name: "Verify & hand over" }).click(); await v.waitForTimeout(3500);
+          said = (await v.locator("main").innerText()).replace(/\s+/g, " ");
+          if (/VERIFIED/.test(said)) { await shot(v, "B3-handover"); return `${refused ? "refused first (" + "pickup not open yet" + "), then " : ""}order ${ref} picked up`; }
+          if (/Pickup opens/i.test(said)) refused = true; else throw new Error("unexpected answer: " + said.slice(0, 160));
+          await new Promise((r) => setTimeout(r, 30_000));
+        }
+        throw new Error("the pickup window never opened: " + said.slice(0, 160));
       });
-      await step("B3 the customer's order now shows as picked up", async () => { await c.goto(BASE + "/c/orders", { waitUntil: "networkidle" }); await c.getByText(/Picked up|PICKED UP|Collected/i).first().waitFor({ timeout: 20000 }); await shot(c, "B3-picked-up"); });
+      await step("B3 the customer's order now shows as picked up", async () => { await c.goto(BASE + "/c/orders", { waitUntil: "networkidle" }); await c.getByText(ref).first().waitFor({ timeout: 20000 }); const t = await c.locator("main").innerText(); if (!/Picked up/i.test(t)) throw new Error("not shown as picked up"); await shot(c, "B3-picked-up"); });
     }
     log(bad.length + cbad.length + nbad.length === 0, "no page errors in any browser", [...bad, ...cbad, ...nbad].join(" | ").slice(0, 200));
   } finally {

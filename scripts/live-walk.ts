@@ -24,7 +24,7 @@ const shops = ["Paris Panini", "Smash Guys", "The Pizza Bakery"];
     const pub = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-IN" }); const pp = await pub.newPage(); const pbad: string[] = []; watch(pp, pbad);
     await step("front page: loads, headline and the three sides to sign in as", async () => {
       await pp.goto(BASE + "/", { waitUntil: "networkidle" }); await pp.waitForTimeout(2500); await shot(pp, "01-front-page");
-      const txt = await pp.locator("body").innerText(); if (!/Tonight's surplus/i.test(txt)) throw new Error("headline missing"); return /COLLECT AS/i.test(txt) ? "headline + Collect as NGO side" : "headline";
+      const txt = await pp.locator("body").innerText(); if (!/Tonight.?s\s+surplus/i.test(txt)) throw new Error("headline missing"); return /COLLECT AS/i.test(txt) ? "headline + Collect as NGO side" : "headline";
     });
     await step("sign-in page lists the demo accounts (restaurant owner included)", async () => { await pp.goto(BASE + "/signin", { waitUntil: "networkidle" }); const t = await pp.locator("main").innerText(); if (!/Abhijit/.test(t)) throw new Error("owner missing"); await shot(pp, "02-signin"); });
     await pub.close();
@@ -82,8 +82,10 @@ const shops = ["Paris Panini", "Smash Guys", "The Pizza Bakery"];
             const btns = p.locator("button").filter({ hasText: /\w/ }); void btns; return "grey dishes and the plain wording are there";
           });
           await step(T(`${shopName}: Back returns to the street`), async () => {
-            const back = p.locator(":scope > header").getByRole("button", { name: /Back to the street/i }).first(); const fallback = p.getByRole("button", { name: /Back to the street/i }).last();
-            if (await back.count()) await back.click(); else await fallback.click(); await p.waitForTimeout(2500); await shot(p, `13-back-${short}`); if (!p.url().includes("/c/street")) throw new Error("not on the street: " + p.url());
+            // (the page has two buttons with this name: click the first one that is on screen)
+            const all = p.getByRole("button", { name: /Back to the street/i }); let clicked = false;
+            for (let i = 0; i < await all.count() && !clicked; i++) if (await all.nth(i).isVisible()) { await all.nth(i).click(); clicked = true; }
+            if (!clicked) throw new Error("no visible Back button"); await p.waitForTimeout(2500); await shot(p, `13-back-${short}`); if (!p.url().includes("/c/street")) throw new Error("not on the street: " + p.url());
           });
         }
       }

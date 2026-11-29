@@ -36,11 +36,11 @@ const RUN = String(Date.now()).slice(-5), title = process.env.TITLE || "Donation
     await step("the charity sees it in its feed (Available now)", async () => { await n.goto(BASE + "/n", { waitUntil: "networkidle" }); await n.getByText(title).first().waitFor({ timeout: 25000 }); await shot(n, "D2-ngo-feed"); return (await n.locator("#open-h").textContent()) ?? ""; });
     await step("the charity claims it and gets a collection code", async () => {
       await n.locator("li").filter({ hasText: title }).first().getByRole("button", { name: /Claim all/ }).click(); await n.getByText("Show this collection code to the vendor:").first().waitFor({ timeout: 25000 });
-      code = ((await n.locator("#mine-h ~ ul").innerText()).match(/\b(\d{4})\b/) || [])[1] ?? ""; if (!code) throw new Error("no code shown"); await shot(n, "D3-claimed"); return `claimed, collection code ${code}`;
+      code = ((await n.locator("#mine-h ~ ul").innerText()).match(/collection code[^\d]*(\d{4})/i) || [])[1] ?? ""; // (not the batch reference DON-1234) if (!code) throw new Error("no code shown"); await shot(n, "D3-claimed"); return `claimed, collection code ${code}`;
     });
-    await step("the owner verifies the charity's collection code on Scan & hand over", async () => {
-      await v.goto(BASE + "/v/scan", { waitUntil: "networkidle" }); await v.getByLabel("4-digit pickup code").fill(code); await v.getByRole("button", { name: "Verify & hand over" }).click();
-      await v.getByText(/VERIFIED|Donation recorded/i).first().waitFor({ timeout: 25000 }); await shot(v, "D4-verified"); return "handed over and recorded";
+    await step("the owner enters the charity's collection code in the Donations section of the dashboard", async () => {
+      await v.goto(BASE + "/v", { waitUntil: "networkidle" }); await v.getByLabel("NGO collection code").first().fill(code); await v.getByRole("button", { name: "Verify handover" }).first().click();
+      await v.getByText(/Handover verified/i).first().waitFor({ timeout: 25000 }); await shot(v, "D4-verified"); return "handed over and recorded";
     });
     await step("the charity's page shows it as collected", async () => { await n.goto(BASE + "/n", { waitUntil: "networkidle" }); await n.getByText(/Collected/).first().waitFor({ timeout: 20000 }); await shot(n, "D5-collected"); });
     log(bad.length === 0, "no page errors", bad.join(" | ").slice(0, 200));
