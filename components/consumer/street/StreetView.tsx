@@ -71,7 +71,7 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const [streetGone, setStreetGone] = useState(false);
   const [kitchenFail, setKitchenFail] = useState(false);
   const revealedRef = useRef(false), pushed = useRef(false), enteringRef = useRef<number | null>(null), kitchenReadyRef = useRef(false);
-  const kitchenLayer = useRef<HTMLDivElement>(null);
+  const kitchenLayer = useRef<HTMLDivElement>(null), firstKitchen = useRef(true);
   const [text, setText] = useState(q);
   const page = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -185,10 +185,11 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
     if (mode !== "3d" || !ready || streetGone) return;
     const shop = near != null ? shops[near] : null; if (!shop?.canWalk) return;
     loadWalk(shop.outletId).then((d) => { if (d) for (const dish of d.theme.dishes) { const im = new Image(); im.decoding = "async"; im.src = dish.plate; } }); // (its plates are then already in the browser)
-    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
-    idle(() => { void import("../CustomerWalk"); void import("./../walk/scene/KitchenScene"); });
+    void import("../CustomerWalk"); void import("./../walk/scene/KitchenScene"); // (the kitchen's code starts arriving the moment the street is drawn)
     if (quality !== "high" || reduce || entering != null) return;
-    const h = setTimeout(() => { loadWalk(shop.outletId).then((d) => { if (d && enteringRef.current == null) { setKitchenReady(false); setKitchen(d); setMountKitchen(true); } }); }, 1400);
+    // the first kitchen is built almost at once (a moment after the street opens, when nobody has started to use it yet); after that, once the visitor has stopped at a door
+    const dwell = firstKitchen.current ? 500 : 1000;
+    const h = setTimeout(() => { loadWalk(shop.outletId).then((d) => { if (d && enteringRef.current == null) { firstKitchen.current = false; setKitchenReady(false); setKitchen(d); setMountKitchen(true); } }); }, dwell);
     return () => {
       clearTimeout(h);
       // the visitor has walked on (not into a door): the kitchen built for the last door is let go
