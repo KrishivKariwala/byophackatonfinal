@@ -13,7 +13,9 @@ export function DietPreference({ current, hidden, showingAll }: { current: "any"
   const [err, setErr] = useState<string | null>(null);
   const change = async (diet: string) => {
     setBusy(true); setErr(null);
-    try { await api("/api/ngo/preferences", { diet }); router.refresh(); }
+    // show the choice at once (it is in the address), and save it for next time; if saving fails the feed still follows the choice and the problem is said out loud
+    router.replace(`/n?diet=${encodeURIComponent(diet)}`);
+    try { await api("/api/ngo/preferences", { diet }); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -26,9 +28,9 @@ export function DietPreference({ current, hidden, showingAll }: { current: "any"
         </select>
       </label>
       {current !== "any" && hidden > 0 && !showingAll && (
-        <p className="text-xs text-muted" role="status">{t("ngo.pref.hidden", { n: hidden })} <Link href="/n?all=1" className="font-semibold text-tomato underline">{t("ngo.pref.showAll")}</Link></p>
+        <p className="text-xs text-muted" role="status">{t("ngo.pref.hidden", { n: hidden })} <Link href={`/n?all=1&diet=${encodeURIComponent(current)}`} className="font-semibold text-tomato underline">{t("ngo.pref.showAll")}</Link></p>
       )}
-      {showingAll && current !== "any" && <Link href="/n" className="text-xs font-semibold text-tomato underline">{t("ngo.pref.applyAgain")}</Link>}
+      {showingAll && current !== "any" && <Link href={`/n?diet=${encodeURIComponent(current)}`} className="text-xs font-semibold text-tomato underline">{t("ngo.pref.applyAgain")}</Link>}
       {err && <p role="alert" className="text-xs font-semibold text-tomato">{err}</p>}
     </div>
   );

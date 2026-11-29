@@ -273,8 +273,15 @@ describe("donations", () => {
     expect(store.read().donationBatches.some((x) => x.listingId === l.id)).toBe(false);
   });
 
+  /** the charity side starts empty, so each test makes its own donation: a listing that ends with unsold food and "donate the rest" */
+  const openDonation = async () => {
+    const l = await freshListing({ qty: 8, startMin: 2, endMin: 4, donateRest: true, safeUntilMin: 240 });
+    await svc.fastForward(P("u_admin"), 5);
+    return store.read().donationBatches.find((x) => x.listingId === l.id && x.status === "Open")!;
+  };
+
   it("pending NGO cannot claim; two NGOs claiming at once: exactly one wins", async () => {
-    const open = store.read().donationBatches.find((b) => b.status === "Open")!;
+    const open = await openDonation();
     await expect(svc.claimBatch(P("u_ngo4"), open.id)).rejects.toMatchObject({ code: "approval_required" });
     const rs = await Promise.allSettled([svc.claimBatch(P("u_joseph"), open.id), svc.claimBatch(P("u_ngo2"), open.id), svc.claimBatch(P("u_ngo3"), open.id)]);
     expect(rs.filter((r) => r.status === "fulfilled")).toHaveLength(1);
@@ -285,8 +292,10 @@ describe("donations", () => {
   });
 
   it("vendor verifies donation handover; impact counts it", async () => {
+    const open = await openDonation();
+    await svc.claimBatch(P("u_joseph"), open.id);
     const before = (await svc.impactSummary());
-    const b = store.read().donationBatches.find((x) => x.status === "Claimed")!;
+    const b = store.read().donationBatches.find((x) => x.id === open.id)!;
     const owner = store.read().vendors.find((v) => v.id === b.vendorId)!.ownerId;
     await expect(svc.donationHandover(P(owner), b.id, "0000")).rejects.toMatchObject({ code: "code_mismatch" });
     await svc.donationHandover(P(owner), b.id, b.collectionCode!);

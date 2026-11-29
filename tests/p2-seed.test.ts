@@ -43,27 +43,34 @@ describe("P2 demo seed", () => {
     expect(db.creditLedger.some((e) => e.type === "expired")).toBe(true);
   });
 
-  it("price-step listings (one already applied) and a priority listing hidden from customers but offered to charities", async () => {
+  it("price-step listings, one already applied", () => {
     const db = store.read();
     expect(new Set(db.priceSteps.map((s) => s.listingId)).size).toBeGreaterThanOrEqual(3);
     expect(db.priceSteps.some((s) => s.appliedAt)).toBe(true);
-    const l = db.listings.find((x) => x.id === "l_7")!;
-    expect((await svc.discover({ lat: 12.93, lng: 77.58, radiusKm: 50 })).some((x) => x.id === "l_7")).toBe(false);
-    const ngo = db.ngos.find((n) => n.status === "Approved" && pr.priorityOffersFor(db, n, store.now()).some((o) => o.l.id === l.id));
-    expect(ngo).toBeTruthy();
   });
 
-  it("5 receipts with unique numbers (one with 80G), 3 distribution logs, 2 delivery requests", async () => {
+  it("the charity side starts at zero: no donations, priority offers, receipts, distribution logs, deliveries or collections in the impact numbers", async () => {
     const db = store.read();
-    expect(db.receipts).toHaveLength(5);
-    expect(new Set(db.receipts.map((r) => r.number)).size).toBe(5);
-    expect(db.receipts.some((r) => r.eightyG)).toBe(true);
-    expect(db.receipts.some((r) => !r.eightyG)).toBe(true);
-    expect(db.receiptSeq[new Date().getFullYear()]).toBe(5);
-    expect(db.distributionLogs).toHaveLength(3);
-    expect(db.deliveryRequests).toHaveLength(2);
-    expect(new Set(db.deliveryRequests.map((d) => d.status))).toEqual(new Set(["Rider assigned", "Delivered"]));
-    expect((await rc.listReceipts(P("u_ravi"))).length).toBeGreaterThan(0);
+    expect(db.donationBatches).toHaveLength(0);
+    expect(db.receipts).toHaveLength(0);
+    expect(db.distributionLogs).toHaveLength(0);
+    expect(db.deliveryRequests).toHaveLength(0);
+    expect(db.impact.filter((e) => e.source === "ngo_collection")).toHaveLength(0);
+    expect(db.listings.some((l) => l.publicVisibleAt)).toBe(false); // no priority window
+    for (const n of db.ngos) expect(pr.priorityOffersFor(db, n, store.now())).toHaveLength(0);
+    expect(db.notifications.some((x) => x.type === "priority_listing")).toBe(false);
+    const sum = await svc.impactSummary();
+    expect(sum.ngoUnits).toBe(0);
+    expect(sum.completedCollections).toBe(0);
+    expect((await rc.listReceipts(P("u_ravi"))).length).toBe(0);
+    expect(db.ngos.length).toBeGreaterThanOrEqual(4); // the charity accounts themselves stay, so a charity can sign in
+  });
+
+  it("and it stays at zero when time passes: demo listings that end do not turn into donations", async () => {
+    await ff(24 * 60);
+    const db = store.read();
+    expect(db.donationBatches).toHaveLength(0);
+    expect(db.impact.filter((e) => e.source === "ngo_collection")).toHaveLength(0);
   });
 
   it("moderation: flagged items in the queue, a hidden listing, and a dismissed one that stays dismissed", async () => {
@@ -78,7 +85,7 @@ describe("P2 demo seed", () => {
 
   it("the seeded store survives the clock moving forward (jobs run, nothing breaks)", async () => {
     await ff(60);
-    expect(store.read().deliveryRequests.find((d) => d.id === "dv_seed_1")!.status).toBe("Delivered"); // the mock rider finishes 12 minutes after the request
+    expect(store.read().listings.length).toBeGreaterThan(10);
   });
 });
 

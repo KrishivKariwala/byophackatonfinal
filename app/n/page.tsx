@@ -9,7 +9,7 @@ import { ScheduleForm, VerifiedBadge } from "@/components/p1";
 import { DistributionForm, DeliveryPanel } from "@/components/p2-charity";
 import { ClaimActions } from "@/components/ClaimActions";
 import { DietPreference } from "@/components/DietPreference";
-import { dietMatches } from "@/lib/ngo-prefs";
+import { dietMatches, DIET_PREFERENCES } from "@/lib/ngo-prefs";
 import { priorityOffersFor } from "@/lib/p2/priority";
 import { cfg } from "@/lib/p2/settings";
 import { getT } from "@/lib/i18n/server";
@@ -21,7 +21,7 @@ export async function generateMetadata() {
   return { title: t("title.donationFeed") };
 }
 
-export default async function NgoFeed({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
+export default async function NgoFeed({ searchParams }: { searchParams: Promise<{ all?: string; diet?: string }> }) {
   const me = await requirePage("ngo");
   const sp = await searchParams;
   const db = await readDb();
@@ -32,13 +32,15 @@ export default async function NgoFeed({ searchParams }: { searchParams: Promise<
   const approved = ngo.status === "Approved";
   const flags = cfg(db).flags;
   const showAll = sp.all === "1";
-  const offers = priorityOffersFor(db, ngo, n).filter((o) => showAll || dietMatches(ngo.dietPreference, o.l.diet));
+  // the food choice rides in the page address as well as being saved: the page shows it at once, whatever the store did with the saved copy (a preview with several servers, a slow save)
+  const asked = (DIET_PREFERENCES as readonly string[]).includes(sp.diet ?? "") ? (sp.diet as (typeof DIET_PREFERENCES)[number]) : undefined;
+  const pref = asked ?? ngo.dietPreference ?? "any";
+  const offers = priorityOffersFor(db, ngo, n).filter((o) => showAll || dietMatches(pref, o.l.diet));
   const enrich = (b: (typeof db.donationBatches)[number]) => {
     const o = db.outlets.find((x) => x.id === b.outletId)!;
     const l = db.listings.find((x) => x.id === b.listingId);
     return { ...b, outlet: o, vendor: db.vendors.find((v) => v.id === b.vendorId)!, listing: l, km: distanceKm(ngo, o) };
   };
-  const pref = ngo.dietPreference ?? "any";
   const inArea = db.donationBatches.filter((b) => b.status === "Open" && Date.parse(b.collectBy) > n).map(enrich).filter((b) => b.km <= ngo.serviceAreaKm).sort((a, b) => a.km - b.km);
   const open = showAll ? inArea : inArea.filter((b) => dietMatches(pref, b.listing?.diet));
   const hiddenByPref = inArea.length - open.length;

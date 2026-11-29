@@ -126,7 +126,7 @@ export function buildSeed(T: number): DB {
   ];
 
   const listings: Listing[] = lspecs.map((s, i) => {
-    const [vIdx, title, category, diet, op, rp, qt, qa, startOff, dur, status, donateRest, allergens, surprise] = s;
+    const [vIdx, title, category, diet, op, rp, qt, qa, startOff, dur, status, , allergens, surprise] = s;
     const start = T + m(startOff);
     const created = Math.min(T - m(30), start - m(45));
     return {
@@ -139,7 +139,7 @@ export function buildSeed(T: number): DB {
       preparedAt: iso(created - h(3)), safeUntil: iso(start + m(dur) + h(4)),
       storageNote: category === "Meals" ? "Keep refrigerated after pickup; reheat thoroughly." : "Store in a cool, dry place.",
       safetyDeclaration: { accepted: true, acceptedAt: iso(created), byUserId: vIdx === 1 ? "u_ravi" : `u_vendor${vIdx}` },
-      windowStart: iso(start), windowEnd: iso(start + m(dur)), donateRest, status,
+      windowStart: iso(start), windowEnd: iso(start + m(dur)), donateRest: false, status, /* (demo listings never donate their leftovers on their own, so the charity side stays empty until a real listing says "donate the rest") */
       createdAt: iso(created), updatedAt: iso(created),
       cancelReason: status === "Cancelled" ? "Demo: kitchen closed early" : undefined,
       donationProcessedAt: status === "Expired" ? iso(start + m(dur)) : undefined,
@@ -212,28 +212,8 @@ export function buildSeed(T: number): DB {
   R("l_20", "u_priya", 3, "Picked up", "online", "1349");
   R("l_20", "u_arjun", 5, "Picked up", "online", "9271");
 
-  // Donation batches from expired listings with donateRest
+  // No donation batches in the seed: the charity side starts empty (batches appear when a listing with "donate the rest" ends, and charities claim them).
   const donationBatches: DonationBatch[] = [];
-  const D = (lid: string, qty: number, status: DonationBatch["status"], ngoId: string | undefined, collectByOffsetMin: number, code: string) => {
-    const l = listings.find((x) => x.id === lid)!;
-    const id = `d_${donationBatches.length + 1}`;
-    const b: DonationBatch = {
-      id, ref: `DON-${++seq}`, listingId: lid, vendorId: l.vendorId, outletId: l.outletId, qty, title: l.title,
-      diet: l.diet, allergens: l.allergens, preparedAt: l.preparedAt, collectBy: iso(T + m(collectByOffsetMin)), status,
-      claimedByNgoId: ngoId, claimedAt: ngoId ? iso(Date.parse(l.windowEnd) + m(5)) : undefined,
-      collectionCode: ngoId ? code : undefined, collectionCodeHash: ngoId ? sha256(`${l.vendorId}:don:${code}`) : undefined,
-      collectedAt: status === "Collected" ? iso(Date.parse(l.windowEnd) + m(40)) : undefined,
-      createdAt: l.windowEnd, vendorInstruction: "Donate the rest at window end",
-    };
-    donationBatches.push(b);
-    if (status === "Collected") {
-      const o = outlets.find((x) => x.id === l.outletId)!;
-      impact.push({ id: `ie_${impact.length + 1}`, source: "ngo_collection", refId: id, units: qty, vendorId: l.vendorId, neighbourhood: o.neighbourhood, at: b.collectedAt! });
-    }
-  };
-  D("l_6", 7, "Collected", "n_2", -60, "3141");
-  D("l_20", 7, "Claimed", "n_1", 70, "2718");
-  D("l_28", 10, "Open", undefined, 100, "");
 
   // Upcoming/open batch for the live Evening Bread Box is created by the window-end processor at run time.
 

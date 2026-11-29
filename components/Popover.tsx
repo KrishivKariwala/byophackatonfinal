@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * A small dropdown: closes on outside click, Escape, or when an item is chosen. Keyboard and screen-reader friendly.
@@ -13,6 +13,7 @@ export function Popover({ label, icon, children, align = "right", className = ""
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -26,6 +27,15 @@ export function Popover({ label, icon, children, align = "right", className = ""
       window.removeEventListener("scroll", shut, true); window.removeEventListener("resize", shut);
     };
   }, [open, fixed]);
+  // a fixed panel that would run off the bottom of the screen (a button low on a phone) opens ABOVE its button instead, or is pushed up to fit: scrolling closes it, so it must never need scrolling to be reached
+  useLayoutEffect(() => {
+    if (!open || !fixed || !pos || !panel.current || !btn.current) return;
+    const h = panel.current.getBoundingClientRect().height, r = btn.current.getBoundingClientRect(), vh = window.innerHeight;
+    if (pos.top + h <= vh - 8) return;
+    const above = r.top - 6 - h;
+    const top = above >= 8 ? above : Math.max(8, vh - 8 - h);
+    if (Math.abs(top - pos.top) > 1) setPos({ ...pos, top });
+  }, [open, fixed, pos]);
   const toggle = () => {
     if (!open && fixed && btn.current) {
       const r = btn.current.getBoundingClientRect();
@@ -43,7 +53,7 @@ export function Popover({ label, icon, children, align = "right", className = ""
         {icon}
       </button>
       {open && (
-        <div role="menu" style={place} className={`${fixed ? "" : `absolute top-12 ${align === "right" ? "right-0" : "left-0"}`} z-50 ${panelClass} max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-white p-2 shadow-xl`}>
+        <div ref={panel} role="menu" style={place} className={`${fixed ? "" : `absolute top-12 ${align === "right" ? "right-0" : "left-0"}`} z-50 ${panelClass} max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-white p-2 shadow-xl`}>
           {children(() => setOpen(false))}
         </div>
       )}

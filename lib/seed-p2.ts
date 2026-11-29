@@ -1,15 +1,14 @@
-import type { CreditEntry, DB, DonationBatch, Listing, Profile, Referral, Reservation } from "./types";
+import type { CreditEntry, DB, Listing, Profile, Referral, Reservation } from "./types";
 import { NEIGHBOURHOODS } from "./geo";
 import { sha256 } from "./crypto";
 import { co2eFor, kgFor } from "./impact-config";
-import { receiptNumber } from "./p2/receipt-number";
 
 /**
  * P2 demo data, layered on top of the P0/P1 seed (everything here is fictional, like the rest):
  *  - 2 organizations, 3 outlets: Crumb & Co. (owner, a manager, staff at each of its 2 outlets) and v_2 (one outlet, one staff member)
  *  - 10 referrals in every state, with a matching credit ledger (earned lots, a spend, an expiry)
- *  - listings with auto-markdown steps (one already applied) and a charity priority-window listing
- *  - 5 collected donations with receipts (one charity has 80G), 3 distribution logs, 2 delivery requests
+ *  - listings with auto-markdown steps (one already applied)
+ *  - no charity activity: no donation batches, priority offers, receipts, distribution logs or deliveries (the charity side starts at zero)
  *  - items waiting in the moderation queue, plus a hidden listing and a dismissed one with their history
  * Times are relative to `T` so the demo always has "now" things going on.
  */
@@ -47,7 +46,7 @@ export function seedP2(db: DB, T: number): void {
       id, vendorId: o.vendorId, outletId, title, description: `Freshly made today. ${title} from today's surplus.`, category: "Bakery", imageIsRepresentative: true, surpriseBag: false,
       originalPrice: op, rescuePrice: rp, qtyTotal: qty, qtyAvailable: left, diet: "Vegetarian", allergens: ["Gluten", "Milk"], preparedAt: iso(created - h(3)), safeUntil: iso(start + m(durMin) + h(4)),
       storageNote: "Store in a cool, dry place.", safetyDeclaration: { accepted: true, acceptedAt: iso(created), byUserId: "u_ravi" },
-      windowStart: iso(start), windowEnd: iso(start + m(durMin)), donateRest: true, status: "Live", createdAt: iso(created), updatedAt: iso(created), ...extra,
+      windowStart: iso(start), windowEnd: iso(start + m(durMin)), donateRest: false, status: "Live", createdAt: iso(created), updatedAt: iso(created), ...extra,
     };
     db.listings.push(l);
     return l;
@@ -65,57 +64,9 @@ export function seedP2(db: DB, T: number): void {
   for (const [k, [pct, off]] of [[55, 55], [65, 80], [75, 105]].entries()) db.priceSteps.push({ id: `ps_seed_${3 + k}`, listingId: "l_2", effectiveAt: iso(T + m(off)), discountPct: pct });
   db.priceSteps.push({ id: "ps_seed_6", listingId: "l_31", effectiveAt: iso(T + m(70)), discountPct: 65 });
 
-  // ---------------------------------------------------------------- charity priority window
-  const l4 = db.listings.find((l) => l.id === "l_7")!; // Idli-Vada Combo Box, v_4 near the demo charities
-  l4.priorityMinutes = 30;
-  l4.publicVisibleAt = iso(T + m(20));
-  l4.windowStart = iso(T + m(15)); l4.windowEnd = iso(T + m(120));
-  const ob = db.outlets.find((o) => o.id === l4.outletId)!;
-  for (const n of db.ngos.filter((x) => x.status === "Approved" && Math.hypot(x.lat - ob.lat, x.lng - ob.lng) * 111 <= x.serviceAreaKm))
-    db.notifications.push({ id: `nt_seed_prio_${n.id}`, userId: n.ownerId, type: "priority_listing", text: `Priority offer: ${l4.qtyTotal} × ${l4.title}, free for charities for the next 20 min. Claim it in your feed.`, at: iso(T - m(8)), read: false, key: "seedPriorityOffer", vars: { qty: l4.qtyTotal, title: l4.title, minutes: 20 }, payload: { listingId: l4.id } });
-
   // ---------------------------------------------------------------- charities: registration, 80G
   db.ngos.forEach((n, i) => { n.registrationNumber = `DEMO-REG-${2100 + i}`; });
   db.ngos.find((n) => n.id === "n_2")!.eightyG = { number: "DEMO-80G-AAATA0002B", validUntil: iso(T + day(700)).slice(0, 10) };
-
-  // ---------------------------------------------------------------- collected donations, receipts, distribution logs, deliveries
-  const impactFor = (b: DonationBatch) => db.impact.push({ id: `ie_seed_${db.impact.length + 1}`, source: "ngo_collection", refId: b.id, units: b.qty, vendorId: b.vendorId, neighbourhood: db.outlets.find((o) => o.id === b.outletId)!.neighbourhood, at: b.collectedAt!, type: "donated", listingId: b.listingId, qty: b.qty, kgEst: kgFor(b.qty), co2eKg: co2eFor(b.qty) });
-  const collected: DonationBatch[] = [];
-  const addCollected = (lid: string, qty: number, ngoId: string, ago: number, origin: DonationBatch["origin"], code: string) => {
-    const l = listing(lid);
-    const b: DonationBatch = {
-      id: `d_seed_${db.donationBatches.length + 1}`, ref: `DON-${++seq}`, listingId: lid, vendorId: l.vendorId, outletId: l.outletId, qty, title: l.title, diet: l.diet, allergens: l.allergens, preparedAt: l.preparedAt,
-      collectBy: iso(T - ago + h(2)), status: "Collected", claimedByNgoId: ngoId, claimedAt: iso(T - ago - m(50)), collectionCode: code, collectionCodeHash: sha256(`${l.vendorId}:don:${code}`),
-      collectedAt: iso(T - ago), createdAt: iso(T - ago - h(1)), vendorInstruction: "Donate the rest at window end", origin,
-    };
-    db.donationBatches.push(b); impactFor(b); collected.push(b);
-    return b;
-  };
-  collected.push(...db.donationBatches.filter((b) => b.status === "Collected")); // the P1 seed's own collected batch (d_1)
-  addCollected("l_13", 5, "n_2", h(30), "window_end", "4411");
-  addCollected("l_26", 4, "n_1", h(52), "window_end", "4412");
-  const past = db.listings.find((l) => l.id.startsWith("lp_") && !db.donationBatches.some((b) => b.listingId === l.id))!;
-  addCollected(past.id, 8, "n_2", h(76), "window_end", "4413");
-  addCollected("l_6", 3, "n_2", h(100), "no_show", "4414");
-  let rn = 0;
-  for (const b of collected.slice(0, 5)) {
-    const l = listing(b.listingId), n = db.ngos.find((x) => x.id === b.claimedByNgoId)!;
-    const g = n.eightyG && Date.parse(`${n.eightyG.validUntil}T23:59:59+05:30`) >= Date.parse(b.collectedAt!) ? n.eightyG : undefined;
-    db.receipts.push({ id: `dr_seed_${++rn}`, number: receiptNumber(new Date(T).getFullYear(), rn), batchId: b.id, vendorId: b.vendorId, ngoId: n.id, createdAt: b.collectedAt!, item: b.title, qty: b.qty, servings: b.qty, estimatedValue: b.qty * l.originalPrice, eightyG: g });
-  }
-  db.receiptSeq[new Date(T).getFullYear()] = rn;
-  const dlog = (b: DonationBatch, servings: number, people: number, centre: string, notes?: string) =>
-    db.distributionLogs.push({ id: `dl_seed_${db.distributionLogs.length + 1}`, batchId: b.id, ngoId: b.claimedByNgoId!, vendorId: b.vendorId, servings, beneficiaries: people, centreName: centre, notes, photoUrls: [], createdAt: iso(Date.parse(b.collectedAt!) + h(3)) });
-  dlog(collected[0], collected[0].qty, 12, "Hope Shelter dining hall", "Served at dinner.");
-  dlog(collected[1], 5, 5, "Annapurna community kitchen");
-  dlog(collected[3], 8, 20, "Annapurna community kitchen", "Shared with two nearby shelters.");
-  const claimedBatch = db.donationBatches.find((b) => b.status === "Claimed");
-  if (claimedBatch) {
-    db.deliveryRequests.push({ id: "dv_seed_1", batchId: claimedBatch.id, ngoId: claimedBatch.claimedByNgoId!, vendorId: claimedBatch.vendorId, provider: "mock", externalId: `mock_${T - m(3)}_ok`, status: "Rider assigned", fee: 60, pickupAddress: db.outlets.find((o) => o.id === claimedBatch.outletId)!.address, dropAddress: db.ngos.find((n) => n.id === claimedBatch.claimedByNgoId)!.address, riderName: "Manoj", createdAt: iso(T - m(3)), updatedAt: iso(T - m(1)) });
-    claimedBatch.deliveryRequestId = "dv_seed_1";
-  }
-  db.deliveryRequests.push({ id: "dv_seed_2", batchId: collected[1].id, ngoId: collected[1].claimedByNgoId!, vendorId: collected[1].vendorId, provider: "mock", externalId: `mock_${Date.parse(collected[1].collectedAt!) - m(20)}_ok`, status: "Delivered", fee: 50, pickupAddress: db.outlets.find((o) => o.id === collected[1].outletId)!.address, dropAddress: db.ngos.find((n) => n.id === collected[1].claimedByNgoId)!.address, riderName: "Kavya", createdAt: iso(Date.parse(collected[1].collectedAt!) - m(20)), updatedAt: iso(Date.parse(collected[1].collectedAt!) + m(5)) });
-  collected[1].deliveryRequestId = "dv_seed_2";
 
   // ---------------------------------------------------------------- referrals and credit
   for (const [i, n] of ["u_priya", "u_arjun", "u_sana", "u_kiran", "u_meghna"].entries()) {
