@@ -9,15 +9,19 @@ import { ROAD_HALF } from "../geometry";
 /** The real photographed sky (it drifts slowly), the sun or moon with soft shadows that follow the walker, the fog, and lightning in a storm. */
 export function SkyAndLight({ look, shadows, onFlash }: { look: SceneLook; shadows: boolean; onFlash?: (strength: number) => void }) {
   const sun = useRef<THREE.DirectionalLight>(null), amb = useRef<THREE.AmbientLight>(null);
-  const { scene, camera } = useThree();
+  const { scene, camera, gl } = useThree();
   const flash = useRef({ v: 0, next: 4 });
+  const snap = useRef({ x: Number.NaN, z: Number.NaN });
   const dir = useMemo(() => new THREE.Vector3(...look.sun.dir).normalize(), [look.sun.dir]);
   const base = useRef({ sky: look.skyIntensity, env: look.envIntensity });
   base.current = { sky: look.skyIntensity, env: look.envIntensity };
+  // The street does not move, only the walker does: the shadows are drawn again only when the sun's box has stepped along with the walker (every few metres), not on every frame.
+  useEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; snap.current = { x: Number.NaN, z: Number.NaN }; return () => { gl.shadowMap.autoUpdate = true; }; }, [gl, shadows, dir]);
   useEffect(() => { scene.fog = new THREE.FogExp2(look.fogColor, look.fogDensity); return () => { scene.fog = null; }; }, [scene, look.fogColor, look.fogDensity]);
   useFrame((st, dt) => {
     scene.backgroundRotation.y += dt * 0.004; scene.environmentRotation.y += dt * 0.004; // the clouds drift
-    const L = sun.current; if (L) { L.position.copy(camera.position).addScaledVector(dir, 70); L.position.x = camera.position.x + dir.x * 70; L.target.position.set(camera.position.x, 0, camera.position.z - 14); L.target.updateMatrixWorld(); }
+    const L = sun.current, cx = Math.round(camera.position.x / 4) * 4, cz = Math.round(camera.position.z / 2) * 2;
+    if (L && (cx !== snap.current.x || cz !== snap.current.z)) { snap.current = { x: cx, z: cz }; L.position.set(cx + dir.x * 70, dir.y * 70, cz + dir.z * 70); L.target.position.set(cx, 0, cz - 14); L.target.updateMatrixWorld(); gl.shadowMap.needsUpdate = true; }
     if (look.sky === "storm") {
       const f = flash.current, t = st.clock.elapsedTime;
       if (t > f.next) { f.v = 1; f.next = t + 5 + Math.random() * 7; onFlash?.(1); setTimeout(() => { f.v = 0.85; }, 120); }

@@ -74,7 +74,7 @@ export function DishCard({ item, compact = false, showArea = false }: { item: Ex
   const low = item.qtyAvailable <= 2;
   const hasPhoto = !!item.imageUrl;
   return (
-    <Link href={`/c/listing/${item.id}`} className={`group relative flex min-h-[44px] flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-md focus-visible:shadow-md ${compact ? "w-[168px] shrink-0 snap-start md:w-full" : "w-full"}`}>
+    <Link href={`/c/listing/${item.id}`} prefetch={false} className={`group relative flex min-h-[44px] flex-col overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-md focus-visible:shadow-md ${compact ? "w-[168px] shrink-0 snap-start md:w-full" : "w-full"}`}>
       <div className="relative">
         <DishPicture item={item} className="aspect-[4/3] w-full md:aspect-[3/2]" />
         {!hasPhoto && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-md bg-white shadow-sm"><DietMark diet={item.diet} /></span>}

@@ -51,7 +51,7 @@ async function phoneRun(browser: Browser, base: string) {
   await p.getByTestId("street-3d").waitFor({ timeout: 40000 }); await p.waitForFunction(`typeof window.__street === "function"`, null, { timeout: 90000 }); await p.waitForTimeout(1500);
   ok(true, tag("a phone gets the 3D street by default (a lighter version of it)"));
   await shot("1a-3d");
-  await p.getByTestId("street-3d").getByRole("button", { name: "Back to the street" }).click(); await p.waitForTimeout(400);
+  await p.getByTestId("street-3d").locator(":scope > header").getByRole("button", { name: "Back to the street" }).click(); await p.waitForTimeout(400);
   ok((await p.getByTestId("street-3d").count()) === 0, tag("'Back to the street' leaves 3D for the plain lane and list, one tap away"));
   await p.waitForLoadState("networkidle");
   ok(await p.getByRole("heading", { level: 1, name: "Walking Street" }).isVisible(), tag("the page is the Walking Street"));
@@ -153,14 +153,14 @@ async function laptopRun(browser: Browser, base: string) {
   const L1 = await look(); ok(L1.yaw > 0.15 && L1.pitch > 0.03, tag(`dragging the street with the mouse turns the view left and up (yaw ${L1.yaw.toFixed(2)}, pitch ${L1.pitch.toFixed(2)})`));
   await p.mouse.move(380, 330, { steps: 10 }); await p.waitForTimeout(500); await p.mouse.up();
   const L2 = await look(); ok(L2.yaw < -0.1 && L2.pitch < -0.02, tag(`...and dragging the other way turns it right and down (yaw ${L2.yaw.toFixed(2)}, pitch ${L2.pitch.toFixed(2)})`));
-  await three.getByRole("button", { name: "Look straight ahead" }).click(); await p.waitForTimeout(1200);
+  await three.getByTestId("street-look").getByRole("button", { name: "Look straight ahead" }).click(); await p.waitForTimeout(1200);
   const L3 = await look(); ok(Math.abs(L3.yaw) < 0.05 && Math.abs(L3.pitch) < 0.05, tag("the centre of the look pad brings the view straight again"));
-  const pad = three.getByRole("group", { name: "Look around" }); const up = pad.getByRole("button", { name: "Look up" }); const ub = (await up.boundingBox())!;
+  const pad = three.getByTestId("street-look"); const up = pad.getByRole("button", { name: "Look up" }); const ub = (await up.boundingBox())!;
   await p.mouse.move(ub.x + ub.width / 2, ub.y + ub.height / 2); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
   const L4 = await look(); ok(L4.pitch > 0.15, tag(`holding 'Look up' on the look pad looks up (pitch ${L4.pitch.toFixed(2)})`));
   const lb = (await pad.getByRole("button", { name: "Look left" }).boundingBox())!; await p.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
   ok((await look()).yaw > 0.2, tag("...'Look left' looks left"));
-  await three.getByRole("region", { name: /Walking Street in 3D/ }).focus(); await three.getByRole("button", { name: "Look straight ahead" }).click(); await p.waitForTimeout(1000);
+  await three.getByRole("region", { name: /Walking Street in 3D/ }).focus(); await three.getByTestId("street-look").getByRole("button", { name: "Look straight ahead" }).click(); await p.waitForTimeout(1000);
   await three.getByRole("region", { name: /Walking Street in 3D/ }).focus(); await p.keyboard.press("ArrowRight"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(500);
   ok((await look()).yaw < -0.2, tag("the arrow keys turn the head too (right arrow looks right)"));
   await p.waitForTimeout(5200); const L5 = await look(); ok(Math.abs(L5.yaw) < 0.12, tag(`left alone for a few seconds, the view settles back to the road ahead (yaw ${L5.yaw.toFixed(2)})`));
@@ -176,11 +176,19 @@ async function laptopRun(browser: Browser, base: string) {
   await p.goto(base + "/c/street", { waitUntil: "domcontentloaded" }); await three.waitFor({ timeout: 30000 }); await ready(); await p.waitForTimeout(1200);
   await shot("4-enter-start");
   await three.getByRole("button", { name: /^(Enter|Menu)$/ }).click(); await p.waitForTimeout(1300); await shot("4-enter-door");
-  await p.waitForURL(/\/c\/restaurant\/o_paris_1\/walk\?from=street/, { timeout: 20000 });
-  await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 });
-  ok((await p.locator(".k-door").count()) === 0 && (await p.locator(".k-skip").count()) === 0, tag("'Enter' walks up to the door, pushes it open and goes in: straight into the kitchen, with no second door"));
-  await p.waitForTimeout(1500); await shot("5-inside");
-  ok((await p.getByRole("button", { name: "Animations off" }).isVisible()), tag("...the kitchen's own controls are there"));
+  await p.getByRole("button", { name: "Animations off" }).waitFor({ state: "visible", timeout: 60000 });
+  ok(new URL(p.url()).pathname === "/c/street", tag("'Enter' opens the kitchen in the same screen: no page loads in the middle (still on the street's address)"));
+  ok((await p.locator(".k-door").count()) === 0 && (await p.locator(".k-skip").count()) === 0, tag("...through the street's own door, with no second door"));
+  await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 30000 });
+  await p.waitForTimeout(2200); await shot("5-inside");
+  ok((await p.locator("[data-kt]").evaluate((el) => getComputedStyle(el.parentElement as Element).opacity)) === "1" && (await p.getByRole("button", { name: "Animations off" }).isVisible()), tag("...and the kitchen is fully there, not stuck under the doorway light"));
+  // Back (the browser's) returns to the street
+  await p.goBack(); await three.getByRole("button", { name: /^(Enter|Menu)$/ }).waitFor({ timeout: 60000 });
+  ok(new URL(p.url()).pathname === "/c/street" && (await p.locator("[data-kt]").count()) === 0, tag("Back returns from the kitchen to the street, and the kitchen is let go"));
+  // and so does the kitchen's own arrow
+  await three.getByRole("button", { name: /^(Enter|Menu)$/ }).click(); await p.getByRole("button", { name: "Animations off" }).waitFor({ state: "visible", timeout: 60000 }); await p.waitForTimeout(1800);
+  await p.locator("[data-kt]").getByRole("button", { name: "Back to the street" }).click(); await three.getByRole("button", { name: /^(Enter|Menu)$/ }).waitFor({ timeout: 60000 });
+  ok(new URL(p.url()).pathname === "/c/street" && (await p.locator("[data-kt]").count()) === 0, tag("the kitchen's own arrow returns to the street too"));
 
   // searching inside the 3D street changes the shops under the camera (3 to 2 and back): the scene keeps drawing and nothing breaks
   await p.goto(base + "/c/street", { waitUntil: "domcontentloaded" }); await three.waitFor({ timeout: 30000 }); await ready(); await p.waitForTimeout(1200);
@@ -189,14 +197,14 @@ async function laptopRun(browser: Browser, base: string) {
   await three.getByLabel("Search the street").fill(""); await p.keyboard.press("Enter"); await p.waitForFunction(() => !location.search.includes("q="), null, { timeout: 15000 }); await p.waitForTimeout(1800);
   ok((await three.getByRole("navigation", { name: "Jump to a shop" }).getByRole("button").count()) === 3 && ((await p.evaluate(`window.__street()`)) as { ready: boolean }).ready, tag("...and back to all three, still drawing"));
   // changing your mind while walking into a shop: leaving the 3D street cancels the walk-in
-  await three.getByRole("button", { name: /^(Enter|Menu)$/ }).click(); await p.waitForTimeout(500); await three.getByRole("button", { name: "Back to the street" }).click(); await p.waitForTimeout(3600);
+  await three.getByRole("button", { name: /^(Enter|Menu)$/ }).click(); await p.waitForTimeout(500); await three.locator(":scope > header").getByRole("button", { name: "Back to the street" }).click(); await p.waitForTimeout(3600);
   ok(new URL(p.url()).pathname === "/c/street", tag("tapping 'Back to the street' during the walk-in cancels it (no surprise arrival in the shop)"));
   await p.getByRole("button", { name: "Walk it in 3D" }).click(); await three.waitFor({ timeout: 30000 }); await p.waitForTimeout(1500);
   ok(new URL(p.url()).pathname === "/c/street" && await three.getByRole("button", { name: /^(Enter|Menu)$/ }).isEnabled(), tag("...and opening 3D again starts fresh, with 'Enter' working"));
 
   // back to the plain street, remembered
   await p.goto(base + "/c/street", { waitUntil: "domcontentloaded" }); await three.waitFor({ timeout: 30000 });
-  await three.getByRole("button", { name: "Back to the street" }).click(); await p.waitForTimeout(500);
+  await three.locator(":scope > header").getByRole("button", { name: "Back to the street" }).click(); await p.waitForTimeout(500);
   ok((await three.count()) === 0 && await p.getByRole("region", { name: /swipe sideways/ }).isVisible(), tag("'Back to the street' leaves 3D for the lane and list"));
   ok((await p.evaluate(() => localStorage.getItem("sap-street-mode"))) === "lane", tag("...and remembers it"));
   await p.goto(base + "/c/street", { waitUntil: "networkidle" }); await p.waitForTimeout(800); ok((await three.count()) === 0 && await p.getByRole("button", { name: "Walk it in 3D" }).isVisible(), tag("coming back later, it is still the lane (the choice is remembered)"));

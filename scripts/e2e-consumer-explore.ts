@@ -39,10 +39,20 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
     ok(!ribbon || !box || ribbon.y + ribbon.height <= box.y + 1, tag("the test-version label sits above the bar, not on top of it"));
   } else ok(!(await nav.isVisible()), tag("the laptop has no bottom bar"));
   await shot("1-explore");
-  const groups = await p.locator("section[aria-label]").count(); ok(groups >= 2, tag(`restaurants are shown with their dishes (${groups} restaurants)`));
+  // the plain Explore: the view switch and the "Walk the street" banner come first, then the five restaurants, once each, and nothing repeats them below
+  const feat = p.getByTestId("featured");
+  const names = await feat.locator("li b, li h3").evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
+  ok(names.length === 5 && new Set(names).size === 5, tag(`the plain Explore shows five restaurants, each once (${names.join(", ")})`));
+  ok((await p.locator("section[aria-label]").count()) === 0, tag("...and no list of the same restaurants repeats them underneath"));
+  const yOf = async (loc: import("playwright-core").Locator) => (await loc.first().boundingBox())!.y;
+  const yToggle = await yOf(p.getByRole("group", { name: "How to show results" })), yBanner = await yOf(p.getByRole("link", { name: /Walk the street/ })), yFeat = await yOf(feat);
+  ok(yToggle < yFeat && yBanner < yFeat, tag("the view switch and the Walk the street banner sit above the five restaurants"));
+  // a search lists what it found, a restaurant with two outlets as ONE card that says where else it has food
+  await p.goto(base + "/c?q=box", { waitUntil: "networkidle" });
   const cardNames = await p.locator("section[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  ok(new Set(cardNames).size === cardNames.length, tag(`...each restaurant once, even with two outlets (${cardNames.join(", ")})`));
+  ok(cardNames.length >= 1 && new Set(cardNames).size === cardNames.length, tag(`a search lists each restaurant once, even with two outlets (${cardNames.join(", ")})`));
   ok(await p.getByText(/Also in /).first().isVisible(), tag("...a restaurant with two outlets says where else it has food"));
+  await p.goto(base + "/c", { waitUntil: "networkidle" });
   const total0 = await count(); ok(total0 >= 5,  tag(`the feed says how much there is (${total0} dishes)`));
   for (const b of await p.locator("main button:visible, main a:visible").all()) { const bb = await b.boundingBox(); if (bb && bb.height < 43.5 && bb.width < 300 && !(await b.evaluate((e) => e.closest("ul")?.getAttribute("aria-label")?.startsWith("Dishes from")))) { const txt = (await b.innerText().catch(() => "")).slice(0, 30); if (txt) throw new Error(tag(`tap target under 44px: "${txt}" (${Math.round(bb.height)}px)`)); } }
   console.log("PASS ", tag("tap targets are at least 44px"));

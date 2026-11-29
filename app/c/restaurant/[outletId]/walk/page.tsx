@@ -14,10 +14,9 @@ export async function generateMetadata({ params }: { params: Promise<{ outletId:
 }
 
 /** The walk-in: for a restaurant with its own look. Its whole kitchen is walked whether or not a dish is listed today (a dish that is not listed shows dimmed); any other restaurant gets the ordinary menu page. */
-export default async function WalkPage({ params, searchParams }: { params: Promise<{ outletId: string }>; searchParams: Promise<{ from?: string }> }) {
+export default async function WalkPage({ params }: { params: Promise<{ outletId: string }> }) {
   const me = await requirePage("customer");
   const { outletId } = await params;
-  const { from } = await searchParams;
   const db = await readDb();
   const n = now(db);
   if (!restaurantView(db, outletId, n)) notFound();
@@ -28,6 +27,6 @@ export default async function WalkPage({ params, searchParams }: { params: Promi
   const reserve = reserveFor(db, me, { payAtPickup: w.view.payAtPickup }, vendor.maxUnitsPerOrder, n, t);
   return (
     <CustomerWalk theme={w.theme} dishes={JSON.parse(JSON.stringify(w.dishes))} extras={JSON.parse(JSON.stringify(w.extras))} reserve={reserve}
-      restaurant={{ outletId, name: w.view.plain, area: w.view.area }} fromStreet={from === "street"} />
+      restaurant={{ outletId, name: w.view.plain, area: w.view.area }} />
   );
 }

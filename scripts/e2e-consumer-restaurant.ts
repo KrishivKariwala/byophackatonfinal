@@ -42,7 +42,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const font = (sel: string) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).fontFamily);
 
   // ---- from Explore into a restaurant (no look of its own)
-  await p.goto(base + "/c", { waitUntil: "networkidle" });
+  await p.goto(base + "/c?q=crumb", { waitUntil: "networkidle" }); // (the plain Explore shows the five restaurants as a strip; a search lists restaurant cards)
   await p.locator('section[aria-label="Crumb & Co. Bakery"] a').first().click(); await p.waitForURL(/\/c\/restaurant\//, { timeout: 15000 });
   ok(await p.getByRole("heading", { level: 1, name: "Crumb & Co. Bakery" }).isVisible(), tag("tapping a restaurant on Explore opens its page"));
   ok((await p.locator(".k-root").count()) === 0, tag("a restaurant without its own look gets the website's look"));
@@ -69,7 +69,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const back = p.getByRole("link", { name: "Back to explore" }); await p.waitForTimeout(300);
   ok(/diet=veg/.test((await back.getAttribute("href")) ?? "") && /sort=cheapest/.test((await back.getAttribute("href")) ?? ""), tag("'Back to explore' leads back to the same search and filters"));
   await back.click(); await p.waitForURL(/diet=veg/, { timeout: 15000 }); ok(true, tag("...and does"));
-  await p.goto(base + "/c", { waitUntil: "networkidle" }); await p.locator('section[aria-label="Crumb & Co. Bakery"] a').first().click(); await p.waitForURL(/\/c\/restaurant\//, { timeout: 15000 });
+  await p.goto(base + "/c?q=crumb", { waitUntil: "networkidle" }); await p.locator('section[aria-label="Crumb & Co. Bakery"] a').first().click(); await p.waitForURL(/\/c\/restaurant\//, { timeout: 15000 });
 
   // ---- a dish opens a sheet with the real reserve box, and reserving goes to checkout
   const row = p.getByRole("button", { name: /Open to reserve/ }).first();

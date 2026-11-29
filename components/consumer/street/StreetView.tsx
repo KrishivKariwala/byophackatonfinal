@@ -6,6 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Cloud, CloudFog, CloudLightning, CloudRain, DoorOpen, List, Moon, Search, Sun, Sunrise, Sunset, Volume2, VolumeX, X, Footprints } from "lucide-react";
 import { useT } from "@/components/I18n";
 import type { StreetView as StreetData, StreetShop } from "@/lib/consumer/street";
+import type { KitchenTheme } from "@/lib/kitchen-themes";
+import type { WalkDish } from "@/lib/consumer/walk";
+import type { ExploreItem } from "@/lib/consumer/explore";
+import type { ReserveCommon } from "../DishDetail";
 import type { Sky, Light, Weather } from "@/lib/consumer/weather";
 import { RestaurantCard } from "../bits";
 import { LookPad } from "../LookPad";
@@ -20,6 +24,10 @@ import { SceneBoundary } from "./SceneBoundary";
 
 // Three.js is large: it is fetched only when the 3D street is opened, and only in the browser.
 const StreetScene3D = dynamic(() => import("./StreetScene3D"), { ssr: false });
+// The restaurant's kitchen, built under the street while the customer walks up to the door, so the door leads straight into it (one flow, no page change). Also fetched only here.
+const CustomerWalk = dynamic(() => import("../CustomerWalk").then((m) => m.CustomerWalk), { ssr: false });
+/** what a kitchen needs, as the walk-in API sends it */
+interface WalkPayload { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string } }
 
 export const STREET_PREF = "sap-street-mode";
 const store = {
@@ -52,6 +60,18 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const fade = useRef<HTMLDivElement>(null);
   const amb = useRef<Ambience | null>(null);
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(0); // how much of the street's pictures have arrived (0 to 100)
+  // the way into a kitchen: it is fetched ahead, built under the street when the walk to the door starts, and revealed when the doorway light fills the screen
+  const walks = useRef(new Map<string, Promise<WalkPayload | null>>());
+  const [kitchen, setKitchen] = useState<WalkPayload | null>(null);
+  const [mountKitchen, setMountKitchen] = useState(false);
+  const [kitchenReady, setKitchenReady] = useState(false);
+  const [arrived, setArrived] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [streetGone, setStreetGone] = useState(false);
+  const [kitchenFail, setKitchenFail] = useState(false);
+  const revealedRef = useRef(false), pushed = useRef(false), enteringRef = useRef<number | null>(null), kitchenReadyRef = useRef(false);
+  const kitchenLayer = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(q);
   const page = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -66,13 +86,14 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
     const ok = shops.length > 0 && !rm && !nav.connection?.saveData && webglOk();
     setCan3d(ok); setReduce(rm);
-    setQuality(window.innerWidth >= 900 && (nav.deviceMemory ?? 8) >= 4 && (navigator.hardwareConcurrency ?? 8) >= 4 ? "high" : "low");
+    let slowBefore = false; try { slowBefore = sessionStorage.getItem("sap-street-slow") === "1"; } catch { /* no storage */ }
+    setQuality(!slowBefore && window.innerWidth >= 900 && (nav.deviceMemory ?? 8) >= 4 && (navigator.hardwareConcurrency ?? 8) >= 4 ? "high" : "low");
     const pref = store.get(STREET_PREF), lowEnd = (nav.deviceMemory ?? 8) <= 2;
     if (ok && (pref === "3d" || (pref == null && !lowEnd))) setMode("3d");
   }, [shops.length]);
   // a new search or weather builds a new street: back to the start of it
   const key = shops.map((s) => s.themeId).join(",");
-  useEffect(() => { api.progress.current = 0; api.look.current = { x: 0, y: 0, hold: false, t: 0 }; setNear(0); setEntering(null); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]);
+  useEffect(() => { api.progress.current = 0; api.look.current = { x: 0, y: 0, hold: false, t: 0 }; setNear(0); resetKitchen(); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]); // eslint-disable-line react-hooks/exhaustive-deps
   // closing the 3D street: keyboard focus goes back to the button that opens it
   useEffect(() => { if (prevMode.current === "3d" && mode === "lane") walkBtn.current?.focus(); prevMode.current = mode; }, [mode]);
   useEffect(() => { if (mode === "3d" && shops.length === 0) setMode("lane"); }, [mode, shops.length]);
@@ -87,13 +108,93 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
     return () => { els.forEach((e) => e.removeAttribute("inert")); document.documentElement.removeAttribute("data-street-open"); };
   }, [mode]);
 
-  const choose = (m: "lane" | "3d") => { store.set(STREET_PREF, m); setReady(false); setEntering(null); if (fade.current) fade.current.style.opacity = "0"; setMode(m); };
-  // walking into a shop: the scene walks up to its door, pushes it open and goes in; then the shop's own walk (or its menu) opens with the door already behind you
-  const start = useCallback((i: number) => { if (!shops[i] || entering != null) return; if (reduce) { router.push(streetEntryHref(shops[i])); return; } setEntering(i); }, [router, shops, reduce, entering]);
-  const entered = useCallback(() => { if (mode === "3d" && entering != null && shops[entering]) router.push(streetEntryHref(shops[entering])); }, [router, shops, entering, mode]);
+  // ---- walking into a restaurant is ONE movement: the street walks up to the door, the owner's door leaves swing open, the doorway light fills the screen, and the kitchen (already built
+  // under the street, the whole time) comes out of that light with its own push-in. No page loads in the middle and the door is not shown twice.
+  const loadWalk = useCallback((outletId: string) => {
+    let p = walks.current.get(outletId);
+    if (!p) {
+      p = fetch(`/api/customer/walk?outlet=${encodeURIComponent(outletId)}`, { credentials: "same-origin" }).then((r) => r.json()).then((j) => (j?.ok ? (j.data as WalkPayload) : null)).catch(() => null);
+      walks.current.set(outletId, p);
+      p.then((d) => { if (!d) walks.current.delete(outletId); });
+    }
+    return p;
+  }, []);
+  const resetKitchen = useCallback(() => {
+    revealedRef.current = false; pushed.current = false; enteringRef.current = null; setKitchenFail(false);
+    setKitchen(null); setMountKitchen(false); setKitchenReady(false); setArrived(false); setRevealed(false); setStreetGone(false); setEntering(null);
+    kitchenReadyRef.current = false;
+    if (fade.current) { fade.current.style.transition = "none"; fade.current.style.opacity = "0"; }
+    if (kitchenLayer.current) { kitchenLayer.current.style.opacity = "0"; kitchenLayer.current.style.pointerEvents = "none"; }
+  }, []);
+  const choose = (m: "lane" | "3d") => { store.set(STREET_PREF, m); setReady(false); resetKitchen(); setMode(m); };
+  const start = useCallback((i: number) => {
+    const shop = shops[i]; if (!shop || entering != null) return;
+    if (reduce) { router.push(streetEntryHref(shop)); return; }
+    revealedRef.current = false; setKitchenFail(false); setArrived(false); setRevealed(false);
+    // the kitchen of this restaurant may already be built (it is, when the visitor has been looking at the door for a moment): then nothing is built during the walk at all
+    if (kitchen?.restaurant.outletId !== shop.outletId) { setKitchenReady(false); setKitchen(null); setMountKitchen(quality === "high"); } // (a phone builds it a moment later, so two scenes are never in memory for long)
+    enteringRef.current = i; setEntering(i);
+    loadWalk(shop.outletId).then((d) => { if (d) setKitchen(d); else setKitchenFail(true); });
+  }, [router, shops, reduce, entering, quality, loadWalk, kitchen]);
+  const entered = useCallback(() => setArrived(true), []);
   const ready3d = useCallback(() => setReady(true), []);
+  // the street measures its own smoothness: on a machine that cannot keep it up, it drops to the lighter look (no shadows, no mirror road, no soft edges) by itself and remembers that for the visit
+  const busyRef = useRef(false); // the kitchen is being built under the street, or the visitor is walking in: a slow moment then says nothing about the machine
+  const slow = useCallback(() => { if (busyRef.current) return; setQuality("low"); try { sessionStorage.setItem("sap-street-slow", "1"); } catch { /* no storage */ } }, []);
   const thunder = useCallback(() => amb.current?.thunder(), []);
-  const progress = useCallback((t: number) => { if (fade.current) fade.current.style.opacity = String(t); }, []);
+  // The walk through the doorway: as the door leaves swing open the kitchen (already built) dissolves in over the street while its own camera pushes in, with a warm glow at the
+  // midpoint, so what is seen through the door is the real kitchen and the street's plain room behind the doorway is never shown. If the kitchen is not ready yet (a slow phone),
+  // the doorway light floods the screen instead and the kitchen comes out of it the moment it is ready.
+  const progress = useCallback((p: number) => {
+    if (p <= 0) return;
+    setMountKitchen(true);
+    const layer = kitchenLayer.current, cover = fade.current;
+    if (kitchenReadyRef.current) {
+      if (!revealedRef.current && p > 0.03) { revealedRef.current = true; setRevealed(true); }
+      if (layer) layer.style.opacity = String(p);
+      if (cover) { cover.style.transition = "none"; cover.style.opacity = String(0.4 * Math.sin(Math.PI * p)); }
+    } else if (cover) { cover.style.transition = "none"; cover.style.opacity = String(p); }
+  }, []);
+  const onReady = useCallback(() => { kitchenReadyRef.current = true; setKitchenReady(true); }, []);
+  useEffect(() => { kitchenReadyRef.current = kitchenReady; }, [kitchenReady]); // (a kitchen let go of, or another one started, is not ready)
+  // arrival at the end of the walk: the kitchen is the screen now (it has dissolved in already, or, when it was not ready in time, it goes under the doorway light that then fades
+  // away); the street is let go of a moment later and the browser's Back button is made to mean "back to the street"
+  useEffect(() => {
+    if (!arrived || entering == null) return;
+    if (kitchenFail) { router.push(streetEntryHref(shops[entering])); return; } // (no kitchen could be fetched: the old way, a page of its own)
+    if (!kitchenReady) { const h = setTimeout(() => router.push(streetEntryHref(shops[entering])), 15000); return () => clearTimeout(h); } // (a kitchen that never gets ready: the page of its own)
+    revealedRef.current = true; setRevealed(true);
+    if (kitchenLayer.current) { kitchenLayer.current.style.opacity = "1"; kitchenLayer.current.style.pointerEvents = "auto"; } // (until now the street underneath stays the thing that answers the pointer)
+    if (fade.current) { fade.current.style.transition = "opacity .9s ease-out"; fade.current.style.opacity = "0"; }
+    if (!pushed.current) { try { window.history.pushState({ sapKitchen: true }, ""); pushed.current = true; } catch { /* no history: Back just leaves */ } }
+    const h = setTimeout(() => setStreetGone(true), 1100);
+    return () => clearTimeout(h);
+  }, [arrived, kitchenReady, kitchenFail, entering, router, shops]);
+  // Back (the browser's or the kitchen's own arrow) returns to the street where it was left
+  const backToStreet = useCallback(() => { if (pushed.current) window.history.back(); else resetKitchen(); }, [resetKitchen]);
+  useEffect(() => {
+    if (!revealed) return;
+    const pop = () => { pushed.current = false; setReady(false); resetKitchen(); };
+    window.addEventListener("popstate", pop); return () => window.removeEventListener("popstate", pop);
+  }, [revealed, resetKitchen]);
+  // the street comes back where it was left (scroll position, the shop in view)
+  useEffect(() => { if (streetGone || mode !== "3d") return; const el = scroller.current; if (el) requestAnimationFrame(() => { el.scrollTop = api.progress.current * Math.max(1, el.scrollHeight - el.clientHeight); }); }, [streetGone, mode, api]);
+  // ahead of time: the kitchen of the restaurant in view (its data and pictures), the code of the kitchen once the street is drawn and the machine is idle, and, on a machine that can
+  // afford it, the kitchen itself, built (and then resting) under the street once the visitor has been looking at one door for a moment, so that walking in has nothing left to build
+  useEffect(() => {
+    if (mode !== "3d" || !ready || streetGone) return;
+    const shop = near != null ? shops[near] : null; if (!shop?.canWalk) return;
+    loadWalk(shop.outletId).then((d) => { if (d) for (const dish of d.theme.dishes) { const im = new Image(); im.decoding = "async"; im.src = dish.plate; } }); // (its plates are then already in the browser)
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1500));
+    idle(() => { void import("../CustomerWalk"); void import("./../walk/scene/KitchenScene"); });
+    if (quality !== "high" || reduce || entering != null) return;
+    const h = setTimeout(() => { loadWalk(shop.outletId).then((d) => { if (d && enteringRef.current == null) { setKitchenReady(false); setKitchen(d); setMountKitchen(true); } }); }, 1400);
+    return () => {
+      clearTimeout(h);
+      // the visitor has walked on (not into a door): the kitchen built for the last door is let go
+      if (enteringRef.current == null) { setKitchen(null); setMountKitchen(false); setKitchenReady(false); }
+    };
+  }, [mode, ready, near, shops, loadWalk, streetGone, quality, reduce, entering]);
   // the sound of the weather, only after the sound button has been tapped
   useEffect(() => { if (!(mode === "3d" && sound)) { amb.current?.stop(); amb.current = null; return; } amb.current = amb.current ?? makeAmbience(); amb.current.start(look.rain); return () => undefined; }, [mode, sound, look.rain]);
   useEffect(() => () => { amb.current?.stop(); amb.current = null; }, []);
@@ -132,6 +233,8 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const hrefFor = (extra: { weather?: string; q?: string }) => { const u = new URLSearchParams(); const nq = extra.q ?? q; if (nq) u.set("q", nq); const w = extra.weather ?? demoSel; if (w) u.set("weather", w); const s = u.toString(); return `/c/street${s ? `?${s}` : ""}`; };
   const submit = (e: React.FormEvent) => { e.preventDefault(); router.push(hrefFor({ q: text.trim() })); };
 
+  busyRef.current = (mountKitchen && !kitchenReady) || entering != null || revealed;
+  const embed = useMemo(() => ({ reveal: revealed, onReady, onBack: backToStreet }), [revealed, onReady, backToStreet]);
   const SkyI = SKY_ICON[weather.sky], LightI = LIGHT_ICON[weather.light];
   const skyText = weather.source === "clock" ? t(`cx.st.light.${weather.light}`) : `${t(`cx.st.light.${weather.light}`)} · ${t(`cx.st.sky.${weather.sky}`)}`;
   const chip = (
@@ -216,10 +319,16 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
 
       {mode === "3d" && shops.length > 0 && (
         <div ref={root} data-testid="street-3d" className="fixed inset-0 z-[60] overflow-hidden" style={{ background: look.sky[1] }} data-sky={weather.sky} data-light={weather.light}>
-          <SceneBoundary onError={() => { setFailed(true); setMode("lane"); }}>
-            <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} quality={quality} reduce={reduce} soon={t("cx.st.soon")} entering={entering} onEnter={(i) => { if (!dragged.current) start(i); }} onNearest={setNear} onReady={ready3d} onEnterProgress={progress} onEntered={entered} onThunder={thunder} />
-          </SceneBoundary>
-          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[#fff3d6]" style={{ opacity: 0 }} />
+          {!streetGone && (
+            <SceneBoundary onError={() => { setFailed(true); setMode("lane"); }}>
+              <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} quality={quality} reduce={reduce} soon={t("cx.st.soon")} entering={entering} onEnter={(i) => { if (!dragged.current) start(i); }} onNearest={setNear} onReady={ready3d} onEnterProgress={progress} onEntered={entered} onThunder={thunder} onLoadProgress={setLoaded} onSlow={slow} />
+            </SceneBoundary>
+          )}
+          {/* the restaurant's kitchen, built here under the street while the customer walks up to its door and revealed through the doorway light */}
+          <div ref={kitchenLayer} className="absolute inset-0 z-[36]" style={{ opacity: 0, pointerEvents: "none" }}>
+            {kitchen && mountKitchen && <CustomerWalk key={kitchen.restaurant.outletId} theme={kitchen.theme} dishes={kitchen.dishes} extras={kitchen.extras} reserve={kitchen.reserve} restaurant={kitchen.restaurant} embed={embed} />}
+          </div>
+          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[37] bg-[#fff3d6]" style={{ opacity: 0 }} />
           {/* the scroll track: scroll or swipe anywhere to walk down the street */}
           <div ref={scroller} role="region" tabIndex={0} aria-label={t("cx.st.threeAria")} className="absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}
             onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); }}
@@ -227,9 +336,19 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
             <div style={{ height: `${100 + PLOTS * 70}%` }} />
           </div>
           {look.glow < 0.4 ? null : <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5]" style={{ background: "radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(10,6,24,.5))" }} />}
-          {!ready && <p role="status" className="pointer-events-none absolute inset-0 z-[5] grid place-items-center text-sm font-bold text-white/85" style={{ textShadow: "0 2px 10px #000" }}>{t("kitchen.loading")}</p>}
+          {!ready && !streetGone && (
+            <div role="status" className="pointer-events-none absolute inset-0 z-[5] grid place-items-center px-6">
+              <div className="w-full max-w-xs text-center text-white" style={{ textShadow: "0 2px 10px rgba(0,0,0,.55)" }}>
+                <p className="text-base font-extrabold">{t("cx.st.opening")}</p>
+                <p className="mt-1 text-xs font-semibold text-white/85">{t("cx.st.openingNote")}</p>
+                <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(loaded)} aria-label={t("cx.st.opening")} className="mt-3 h-2 overflow-hidden rounded-full bg-black/35">
+                  <div className="h-full rounded-full bg-white/90 transition-[width] duration-300" style={{ width: `${Math.max(6, Math.round(loaded))}%` }} />
+                </div>
+              </div>
+            </div>
+          )}
 
-          <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-wrap items-center gap-2 p-2.5 sm:p-3">
+          <header inert={revealed} className={`pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-wrap items-center gap-2 p-2.5 transition-opacity duration-300 sm:p-3 ${revealed ? "opacity-0" : ""}`}>
             <button type="button" onClick={() => choose("lane")} aria-label={t("cx.st.lane")} className="pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-extrabold text-ink shadow-lg"><ChevronLeft size={18} aria-hidden="true" /><span>{t("cx.st.lane")}</span></button>
             <b className="hidden px-1 text-xl text-white sm:block" style={{ textShadow: "0 2px 10px #000" }}>{title}</b>
             <span className="pointer-events-auto">{chip}</span>

@@ -24,7 +24,7 @@ export function FeaturedStrip({ items }: { items: FeaturedRestaurant[] }) {
           <li key={r.key} className="flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm sm:w-auto">
             <Link href={`/c/restaurant/${r.outletId}`} className="group relative block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={r.facade} alt="" loading="lazy" decoding="async" className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:h-40" style={{ objectPosition: r.focus, background: "#12100d" }} /> {/* (the doorway is a hole in the picture: dark, as the room behind it) */}
+              <img src={r.card ?? r.facade} alt="" loading="lazy" decoding="async" className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:h-40" style={{ objectPosition: r.focus, background: "#12100d" }} /> {/* (the doorway is a hole in the picture: dark, as the room behind it) */}
               <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
               <span className="absolute inset-x-0 bottom-0 p-3 text-white">
                 <b className="block text-lg font-extrabold leading-tight" style={{ textShadow: "0 2px 10px rgba(0,0,0,.6)" }}>{r.name}</b>

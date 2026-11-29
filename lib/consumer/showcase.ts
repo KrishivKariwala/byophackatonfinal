@@ -25,7 +25,7 @@ export function inShowcase(vendor: Pick<Vendor, "id" | "businessName">, outlet: 
 export interface FeaturedRestaurant {
   key: string; outletId: string; name: string; area: string; tagline?: string; themed: boolean;
   brand: string; ink: string;
-  /** the restaurant's own shopfront picture (from its kitchen), and where to centre it when cropped */ facade?: string; focus?: string;
+  /** the restaurant's own shopfront picture (from its kitchen), a small copy for the card, and where to centre it when cropped */ facade?: string; card?: string; focus?: string;
   live: number; units: number; bestDiscount: number; outlets: number;
 }
 
@@ -42,7 +42,7 @@ export function featuredRestaurants(db: DB, items: ExploreItem[]): FeaturedResta
     const theme = KITCHEN_THEMES[themeId];
     const mine = db.outlets.filter((o) => { const v = vendors.get(o.vendorId); return v?.status === "Approved" && !v.hiddenByAdmin && plainName(shownName(v, o)) === name; });
     const o = pick(mine); if (!o) continue;
-    out.push({ key: themeId, outletId: o.id, name, area: o.name?.includes(" · ") ? o.name.split(" · ").slice(1).join(" · ") : o.neighbourhood, tagline: theme.tagline, themed: true, brand: theme.colors.brand, ink: readableOn(theme.colors.brand), facade: `${theme.door.dir}/facade.webp`, focus: artOf(themeId).focus, ...stat(o), outlets: mine.length });
+    out.push({ key: themeId, outletId: o.id, name, area: o.name?.includes(" · ") ? o.name.split(" · ").slice(1).join(" · ") : o.neighbourhood, tagline: theme.tagline, themed: true, brand: theme.colors.brand, ink: readableOn(theme.colors.brand), facade: `${theme.door.dir}/facade.webp`, card: `${theme.door.dir}/facade-card.webp`, focus: artOf(themeId).focus, ...stat(o), outlets: mine.length });
   }
   for (const vid of SHOWCASE_PLAIN) {
     const v = vendors.get(vid); if (!v || v.status !== "Approved" || v.hiddenByAdmin) continue;

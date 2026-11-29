@@ -121,8 +121,12 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
       await cn.goto(`${srv.base}/c/listing/${l2.data.id}`); const txt = await cn.locator("main").innerText();
       ok(txt.includes(want) && !/Paris Panini/.test(txt), `the customer's listing page names the restaurant: ${want} (not the account's Paris Panini)`);
     }
-    await cn.goto(`${srv.base}/c`); await cn.locator('section[aria-label="Smash Guys"]').waitFor({ timeout: 15000 });
-    ok((await cn.locator('section[aria-label="Smash Guys"]').count()) === 1 && (await cn.locator('section[aria-label="The Pizza Bakery"]').count()) === 1 && (await cn.locator('section[aria-label="Paris Panini"]').count()) <= 1, "the discover list names each restaurant too (its own name, a card per restaurant)");
+    // (Explore opens with the five restaurants as cards, each once, under its own name, saying how many dishes it has today; a search lists the dishes under each restaurant)
+    await cn.goto(`${srv.base}/c`); const feat = cn.getByTestId("featured"); await feat.getByText("Smash Guys").waitFor({ timeout: 15000 });
+    const cardOf = (name: string) => feat.locator("li").filter({ hasText: name });
+    ok((await cardOf("Smash Guys").count()) === 1 && (await cardOf("The Pizza Bakery").count()) === 1 && (await cardOf("Paris Panini").count()) === 1 && /dish/.test(await cardOf("Smash Guys").innerText()) && /dish/.test(await cardOf("The Pizza Bakery").innerText()), "Explore names each restaurant too (its own name, a card per restaurant, with its dishes counted)");
+    await cn.goto(`${srv.base}/c?q=margherita`); await cn.locator('section[aria-label="The Pizza Bakery"]').waitFor({ timeout: 15000 });
+    ok((await cn.locator('section[aria-label="The Pizza Bakery"]').count()) === 1, "...and a search lists the dish under the restaurant's own name");
 
     await vc.request.post(srv.base + "/api/demo", { data: { action: "clock", minutes: 15 } });
     await v.getByRole("link", { name: /Live orders/ }).first().click(); await v.waitForURL(/\/v$/, { timeout: 15000 });

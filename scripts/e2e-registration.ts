@@ -161,7 +161,7 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     await k.getByRole("button", { name: /Publish now/ }).click();
     await k.waitForURL(/\/v\/kitchen\?outlet=o_paris_1/, { timeout: 20000 }); ok(true, "after publishing the owner is back in the kitchen, not on the dashboard");
     const cc = await ctx(); const crr = await cc.request.post(srv.base + "/api/auth/demo", { data: { userId: "u_priya" } }); ok((await crr.json()).ok, "a customer signs in");
-    const cp = await cc.newPage(); await cp.goto(srv.base + "/c", { waitUntil: "networkidle" });
+    const cp = await cc.newPage(); await cp.goto(srv.base + "/c?view=dishes", { waitUntil: "networkidle" }); // (the Dishes view lists every dish; the plain Explore shows the five restaurants)
     const card = cp.locator("article, li, a").filter({ hasText: title }).first(); await card.waitFor({ timeout: 15000 });
     const src = await card.locator("img").first().getAttribute("src"); ok(!!src && /uploads/.test(decodeURIComponent(src)), `the customer sees the item with the vendor's photo (${src?.slice(0, 60)})`);
     const img = await cc.request.get(srv.base + decodeURIComponent(src!.replace(/^.*?url=/, "").replace(/&.*$/, "")) );

@@ -121,3 +121,10 @@ html[data-sheet-open] .test-ribbon { display: none; }
 .rescued-pop { animation: rescued-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
 .rescued-bit { position: absolute; top: 0; left: var(--x); width: 8px; height: 12px; border-radius: 2px; background: var(--c); opacity: 0; animation: rescued-fall 1.7s ease-out var(--d) forwards; }
 @media (prefers-reduced-motion: reduce) { .rescued-pop { animation: none; } .rescued-bit { display: none; } }
+
+/* Customer screens: a tap is answered at once (a thin bar across the top, the old screen dims) while the next screen is built; see components/consumer/NavProgress.tsx. */
+@keyframes nav-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.nav-progress-bar { animation: nav-progress 1s ease-in-out infinite; }
+html[data-nav-busy] #c-page { opacity: .72; transition: opacity .12s ease-out .05s; }
+@media (prefers-reduced-motion: reduce) { .nav-progress-bar { animation: none; width: 100%; opacity: .7; } }
+

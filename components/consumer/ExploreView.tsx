@@ -92,6 +92,8 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false,
   };
 
   const count = activeFilterCount(f);
+  // The test version's five restaurants are the restaurants view of the plain (unsearched, unfiltered) Explore: nothing is listed twice below them. A search or a filter lists what it found instead.
+  const showStrip = featured.length > 0 && f.q.trim() === "" && count === 0 && f.view === "restaurants";
   const clearAll = () => { setF({ ...EMPTY_FILTERS, hood: f.hood, gps: f.gps, view: f.view }); setText(""); };
   const closing = res.groups.filter((g) => g.firstCloseMin !== null && g.firstCloseMin <= 45).length;
   const origin = originOf(f);
@@ -143,17 +145,6 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false,
         {res.fuzzy && !loading && <p className="mt-0.5 text-xs font-semibold text-burgundy">{t("cx.fuzzy")}</p>}
       </div>
 
-      {f.q.trim() === "" && count === 0 && <FeaturedStrip items={featured} />}
-      {uid && <AlertsChip uid={uid} followsLive={followsLive} />}
-      {usual && !f.q.trim() && count === 0 && <UsualCard u={usual} />}
-      {street && (
-        <Link href={f.q.trim() ? `/c/street?q=${encodeURIComponent(f.q.trim())}` : "/c/street"} className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-sm">
-          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15"><Footprints size={20} /></span>
-          <span className="min-w-0 flex-1"><b className="block truncate text-sm">{f.q.trim() ? t("cx.st.bannerQ", { q: f.q.trim() }) : t("cx.st.banner")}</b><span className="block truncate text-xs text-white/75">{t("cx.st.bannerBody")}</span></span>
-          <span aria-hidden="true" className="text-lg font-extrabold">›</span>
-        </Link>
-      )}
-
       <div className="flex items-center justify-between gap-3">
         <div role="group" aria-label={t("cx.view.label")} className="grid flex-1 grid-cols-3 gap-1 rounded-2xl bg-sand p-1 sm:max-w-md">
           {views.map(({ id, Icon, key }) => (
@@ -168,6 +159,17 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false,
         </label>
       </div>
 
+      {street && (
+        <Link href={f.q.trim() ? `/c/street?q=${encodeURIComponent(f.q.trim())}` : "/c/street"} className="flex min-h-[64px] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-sm">
+          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15"><Footprints size={20} /></span>
+          <span className="min-w-0 flex-1"><b className="block truncate text-sm">{f.q.trim() ? t("cx.st.bannerQ", { q: f.q.trim() }) : t("cx.st.banner")}</b><span className="block truncate text-xs text-white/75">{t("cx.st.bannerBody")}</span></span>
+          <span aria-hidden="true" className="text-lg font-extrabold">›</span>
+        </Link>
+      )}
+
+      {showStrip && <FeaturedStrip items={featured} />}
+      {uid && <AlertsChip uid={uid} followsLive={followsLive} />}
+      {usual && !f.q.trim() && count === 0 && <UsualCard u={usual} />}
       {count > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-bold text-muted">{t("cx.activeFilters", { n: count })}</span>
@@ -178,7 +180,7 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false,
       {uid && (f.q.trim() || count > 0) && !loading && res.total > 0 && <SaveAlertButton uid={uid} qs={qs} label={f.q.trim() || t("cx.al.thisSearch")} />}
 
       <div aria-busy={loading}>
-        {loading && res.items.length === 0 ? <SkeletonCards /> : res.total === 0 ? (
+        {showStrip ? null : loading && res.items.length === 0 ? <SkeletonCards /> : res.total === 0 ? (
           <div className="rounded-3xl border border-dashed border-line bg-white px-6 py-10 text-center">
             <p className="text-lg font-extrabold text-ink">{t("cx.empty.title")}</p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{count > 0 || f.q ? t("cx.empty.filtered") : t("cx.empty.none")}</p>

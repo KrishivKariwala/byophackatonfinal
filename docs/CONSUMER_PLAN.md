@@ -32,6 +32,23 @@ After the street rebuild the owner asked for these seven changes, all on the cus
 Third review (same day): a restaurant with several outlets is ONE card in Explore (it opens the nearest outlet and says "Also in <area>"; each dish names its area); the walk-in no longer hides the mouse arrow (the owner's stylesheet hides it because the owner's kitchen draws its own round cursor; the customer's kitchen shows the arrow, a hand over a dish, a grab hand while dragging); the street's door goes straight into the kitchen.
 Not done: the two empty plots have no restaurant, people and vehicles are still missing, and the two ordinary restaurants have no photos yet.
 
+## Fourth review: the Explore layout, one flow into the kitchen, and why the app felt slow (2026-11-29)
+**Explore.** The view switch (Restaurants, Dishes, Map) and the Walk the street banner now come first, then the five restaurants, once each; nothing repeats them underneath (a search or a filter lists what it found instead).
+
+**One flow.** Tapping Enter in the street is one movement: the street walks up to the door, the owner's door leaves swing open, and the real kitchen dissolves in through the open doorway while its own camera pushes in (a warm glow at the midpoint). The kitchen is fetched (`/api/customer/walk`) and built under the street while the visitor looks at a door (and it stops drawing frames while it waits), so nothing is built during the walk; there is no page load and no second door. Browser Back and the kitchen's arrow both return to the street where it was left. A phone builds the kitchen a moment later; if a kitchen cannot be fetched or is never ready, the old way (a page of its own) is the fallback. The brown room behind the street's doorway is never shown any more.
+
+**Why it was slow and glitchy (measured on the Vercel preview from this machine, and locally):**
+1. The street downloaded 15.8 MB of pictures (14.6 MB of textures saved at near-maximum JPEG quality) and the browser asked about every one again on every visit (`max-age=0, must-revalidate` is the default for files in /public). The street was ready after 12 s on a warm network and about 45 s on a cold one, behind a blank screen that said "Warming up the kitchen".
+2. Every tap on a customer screen waited for the server to build the next screen (420 ms for Orders and You, 850 ms for a restaurant) and nothing on the screen changed meanwhile, which feels like a freeze.
+3. Every page carried the whole English text catalog twice (127 KB in the page data and again in the code); the page data is re-sent on every live refresh.
+4. The live connection kept running in hidden tabs and refreshed the page up to four times a second after any change anywhere.
+5. The street redrew its shadow map on every frame although the street does not move, and had no way to lighten itself on a weaker machine.
+6. Walking from the street into a kitchen was a full page load plus a second 3D scene being built, with a blank cream screen in between.
+
+**What changed:** textures re-saved (14.3 MB to 3.8 MB, `scripts/optimise-street-assets.mjs`); pictures kept by the browser (`/street` a day, `/kitchen` an hour, then shown at once while a fresh copy is checked); a real progress bar for the street; a thin bar and a dimmed screen the instant a link is tapped (`NavProgress`); no English catalog sent to English visitors (127 KB less per page and per refresh); a hidden tab holds no live connection and refreshes at most once a second; shadows redrawn only when the walker has moved a few metres; the street measures its own frame rate and drops to the lighter look by itself (no shadows, no mirror road) when it cannot keep up; small shopfront pictures on the Explore cards (110 KB to 20 KB each); the kitchen built ahead and the one-flow entrance above.
+`scripts/perf-street.ts` measures the street (frame times standing, walking and walking in, and the time to the kitchen).
+**Still true:** the preview keeps its demo data in each server instance's memory (so it can reset after the instance sleeps) and a page takes a fresh trip to a server each time (about 150 to 400 ms once warm, about a second after a long idle). A shared database for the preview would fix the first; it needs access to the Vercel and Supabase accounts.
+
 ## Decisions made on your behalf overnight (change any of them)
 | Topic | What I chose | Why |
 |---|---|---|

@@ -9,7 +9,7 @@ import { I18nProvider } from "@/components/I18n";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { TestRibbon } from "@/components/TestRibbon";
 import { getLocale, getT } from "@/lib/i18n/server";
-import { messagesFor } from "@/lib/i18n/catalog";
+import { clientMessagesFor } from "@/lib/i18n/catalog";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {hasOfficialFonts && <link rel="stylesheet" href="/fonts/official-fonts.css" />}
       </head>
       <body className="min-h-screen flex flex-col">
-        <I18nProvider locale={locale} dict={messagesFor(locale)}>
+        <I18nProvider locale={locale} dict={clientMessagesFor(locale)}>
           <ServiceWorker />
           <TestRibbon />
           <LiveProvider>

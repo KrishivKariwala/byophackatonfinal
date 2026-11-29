@@ -51,7 +51,13 @@ const LAYER = "z-[90]"; // sheets sit above the full-screen walk
  * listed today. A dish on offer carries today's real price and stock; one that is not is shown in grey ("Nothing listed right now"). Tap a dish to see it and reserve it right there. The plain menu page is one tap away at all times ("Animations off"), and is used by itself when
  * the device cannot draw 3D or the person has asked for reduced motion.
  */
-export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromStreet = false }: { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string }; /** arrived by tapping Enter in the Walking Street: the door then pushes itself open */ fromStreet?: boolean }) {
+/**
+ * `embed`: the walk-in is opening INSIDE the Walking Street's own screen (no page change): the kitchen is built under the street while the customer is still walking up to the
+ * door, stays invisible until `reveal`, then fades in with the kitchen's own push-in, and "back" returns to the street. Without it the walk-in is its own page, entered through
+ * the owner's door.
+ */
+export interface WalkEmbed { reveal: boolean; onReady: () => void; onBack: () => void }
+export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, embed }: { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string }; embed?: WalkEmbed }) {
   const { t, locale, fmt } = useT();
   const router = useRouter();
   const plainHref = `/c/restaurant/${restaurant.outletId}`;
@@ -69,16 +75,13 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
   const [also, setAlso] = useState(false);
   const [credits, setCredits] = useState(false);
   const [viewer, setViewer] = useState<number | null>(null);
-  const [veil, setVeil] = useState(fromStreet); // (arrived from the street: its light covers the screen until the kitchen is drawn)
   const [grabbing, setGrabbing] = useState(false);
-  useEffect(() => { if (!fromStreet) return; const h = setTimeout(() => setVeil(false), 15000); return () => clearTimeout(h); }, [fromStreet]);
   const [hover, setHover] = useState<number | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
   const [portrait, setPortrait] = useState(false);
   const [paused, setPaused] = useState(false);
-  useEffect(() => { if (!veil || !ready) return; const h = setTimeout(() => setVeil(false), 800); return () => clearTimeout(h); }, [veil, ready]);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const tags = useRef<(HTMLElement | null)[]>([]);
@@ -88,17 +91,18 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
   const lookStart = useRef<{ x: number; y: number; lx: number; ly: number; touch: boolean } | null>(null);
   const padHeld = useRef<{ x: number; y: number } | null>(null);
   const lookTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // walking in is remembered (the menu page then opens the walk by itself, once per visit; Back from the walk must stay on the menu, however the walk was entered)
+  const rememberWalk = () => { store.set(WALK_PREF, "on"); try { sessionStorage.setItem(`sap-walk-auto-${restaurant.outletId}`, "1"); } catch { /* ignore */ } };
   const api = useRef<WalkApi>({ progress: { current: 0 }, focus: { current: null }, look: { current: { x: 0, y: 0 } }, enter: { current: 0 }, busy: { current: false }, rest: { current: null }, shift: { current: { x: 0.17, y: 0 } } }).current;
 
   // ---- can this device walk in? (no 3D or reduced motion: the plain menu page)
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!webglOk() || reduce) { router.replace(plainHref); return; }
-    store.set(WALK_PREF, "on");
-    try { sessionStorage.setItem(`sap-walk-auto-${restaurant.outletId}`, "1"); } catch { /* ignore */ } // Back from the walk must stay on the menu, however the walk was entered
-    // the owner's door, every time you come to it from a menu or Explore: the shopfront at dusk, the doors swing open, you walk in. From the Walking Street you have just walked through
-    // this restaurant's door, so the kitchen opens straight away (no second door).
-    if (fromStreet) { api.enter.current = 1; setPhase("walk"); } else setPhase("door");
+    if (!embed) rememberWalk(); // (a kitchen built ahead under the street has not been walked into yet: it remembers nothing until the reveal)
+    // the owner's door, every time you come to it from a menu or Explore: the shopfront at dusk, the doors swing open, you walk in. Opened inside the Walking Street you have just
+    // walked through this restaurant's door, so the kitchen is already there under the street (no second door): it waits, closed (enter = 0), for the reveal.
+    if (embed) setPhase("walk"); else setPhase("door");
     Promise.all(live.fonts.load.map((f) => document.fonts.load(f.font, f.text))).then(() => setFontsReady(true)).catch(() => setFontsReady(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -124,7 +128,15 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
     sibs.forEach((e) => e.setAttribute("inert", ""));
     return () => sibs.forEach((e) => e.removeAttribute("inert"));
   }, []);
-  useEffect(() => { if (phase === "walk") scroller.current?.focus({ preventScroll: true }); }, [phase]);
+  useEffect(() => { if (phase === "walk" && !embed) scroller.current?.focus({ preventScroll: true }); }, [phase, embed]);
+  // built under the street and waiting for its door: it stops drawing frames once it is ready (a second scene would otherwise double the work of every frame), and starts again at the reveal
+  useEffect(() => {
+    if (!embed) return;
+    if (ready && !embed.reveal) { const h = setTimeout(() => setPaused(true), 700); return () => clearTimeout(h); }
+    setPaused(false);
+  }, [embed, embed?.reveal, ready]);
+  // the reveal: the camera pushes in through the doorway (the same opening move the owner's door ends with) and the keyboard comes into the kitchen
+  useEffect(() => { if (!embed?.reveal) return; api.enter.current = 1; rememberWalk(); scroller.current?.focus({ preventScroll: true }); }, [embed?.reveal, api]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- walking and looking (as the owner's kitchen does)
   const focusDish = useCallback((i: number, walk: boolean) => {
@@ -167,12 +179,13 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
   const vars = { ["--k-brand" as string]: theme.colors.brand, ["--k-dark" as string]: theme.colors.brandDark, ["--k-accent" as string]: theme.colors.accent, ["--k-cream" as string]: theme.colors.cream, ["--k-wood" as string]: theme.colors.wood, ["--k-ink" as string]: theme.colors.ink, ["--k-brass" as string]: theme.colors.brass };
 
   return (
-    <div ref={root} data-kt={theme.id} className="k-root fixed inset-0 z-[60] overflow-hidden" style={vars}>
+    <div ref={root} data-kt={theme.id} className={`k-root fixed inset-0 overflow-hidden ${embed ? "z-[36]" : "z-[60]"}`} inert={embed ? !embed.reveal : undefined} data-embedded={embed ? "true" : undefined}
+      style={vars}>
       {sceneOn && (
         <>
           <KitchenScene theme={live} api={api} tags={tags} eventSource={root} fontsReady={fontsReady} portrait={portrait} paused={paused} dim={dim}
             onTap={(i) => { if (!dragged.current) focusDish(i, true); }} onPlate={(i) => { if (!dragged.current) setViewer(i); }}
-            onAutoFocus={(i) => focusDish(i, false)} onUnfocus={() => closeSheet(false)} onHover={setHover} onReady={() => setReady(true)} />
+            onAutoFocus={(i) => focusDish(i, false)} onUnfocus={() => closeSheet(false)} onHover={setHover} onReady={() => { setReady(true); embed?.onReady(); }} />
           <div className="k-vignette pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" />
           {/* the scroll track: scroll or swipe anywhere to walk; drag sideways to look around */}
           <div ref={scroller} data-k-bg role="region" tabIndex={0} aria-label={aria} className="k-scene-area absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain", cursor: hover != null ? "pointer" : grabbing ? "grabbing" : "grab" /* (the owner's stylesheet hides the arrow here because the owner's kitchen draws its own round cursor; the customer's kitchen has none, so the arrow stays) */ }}
@@ -210,7 +223,9 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
       {/* top bar */}
       {phase !== "door" && phase !== "boot" && (
         <header data-k-ui data-k-bg className="pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-wrap items-center gap-1.5 p-2.5 sm:gap-2 sm:p-3">
-          <Link href={plainHref} aria-label={t("cx.w.back")} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></Link>
+          {embed
+            ? <button type="button" onClick={embed.onBack} aria-label={t("cx.w.backStreet")} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></button>
+            : <Link href={plainHref} aria-label={t("cx.w.back")} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></Link>}
           <b className="k-display hidden px-1 text-xl text-white sm:block" style={{ textShadow: "0 2px 10px #000" }}>{restaurant.name}</b>
           <span className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border-2 px-4 text-sm font-extrabold shadow-lg" style={{ background: "var(--k-brand)", borderColor: "var(--k-brass)", color: brandInk }}>{restaurant.area}</span>
           {extras.length > 0 && (
@@ -254,8 +269,6 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
       {(phase === "walk" || phase === "door") && phase === "walk" && (
         <button type="button" data-k-ui data-k-bg onClick={() => setCredits(true)} className="absolute bottom-3 right-3 z-20 min-h-[44px] rounded-full bg-black/55 px-3.5 text-xs font-bold text-white hover:bg-black/70">{t("kitchen.credits")}</button>
       )}
-      {/* the doorway light of the street stays until the kitchen has drawn, then fades away */}
-      {veil && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[96] grid place-items-center bg-[#fff3d6]" style={{ opacity: ready ? 0 : 1, transition: "opacity .7s ease-out" }}><span className="text-sm font-bold text-[#6b4a1e]">{t("kitchen.loading")}</span></div>}
       {phase === "door" && <EntryDoor theme={live} onAwake={() => setPaused(false)} onOpening={() => { api.enter.current = 1; }} onDone={() => setPhase("walk")} onSkip={() => { api.enter.current = 1; setPhase("walk"); }} />}
       {phase === "door" && <div data-k-ui className="absolute left-2.5 top-2.5 z-[95] sm:left-3 sm:top-3"><Link href={plainHref} aria-label={t("cx.w.back")} className="grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></Link></div>}
       <p className="sr-only" aria-live="polite">{hover != null && live.dishes[hover] ? t(live.dishes[hover].nameKey) : ""}</p>

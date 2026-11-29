@@ -34,7 +34,7 @@ export function Rig({ shops, api, doorOpen, entering, reduce, onNearest, onEnter
       camera.position.copy(pos); tmp.current.position.copy(pos); tmp.current.lookAt(door.x + side * 3, 1.35, door.z); // looks at the door, then through it
       camera.quaternion.slerp(tmp.current.quaternion, Math.min(1, dt * 7));
       doorOpen.current[entering] = smooth((t - 0.3) / 0.28);
-      onEnterProgress(smooth((t - 0.62) / 0.38));
+      onEnterProgress(smooth((t - 0.38) / 0.42)); // (the kitchen dissolves in while the door is still opening and the camera is in the doorway)
       if (t >= 1 && !st.done) { st.done = true; onEntered(); }
       return;
     }

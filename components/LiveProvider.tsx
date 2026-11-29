@@ -20,23 +20,29 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let es: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout>;
+    const close = () => { es?.close(); es = null; clearTimeout(retry); };
     const open = () => {
+      if (es || document.hidden) return;
       es = new EventSource("/api/stream");
       es.onopen = () => setConnected(true);
       es.onmessage = (m) => {
         const e = JSON.parse(m.data) as LiveEvent;
         listeners.current.forEach((fn) => fn(e));
+        // refetch what the page shows, but not more than about once a second, and never for a tab nobody is looking at
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => router.refresh(), 250);
+        timer.current = setTimeout(() => { if (!document.hidden) router.refresh(); }, 700);
       };
       es.onerror = () => {
         setConnected(false);
-        es?.close();
-        retry = setTimeout(open, 2000);
+        close();
+        retry = setTimeout(open, 3000);
       };
     };
+    // a hidden tab holds no connection (a server is kept busy for each one); coming back opens it again and shows what changed meanwhile
+    const visibility = () => { if (document.hidden) { close(); setConnected(false); } else { open(); router.refresh(); } };
+    document.addEventListener("visibilitychange", visibility);
     open();
-    return () => { es?.close(); clearTimeout(retry); };
+    return () => { document.removeEventListener("visibilitychange", visibility); close(); };
   }, [router]);
 
   const subscribe = useCallback((fn: Listener) => {
