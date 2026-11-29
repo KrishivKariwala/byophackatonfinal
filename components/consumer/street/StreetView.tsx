@@ -181,23 +181,25 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   }, [revealed, resetKitchen]);
   // the street comes back where it was left (scroll position, the shop in view)
   useEffect(() => { if (streetGone || mode !== "3d") return; const el = scroller.current; if (el) requestAnimationFrame(() => { el.scrollTop = api.progress.current * Math.max(1, el.scrollHeight - el.clientHeight); }); }, [streetGone, mode, api]);
+  // (plain values, so that a refresh of the page's data, which hands over a new list of shops, does not make the kitchen that was built for this door be let go and built again)
+  const nearId = near != null ? shops[near]?.outletId : undefined, nearWalk = near != null && !!shops[near]?.canWalk;
   // ahead of time: the kitchen of the restaurant in view (its data and pictures), the code of the kitchen once the street is drawn and the machine is idle, and, on a machine that can
   // afford it, the kitchen itself, built (and then resting) under the street once the visitor has been looking at one door for a moment, so that walking in has nothing left to build
   useEffect(() => {
     if (mode !== "3d" || !ready || streetGone) return;
-    const shop = near != null ? shops[near] : null; if (!shop?.canWalk) return;
-    loadWalk(shop.outletId).then((d) => { if (d) for (const dish of d.theme.dishes) { const im = new Image(); im.decoding = "async"; im.src = dish.plate; } }); // (its plates are then already in the browser)
+    if (!nearId || !nearWalk) return;
+    loadWalk(nearId).then((d) => { if (d) for (const dish of d.theme.dishes) { const im = new Image(); im.decoding = "async"; im.src = dish.plate; } }); // (its plates are then already in the browser)
     void import("../CustomerWalk"); void import("./../walk/scene/KitchenScene"); // (the kitchen's code starts arriving the moment the street is drawn)
     if (quality !== "high" || reduce || entering != null) return;
     // the first kitchen is built almost at once (a moment after the street opens, when nobody has started to use it yet); after that, once the visitor has stopped at a door
     const dwell = firstKitchen.current ? 500 : 1000;
-    const h = setTimeout(() => { loadWalk(shop.outletId).then((d) => { if (d && enteringRef.current == null) { firstKitchen.current = false; setKitchenReady(false); setKitchen(d); setMountKitchen(true); } }); }, dwell);
+    const h = setTimeout(() => { loadWalk(nearId).then((d) => { if (d && enteringRef.current == null) { firstKitchen.current = false; setKitchenReady(false); setKitchen(d); setMountKitchen(true); } }); }, dwell);
     return () => {
       clearTimeout(h);
       // the visitor has walked on (not into a door): the kitchen built for the last door is let go
       if (enteringRef.current == null) { setKitchen(null); setMountKitchen(false); setKitchenReady(false); }
     };
-  }, [mode, ready, near, shops, loadWalk, streetGone, quality, reduce, entering]);
+  }, [mode, ready, nearId, nearWalk, loadWalk, streetGone, quality, reduce, entering]);
   // the sound of the weather, only after the sound button has been tapped
   useEffect(() => { if (!(mode === "3d" && sound)) { amb.current?.stop(); amb.current = null; return; } amb.current = amb.current ?? makeAmbience(); amb.current.start(look.rain); return () => undefined; }, [mode, sound, look.rain]);
   useEffect(() => () => { amb.current?.stop(); amb.current = null; }, []);
