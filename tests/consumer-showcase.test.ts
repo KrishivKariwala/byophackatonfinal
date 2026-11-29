@@ -55,6 +55,30 @@ describe("the five restaurants a customer sees on the test version", () => {
   });
 });
 
+describe("a restaurant with several outlets is one card", () => {
+  it("Explore lists each restaurant once: one group per restaurant, opening the nearest outlet and naming where else it has food", async () => {
+    await store.resetStore(db0());
+    const r = await explore.explore({ ...ORIGIN, radiusKm: 25 });
+    const names = r.groups.map((g) => g.name);
+    expect(new Set(names).size).toBe(names.length); // no restaurant twice
+    const crumb = r.groups.find((g) => /Crumb/.test(g.name))!;
+    expect(crumb.areas).toHaveLength(2); // Koramangala and Indiranagar
+    expect(crumb.areas[0]).toBe(crumb.area); // the card's own area first
+    expect(crumb.area).toBe("Koramangala"); // the nearest outlet to the visitor
+    const dists = crumb.items.map((i) => i.distanceKm ?? 99);
+    expect(crumb.distanceKm).toBeCloseTo(Math.min(...dists), 5);
+    expect(crumb.itemCount).toBeGreaterThanOrEqual(4); // the dishes of both outlets are on the one card
+    expect(new Set(crumb.items.map((i) => i.x.area)).size).toBe(2);
+  });
+  it("from the other side of the city the same restaurant is still one card, now opening the other outlet", async () => {
+    await store.resetStore(db0());
+    const r = await explore.explore({ lat: 12.9784, lng: 77.6408, radiusKm: 25 }); // Indiranagar
+    const crumb = r.groups.filter((g) => /Crumb/.test(g.name));
+    expect(crumb).toHaveLength(1);
+    expect(crumb[0].areas).toHaveLength(2);
+  });
+});
+
 describe("the top of Explore", () => {
   it("always has all five restaurants, the three with a kitchen first, whether or not a dish is listed", async () => {
     await store.resetStore(db0());

@@ -68,7 +68,7 @@ export function timing(item: ExploreItem, t: (k: string, v?: Record<string, stri
   return { text: x.opensInMin >= 90 ? t("cx.opensAt", { when: fmt.window(item.windowStart, item.windowEnd).split("–")[0] }) : t("cx.opensIn", { n: x.opensInMin }), urgent: false };
 }
 
-export function DishCard({ item, compact = false }: { item: ExploreItem; compact?: boolean }) {
+export function DishCard({ item, compact = false, showArea = false }: { item: ExploreItem; compact?: boolean; /** the card is inside a restaurant with more than one outlet: say which area this dish is in */ showArea?: boolean }) {
   const { t, fmt } = useT();
   const tm = timing(item, t, fmt);
   const low = item.qtyAvailable <= 2;
@@ -86,6 +86,7 @@ export function DishCard({ item, compact = false }: { item: ExploreItem; compact
             <h3 className="line-clamp-2 text-sm font-bold leading-snug text-ink">{item.title}</h3>
           </div>
         ) : <h3 className="sr-only">{item.title}</h3>}
+        {compact && showArea && <p className="flex items-center gap-1 truncate text-[11px] font-semibold text-muted"><MapPin size={11} aria-hidden="true" className="shrink-0" />{hoodLabel(t, item.x.area)}</p>}
         {!compact && (
           <p className="truncate text-xs text-muted">
             {item.x.restaurantName.replace(/\s*\(Demo\)\s*$/, "")} · {hoodLabel(t, item.outlet.neighbourhood)}{item.distanceKm !== undefined ? ` · ${t("cx.km", { n: item.distanceKm.toFixed(1) })}` : ""}
@@ -121,6 +122,7 @@ export function RestaurantCard({ g }: { g: RestaurantGroup }) {
             <h2 className="truncate text-base font-extrabold text-ink">{plain}</h2>
             <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{hoodLabel(t, g.area)}{g.distanceKm !== undefined ? ` · ${t("cx.km", { n: g.distanceKm.toFixed(1) })}` : ""}</span>
+              {g.areas.length > 1 && <span className="font-semibold text-burgundy">{t("cx.alsoIn", { areas: g.areas.slice(1).map((a) => hoodLabel(t, a)).join(", ") })}</span>}
               {g.rating !== null && <span className="inline-flex items-center gap-0.5"><Star size={11} aria-hidden="true" className="fill-current" /><span className="sr-only">{t("cx.ratingWord")} </span>{g.rating.toFixed(1)} ({g.ratingCount})</span>}
             </span>
           </span>
@@ -132,7 +134,7 @@ export function RestaurantCard({ g }: { g: RestaurantGroup }) {
         {g.firstCloseMin !== null && g.firstCloseMin <= 45 && <span className="text-tomato">{t("cx.closesIn", { n: g.firstCloseMin })}</span>}
       </p>
       <ul className="-mx-3.5 mt-3 flex snap-x gap-3 overflow-x-auto px-3.5 pb-1 sm:-mx-4 sm:px-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4" aria-label={t("cx.dishesOf", { name: plain })}>
-        {g.items.map((it, i) => <li key={it.id} className={`flex shrink-0 md:shrink ${i >= 4 ? "md:hidden" : i === 3 ? "md:hidden lg:flex" : ""}`}><DishCard item={it} compact /></li>)}
+        {g.items.map((it, i) => <li key={it.id} className={`flex shrink-0 md:shrink ${i >= 4 ? "md:hidden" : i === 3 ? "md:hidden lg:flex" : ""}`}><DishCard item={it} compact showArea={g.areas.length > 1} /></li>)}
       </ul>
     </section>
   );

@@ -10,10 +10,10 @@ const smooth = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c 
 /** `look` is where the person has turned their head (yaw to the left is positive, pitch up is positive, in radians); `hold` is true while a finger or key is turning it, and `t` is when it last changed */
 export interface StreetApi { progress: { current: number }; look: { current: { x: number; y: number; hold: boolean; t: number } } }
 export const LOOK_YAW = 1.35, LOOK_PITCH = 0.62;
-const ENTER_SECONDS = 1.9;
+const ENTER_SECONDS = 2.6;
 
-/** the walker: scroll moves the camera down the street (a gentle sway as you go), turning toward the shop in view; drag (or the look pad, or the arrow keys) turns the head up, down, left and right; entering a shop walks up to its door, and the restaurant's own door scene takes over */
-export function Rig({ shops, api, entering, reduce, onNearest, onEnterProgress, onEntered, onReady }: { shops: StreetShop[]; api: StreetApi; entering: number | null; reduce: boolean; onNearest: (i: number | null) => void; onEnterProgress: (t: number) => void; onEntered: () => void; onReady: () => void }) {
+/** the walker: scroll moves the camera down the street (a gentle sway as you go), turning toward the shop in view; drag (or the look pad, or the arrow keys) turns the head up, down, left and right; entering a shop walks up to its door, pushes it open and goes in, and the restaurant's kitchen opens straight away (there is no second door) */
+export function Rig({ shops, api, doorOpen, entering, reduce, onNearest, onEnterProgress, onEntered, onReady }: { shops: StreetShop[]; api: StreetApi; doorOpen: React.MutableRefObject<number[]>; entering: number | null; reduce: boolean; onNearest: (i: number | null) => void; onEnterProgress: (t: number) => void; onEntered: () => void; onReady: () => void }) {
   const { camera, gl } = useThree();
   const s = useRef({ z: START, x: 0, yaw: 0, ly: 0, lp: 0, near: -2 as number | null, frames: 0, ready: false, t: 0, from: new THREE.Vector3(), q0: new THREE.Quaternion(), done: false, last: START });
   const tmp = useRef(new THREE.PerspectiveCamera()); // (a camera looks down its -z, a plain object down its +z: the helper has to be a camera)
@@ -26,13 +26,14 @@ export function Rig({ shops, api, entering, reduce, onNearest, onEnterProgress, 
     const portrait = cam.aspect < 0.9, wantFov = portrait ? 80 : 62;
     if (Math.abs(cam.fov - wantFov) > 0.1) { cam.fov += (wantFov - cam.fov) * Math.min(1, dt * 8); cam.updateProjectionMatrix(); }
     if (entering != null && shops[entering]) {
-      // walk up to the restaurant's front, facing it; then the street fades to the restaurant's own door
+      // walk up to the restaurant's door, push it open (the owner's own door leaves swing inward) and walk through it; the kitchen opens as the doorway light fills the screen
       st.t += dt / (reduce ? 0.05 : ENTER_SECONDS); const t = Math.min(1, st.t), side = shopSide(entering), z0 = shopZ(entering);
-      const A = new THREE.Vector3(side * (FRONT - 3.6), 1.6, z0), B = new THREE.Vector3(side * (FRONT - 1.7), 1.55, z0), door = new THREE.Vector3(side * FRONT, 1.5, z0);
-      const p1 = smooth(t / 0.62), p2 = smooth((t - 0.5) / 0.5);
+      const A = new THREE.Vector3(side * (FRONT - 2.2), 1.55, z0), B = new THREE.Vector3(side * (FRONT + 4.2), 1.5, z0), door = new THREE.Vector3(side * FRONT, 1.35, z0);
+      const p1 = smooth(t / 0.42), p2 = smooth((t - 0.5) / 0.5);
       const pos = t < 0.5 ? st.from.clone().lerp(A, p1) : A.clone().lerp(B, p2);
-      camera.position.copy(pos); tmp.current.position.copy(pos); tmp.current.lookAt(door.x, door.y, door.z);
+      camera.position.copy(pos); tmp.current.position.copy(pos); tmp.current.lookAt(door.x + side * 3, 1.35, door.z); // looks at the door, then through it
       camera.quaternion.slerp(tmp.current.quaternion, Math.min(1, dt * 7));
+      doorOpen.current[entering] = smooth((t - 0.3) / 0.28);
       onEnterProgress(smooth((t - 0.62) / 0.38));
       if (t >= 1 && !st.done) { st.done = true; onEntered(); }
       return;

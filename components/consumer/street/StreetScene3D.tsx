@@ -44,7 +44,7 @@ function StreetScene3DInner({ shops, look, api, eventSource, quality, reduce, so
         <Chairs shops={shops} />
         <Wires n={n} look={sc} shops={shops} />
         {rain && <><Rain look={sc} high={high} /><Splashes look={sc} high={high} /></>}
-        <Rig shops={shops} api={api} entering={entering} reduce={reduce} onNearest={onNearest} onEnterProgress={onEnterProgress} onEntered={onEntered} onReady={onReady} />
+        <Rig shops={shops} api={api} doorOpen={doorOpen} entering={entering} reduce={reduce} onNearest={onNearest} onEnterProgress={onEnterProgress} onEntered={onEntered} onReady={onReady} />
         <PostFX look={sc} high={high} />
       </Suspense>
     </Canvas>

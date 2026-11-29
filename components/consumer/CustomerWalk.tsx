@@ -69,12 +69,16 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
   const [also, setAlso] = useState(false);
   const [credits, setCredits] = useState(false);
   const [viewer, setViewer] = useState<number | null>(null);
+  const [veil, setVeil] = useState(fromStreet); // (arrived from the street: its light covers the screen until the kitchen is drawn)
+  const [grabbing, setGrabbing] = useState(false);
+  useEffect(() => { if (!fromStreet) return; const h = setTimeout(() => setVeil(false), 15000); return () => clearTimeout(h); }, [fromStreet]);
   const [hover, setHover] = useState<number | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
   const [portrait, setPortrait] = useState(false);
   const [paused, setPaused] = useState(false);
+  useEffect(() => { if (!veil || !ready) return; const h = setTimeout(() => setVeil(false), 800); return () => clearTimeout(h); }, [veil, ready]);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const tags = useRef<(HTMLElement | null)[]>([]);
@@ -92,7 +96,9 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
     if (!webglOk() || reduce) { router.replace(plainHref); return; }
     store.set(WALK_PREF, "on");
     try { sessionStorage.setItem(`sap-walk-auto-${restaurant.outletId}`, "1"); } catch { /* ignore */ } // Back from the walk must stay on the menu, however the walk was entered
-    setPhase("door"); // the owner's door, every time: the shopfront at dusk, the doors swing open, you walk in
+    // the owner's door, every time you come to it from a menu or Explore: the shopfront at dusk, the doors swing open, you walk in. From the Walking Street you have just walked through
+    // this restaurant's door, so the kitchen opens straight away (no second door).
+    if (fromStreet) { api.enter.current = 1; setPhase("walk"); } else setPhase("door");
     Promise.all(live.fonts.load.map((f) => document.fonts.load(f.font, f.text))).then(() => setFontsReady(true)).catch(() => setFontsReady(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -134,14 +140,14 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
   const closeSheet = useCallback((manual: boolean) => { if (manual) api.rest.current = api.progress.current; api.focus.current = null; setSheet(null); }, [api]);
   // looking around: drag with a mouse in any direction, or sideways with a finger (up and down with a finger is the walk), or hold the arrows of the look pad
   const settleLook = () => { if (lookTimer.current) clearTimeout(lookTimer.current); lookTimer.current = setTimeout(() => { api.look.current = { x: 0, y: 0 }; }, 2600); };
-  const onDown = (e: React.PointerEvent) => { dragged.current = false; lookStart.current = { x: e.clientX, y: e.clientY, lx: api.look.current.x, ly: api.look.current.y, touch: e.pointerType === "touch" }; if (lookTimer.current) clearTimeout(lookTimer.current); };
+  const onDown = (e: React.PointerEvent) => { dragged.current = false; lookStart.current = { x: e.clientX, y: e.clientY, lx: api.look.current.x, ly: api.look.current.y, touch: e.pointerType === "touch" }; if (lookTimer.current) clearTimeout(lookTimer.current); setGrabbing(true); };
   const onMove = (e: React.PointerEvent) => {
     const s = lookStart.current; if (!s || sheet != null) return;
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 6) dragged.current = true;
     if (s.touch ? Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy) * 0.8 : Math.abs(dx) > 3 || Math.abs(dy) > 3) api.look.current = { x: Math.max(-0.9, Math.min(0.9, s.lx + (dx / window.innerWidth) * 2.6)), y: s.touch ? s.ly : Math.max(-0.5, Math.min(0.5, s.ly + (dy / window.innerHeight) * 1.3)) };
   };
-  const onUp = () => { lookStart.current = null; settleLook(); };
+  const onUp = () => { lookStart.current = null; setGrabbing(false); settleLook(); };
   // the look pad: holding an arrow turns the head for as long as it is held
   useEffect(() => {
     if (phase !== "walk") return;
@@ -169,10 +175,10 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
             onAutoFocus={(i) => focusDish(i, false)} onUnfocus={() => closeSheet(false)} onHover={setHover} onReady={() => setReady(true)} />
           <div className="k-vignette pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" />
           {/* the scroll track: scroll or swipe anywhere to walk; drag sideways to look around */}
-          <div ref={scroller} data-k-bg role="region" tabIndex={0} aria-label={aria} className="k-scene-area absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}
+          <div ref={scroller} data-k-bg role="region" tabIndex={0} aria-label={aria} className="k-scene-area absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain", cursor: hover != null ? "pointer" : grabbing ? "grabbing" : "grab" /* (the owner's stylesheet hides the arrow here because the owner's kitchen draws its own round cursor; the customer's kitchen has none, so the arrow stays) */ }}
             onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); if (!moved && el.scrollTop > 30) setMoved(true);
               if (pending.current != null) { if (settle.current) clearTimeout(settle.current); settle.current = setTimeout(() => { const i = pending.current; pending.current = null; if (i != null) focusDish(i, false); }, 220); } }}
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => setGrabbing(false)}>
             <div style={{ height: `${Math.round(live.scrollPerDish * nDishes)}%` }} />
           </div>
           {/* each dish's tag: its name, today's price and how many are left, moved over the dish by the scene every frame */}
@@ -248,8 +254,9 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromS
       {(phase === "walk" || phase === "door") && phase === "walk" && (
         <button type="button" data-k-ui data-k-bg onClick={() => setCredits(true)} className="absolute bottom-3 right-3 z-20 min-h-[44px] rounded-full bg-black/55 px-3.5 text-xs font-bold text-white hover:bg-black/70">{t("kitchen.credits")}</button>
       )}
-      {fromStreet && <div aria-hidden="true" className="street-in pointer-events-none absolute inset-0 z-[96]" />}
-      {phase === "door" && <EntryDoor theme={live} auto={fromStreet ? 1100 : undefined} onAwake={() => setPaused(false)} onOpening={() => { api.enter.current = 1; }} onDone={() => setPhase("walk")} onSkip={() => { api.enter.current = 1; setPhase("walk"); }} />}
+      {/* the doorway light of the street stays until the kitchen has drawn, then fades away */}
+      {veil && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[96] grid place-items-center bg-[#fff3d6]" style={{ opacity: ready ? 0 : 1, transition: "opacity .7s ease-out" }}><span className="text-sm font-bold text-[#6b4a1e]">{t("kitchen.loading")}</span></div>}
+      {phase === "door" && <EntryDoor theme={live} onAwake={() => setPaused(false)} onOpening={() => { api.enter.current = 1; }} onDone={() => setPhase("walk")} onSkip={() => { api.enter.current = 1; setPhase("walk"); }} />}
       {phase === "door" && <div data-k-ui className="absolute left-2.5 top-2.5 z-[95] sm:left-3 sm:top-3"><Link href={plainHref} aria-label={t("cx.w.back")} className="grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></Link></div>}
       <p className="sr-only" aria-live="polite">{hover != null && live.dishes[hover] ? t(live.dishes[hover].nameKey) : ""}</p>
 

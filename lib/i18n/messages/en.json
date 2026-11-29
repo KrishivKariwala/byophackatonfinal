@@ -2192,6 +2192,7 @@
  "cx.w.notToday": "Not listed today",
  "cx.w.notTodayBody": "This one is not listed today. Follow {name} to hear when it is.",
  "cx.w.nothing": "Nothing listed right now",
+ "cx.alsoIn": "Also in {areas}",
  "cx.w.unavail": "Not available right now",
  "cx.w.howMany": "How many do you want to reserve?",
  "cx.w.menuPrice": "Menu price ₹{price}",

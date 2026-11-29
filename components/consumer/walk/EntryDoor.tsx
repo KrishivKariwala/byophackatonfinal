@@ -6,8 +6,8 @@ import { useT } from "@/components/I18n";
 
 /**
  * THE CUSTOMER'S COPY of the owner's entrance (components/kitchen/Door.tsx), kept apart so the owner's side never changes. It is the same door, the same push, the same
- * springs, the same walk through the doorway; the one difference is `auto`: a customer who has just tapped "Enter" in the Walking Street does not have to push a second
- * time, so the door gives itself a push after a moment (they can still push it sooner).
+ * springs, the same walk through the doorway. (A customer who walks in through a restaurant's door in the Walking Street does not meet this door at all: the street's own door
+ * was the entrance, and the kitchen opens straight away.)
  *
  * The entrance. The vendor stands in front of the restaurant at dusk and PUSHES the door open.
  *
@@ -38,7 +38,7 @@ function bell() {
 }
 const buzz = (ms: number) => { try { const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation; if (ua && !ua.hasBeenActive) return; navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
-export function EntryDoor({ theme, onAwake, onOpening, onDone, onSkip, auto }: { theme: KitchenTheme; onAwake: () => void; onOpening: () => void; onDone: () => void; onSkip: () => void; /** push the door by itself after this many milliseconds */ auto?: number }) {
+export function EntryDoor({ theme, onAwake, onOpening, onDone, onSkip }: { theme: KitchenTheme; onAwake: () => void; onOpening: () => void; onDone: () => void; onSkip: () => void }) {
   const { t } = useT();
   // the shopfront picture, the two door leaves and where they are (picture pixels) come from the restaurant's theme
   const { w: IW, h: IH, leaf: LEAF, dir: IMG, fills: bg, glows, plateTop, spill: spillBg } = theme.door, portraitW = theme.door.portraitW ?? 0.34;
@@ -148,14 +148,6 @@ export function EntryDoor({ theme, onAwake, onOpening, onDone, onSkip, auto }: {
     const key = (e: KeyboardEvent) => { if ((e.target as HTMLElement)?.closest?.("button")) return; if (e.key === "Enter" || e.key === " " || e.key === "ArrowUp") { e.preventDefault(); pushOpen(); } };
     window.addEventListener("keydown", key);
     return () => { el?.removeEventListener("wheel", wheel); window.removeEventListener("keydown", key); };
-  }, []);
-
-  // arrived by tapping "Enter" in the street: the door opens by itself after a moment
-  useEffect(() => {
-    if (auto == null) return;
-    const h = setTimeout(() => pushOpen(), auto);
-    return () => clearTimeout(h);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the door appears
   }, []);
 
   return (

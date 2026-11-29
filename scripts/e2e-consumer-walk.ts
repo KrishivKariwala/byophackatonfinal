@@ -87,6 +87,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   await p.waitForSelector(".k-skip", { timeout: 40000 }); ok(true, tag("the door is there every time the walk is opened (the owner's own door, never skipped)"));
   await p.click(".k-skip"); await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 }); await p.waitForTimeout(2500);
   // looking around in the kitchen: the look pad is there (up, down, left, right, centre) and turns the view
+  const cur = await p.locator("[data-k-bg][role=region]").first().evaluate((el) => getComputedStyle(el).cursor); ok(cur !== "none" && cur !== "", tag(`the mouse arrow is not hidden in the kitchen (cursor: ${cur})`));
   const lp = p.getByRole("group", { name: "Look around" }); ok(await lp.isVisible() && (await lp.getByRole("button").count()) === 5, tag("the kitchen has the look pad (up, down, left, right and centre)"));
   const also = p.getByRole("button", { name: /Also today/ }); ok(await also.isVisible(), tag("dishes that are not signature dishes are offered under 'Also today'"));
   await also.click(); const ad = p.getByRole("dialog"); await ad.waitFor(); ok(await ad.getByText("Filter coffee flask").first().isVisible(), tag("...with the other live dish"));

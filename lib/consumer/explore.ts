@@ -50,7 +50,8 @@ export interface ExploreMeta {
 export type ExploreItem = EnrichedListing & { x: ExploreMeta };
 
 export interface RestaurantGroup {
-  key: string; outletId: string; name: string; area: string; distanceKm?: number;
+  key: string; /** the outlet the card opens: the nearest one that has a dish today */ outletId: string; name: string; area: string; distanceKm?: number;
+  /** every area the restaurant has a dish in today, the card's own area first (a restaurant with several outlets is ONE card) */ areas: string[];
   rating: number | null; ratingCount: number;
   tile: string; tileInk: string; themed: boolean; walkIn: boolean;
   popularity: number; bestDiscount: number; itemCount: number; unitsLeft: number;
@@ -134,7 +135,7 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
         opensInMin: Math.max(0, Math.round((start - nowMs) / 60_000)),
         nextDrop: nextDrop(stepsBy.get(l.id), l, nowMs),
         popularity: pop.get(key) ?? 0,
-        restaurantKey: `${key}:${l.outletId}`, restaurantName: name, area: outletArea(e.outlet),
+        restaurantKey: key, restaurantName: name, area: outletArea(e.outlet),
         tile: look.tile, tileInk: look.ink, themed: !!look.theme,
         flags: dietFlags(l),
         rating,
@@ -251,25 +252,28 @@ export async function explore(p: ExploreParams): Promise<ExploreResult> {
   const limit = Math.min(120, Math.max(1, Math.floor(num(p.limit, 60))));
   const page = sorted.slice(offset, offset + limit).map(pub);
 
-  // restaurants in the order their first dish appears
+  // restaurants in the order their first dish appears; a restaurant with several outlets is ONE group (its card opens the nearest outlet and says where else it has food)
   const groups: RestaurantGroup[] = [];
   const at = new Map<string, RestaurantGroup>();
   for (const it of sorted) {
     let g = at.get(it.x.restaurantKey);
     if (!g) {
       g = {
-        key: it.x.restaurantKey, outletId: it.outletId, name: it.x.restaurantName, area: it.x.area, distanceKm: it.distanceKm,
+        key: it.x.restaurantKey, outletId: it.outletId, name: it.x.restaurantName, area: it.x.area, areas: [it.x.area], distanceKm: it.distanceKm,
         rating: it.x.rating, ratingCount: it.vendor.ratingCount ?? 0,
         tile: it.x.tile, tileInk: it.x.tileInk, themed: it.x.themed, walkIn: it.x.themed,
         popularity: bucket(it.x.popularity), bestDiscount: 0, itemCount: 0, unitsLeft: 0, firstCloseMin: null, items: [],
       };
       at.set(it.x.restaurantKey, g); groups.push(g);
     }
+    if (!g.areas.includes(it.x.area)) g.areas.push(it.x.area);
+    if (it.distanceKm !== undefined && (g.distanceKm === undefined || it.distanceKm < g.distanceKm - 1e-9)) { g.outletId = it.outletId; g.area = it.x.area; g.distanceKm = it.distanceKm; }
     g.itemCount++; g.unitsLeft += it.qtyAvailable; g.bestDiscount = Math.max(g.bestDiscount, it.x.discountPct);
     if (it.x.isOpen && (g.firstCloseMin === null || it.x.closesInMin < g.firstCloseMin)) g.firstCloseMin = it.x.closesInMin;
     if (g.items.length < 8) g.items.push(pub(it));
   }
 
+  for (const g of groups) g.areas = [g.area, ...g.areas.filter((a) => a !== g.area)];
   // in the default order, the restaurants with their own walk-in come first (the test version's three main restaurants)
   if (sort === "recommended" && !words.length) groups.sort((a, b) => Number(b.themed) - Number(a.themed));
 

@@ -177,11 +177,10 @@ async function laptopRun(browser: Browser, base: string) {
   await shot("4-enter-start");
   await three.getByRole("button", { name: /^(Enter|Menu)$/ }).click(); await p.waitForTimeout(1300); await shot("4-enter-door");
   await p.waitForURL(/\/c\/restaurant\/o_paris_1\/walk\?from=street/, { timeout: 20000 });
-  await p.waitForSelector(".k-door", { timeout: 40000 }); ok(true, tag("'Enter' walks up to the restaurant and shows the owner's own door (the same shopfront, doors and lanterns)"));
-  await shot("5-door");
-  await p.waitForSelector(".k-door", { state: "detached", timeout: 30000 }); await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 });
-  ok(true, tag("...which opens by itself (no second push to make) and walks into the 3D kitchen"));
-  await shot("6-inside");
+  await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 });
+  ok((await p.locator(".k-door").count()) === 0 && (await p.locator(".k-skip").count()) === 0, tag("'Enter' walks up to the door, pushes it open and goes in: straight into the kitchen, with no second door"));
+  await p.waitForTimeout(1500); await shot("5-inside");
+  ok((await p.getByRole("button", { name: "Animations off" }).isVisible()), tag("...the kitchen's own controls are there"));
 
   // searching inside the 3D street changes the shops under the camera (3 to 2 and back): the scene keeps drawing and nothing breaks
   await p.goto(base + "/c/street", { waitUntil: "domcontentloaded" }); await three.waitFor({ timeout: 30000 }); await ready(); await p.waitForTimeout(1200);

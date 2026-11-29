@@ -39,7 +39,10 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
     ok(!ribbon || !box || ribbon.y + ribbon.height <= box.y + 1, tag("the test-version label sits above the bar, not on top of it"));
   } else ok(!(await nav.isVisible()), tag("the laptop has no bottom bar"));
   await shot("1-explore");
-  const groups = await p.locator("section[aria-label]").count(); ok(groups >= 3, tag(`restaurants are shown with their dishes (${groups} restaurants)`));
+  const groups = await p.locator("section[aria-label]").count(); ok(groups >= 2, tag(`restaurants are shown with their dishes (${groups} restaurants)`));
+  const cardNames = await p.locator("section[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  ok(new Set(cardNames).size === cardNames.length, tag(`...each restaurant once, even with two outlets (${cardNames.join(", ")})`));
+  ok(await p.getByText(/Also in /).first().isVisible(), tag("...a restaurant with two outlets says where else it has food"));
   const total0 = await count(); ok(total0 >= 5,  tag(`the feed says how much there is (${total0} dishes)`));
   for (const b of await p.locator("main button:visible, main a:visible").all()) { const bb = await b.boundingBox(); if (bb && bb.height < 43.5 && bb.width < 300 && !(await b.evaluate((e) => e.closest("ul")?.getAttribute("aria-label")?.startsWith("Dishes from")))) { const txt = (await b.innerText().catch(() => "")).slice(0, 30); if (txt) throw new Error(tag(`tap target under 44px: "${txt}" (${Math.round(bb.height)}px)`)); } }
   console.log("PASS ", tag("tap targets are at least 44px"));

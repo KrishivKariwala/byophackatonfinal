@@ -219,7 +219,7 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
           <SceneBoundary onError={() => { setFailed(true); setMode("lane"); }}>
             <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} quality={quality} reduce={reduce} soon={t("cx.st.soon")} entering={entering} onEnter={(i) => { if (!dragged.current) start(i); }} onNearest={setNear} onReady={ready3d} onEnterProgress={progress} onEntered={entered} onThunder={thunder} />
           </SceneBoundary>
-          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[#0a0c1e]" style={{ opacity: 0 }} />
+          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[#fff3d6]" style={{ opacity: 0 }} />
           {/* the scroll track: scroll or swipe anywhere to walk down the street */}
           <div ref={scroller} role="region" tabIndex={0} aria-label={t("cx.st.threeAria")} className="absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}
             onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); }}
