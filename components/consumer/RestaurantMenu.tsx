@@ -101,7 +101,7 @@ export function RestaurantMenu({ sections, soldOut, theme, reserve, restaurant }
           <p className="mb-2 text-xs opacity-75">{t("cx.r.soldOutNote")}</p>
           <ul className="grid gap-2 md:grid-cols-2">
             {soldOut.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 rounded-2xl border border-line bg-sand/60 p-2.5">
+              <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-sand/60 p-2.5">
                 <TilePhoto title={s.title} restaurant={restaurant} tile="#6B4A4A" ink="#ffffff" src={s.imageUrl} compact className="h-14 w-14 shrink-0 rounded-lg" />
                 <span className="flex min-w-0 flex-1 items-center gap-1.5"><DietMark diet={s.diet} /><span className="truncate text-sm font-bold">{s.title}</span></span>
                 <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-muted">{t("cx.r.soldOutChip")}</span>

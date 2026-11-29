@@ -13,6 +13,10 @@ import { cancelQuote } from "@/lib/cancel";
 import { RULES } from "@/lib/rules";
 import { EtaButton } from "@/components/p2-customer";
 import { PassTools } from "@/components/consumer/PassTools";
+import { Rescued } from "@/components/consumer/Rescued";
+import { passportFor } from "@/lib/consumer/passport";
+import { kgFor } from "@/lib/impact-config";
+import { restaurantOf } from "@/lib/restaurant-name";
 import { isFlagOn } from "@/lib/p2/platform";
 import { getT } from "@/lib/i18n/server";
 import { statusLabel } from "@/components/i18n-helpers";
@@ -54,6 +58,8 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
   const review = db.reviews.find((x) => x.reservationId === r.id);
   const canReview = r.status === "Picked up" && !review && r.pickedUpAt && n <= Date.parse(r.pickedUpAt) + RULES.REVIEW_WINDOW_HOURS * 3600_000;
   const events = db.reservationEvents.filter((e) => e.reservationId === r.id);
+  const celebrate = r.status === "Picked up" && !!r.pickedUpAt && n - Date.parse(r.pickedUpAt) <= 7 * 86_400_000;
+  const pp = celebrate ? passportFor(db, me, n) : null;
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-8">
@@ -83,6 +89,7 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
           </p>
         )}
       </div>
+      {pp && <Rescued id={r.id} qty={r.qty} restaurant={restaurantOf(o, v.businessName).replace(/\s*\(Demo\)\s*$/, "")} kg={kgFor(r.qty)} total={pp.meals} streakWeeks={pp.streakWeeks} />}
       <div className="card flex flex-col gap-1.5 p-4 text-sm">
         <div className="flex items-center justify-between"><b>{shownName(v, o)}</b><StatusPill status={r.status} /></div>
         <p>{r.qty} × {l.title} · ₹{r.amount}{r.creditApplied ? <span className="text-muted"> {t("order.paidWithCredit", { amount: r.creditApplied })}</span> : null}</p>

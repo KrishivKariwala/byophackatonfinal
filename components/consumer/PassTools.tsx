@@ -74,12 +74,12 @@ export function PassTools({ refNo, code, shop, address, lat, lng, startMs, endMs
       const g = c.getContext("2d"); if (!g) throw new Error("no canvas");
       g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
       g.fillStyle = "#2a0a0a"; g.textAlign = "center";
-      g.font = "800 44px system-ui, sans-serif"; g.fillText(shop.slice(0, 28), 360, 90, 640);
+      g.font = "800 44px system-ui, sans-serif"; g.fillText(shop, 360, 90, 640);
       g.font = "600 28px system-ui, sans-serif"; g.fillText(windowText, 360, 140, 640);
       g.drawImage(img, 120, 190, 480, 480);
       g.font = "800 96px ui-monospace, Menlo, monospace"; g.fillText(code.split("").join(" "), 360, 790, 640);
       g.font = "600 26px system-ui, sans-serif"; g.fillText(t("cx.pass.pictureFoot", { ref: refNo }), 360, 860, 640);
-      g.font = "500 22px system-ui, sans-serif"; g.fillText(address.slice(0, 54), 360, 920, 640);
+      g.font = "500 22px system-ui, sans-serif"; g.fillText(address, 360, 920, 640);
       await new Promise<void>((done, fail) => c.toBlob((b) => { if (b) { save(`pickup-${refNo}.png`, b); done(); } else fail(new Error("no image")); }, "image/png"));
       setMsg(t("cx.pass.pictureSaved"));
     } catch { setMsg(t("cx.pass.pictureFailed")); }

@@ -114,3 +114,10 @@ html[data-sheet-open] .test-ribbon { display: none; }
 .street-rain[data-rain="2"] { animation-duration: 0.35s; opacity: .8; }
 @keyframes street-rain { from { background-position: 0 0, 0 0; } to { background-position: -14px 46px, -22px 71px; } }
 @media (prefers-reduced-motion: reduce) { .street-rain { animation: none; } }
+
+/* The "you saved N meals" moment after a pickup: a pop-in and a short shower of confetti (neither when motion is reduced). */
+@keyframes rescued-pop { from { transform: scale(.94); } to { transform: scale(1); } }
+@keyframes rescued-fall { from { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 1; } to { transform: translate3d(var(--dx), 190px, 0) rotate(var(--rot)); opacity: 0; } }
+.rescued-pop { animation: rescued-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rescued-bit { position: absolute; top: 0; left: var(--x); width: 8px; height: 12px; border-radius: 2px; background: var(--c); opacity: 0; animation: rescued-fall 1.7s ease-out var(--d) forwards; }
+@media (prefers-reduced-motion: reduce) { .rescued-pop { animation: none; } .rescued-bit { display: none; } }

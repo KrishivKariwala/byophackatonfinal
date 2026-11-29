@@ -167,5 +167,9 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const srv = process.env.BASE ? { base: process.env.BASE, stop: async () => undefined } : await startServer(3320, "e2e-consumer-orders", { VERCEL_ENV: "preview", WEATHER_DISABLE: "1" });
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"] });
   try { await run(browser, srv.base, "phone"); await run(browser, srv.base, "laptop"); console.log("\nAll consumer ordering, pass and alerts checks passed. Screenshots:", SHOTS); }
-  finally { await browser.close(); await srv.stop(); }
+  finally {
+    // however the run ended, put the demo clock back (it is shared by everyone using the same server)
+    try { const v = await browser.newContext(); await v.request.post(srv.base + "/api/auth/demo", { data: { userId: "u_paris" } }); await v.request.post(srv.base + "/api/demo", { data: { action: "clock", minutes: 0 } }); await v.close(); } catch { /* the server is already gone */ }
+    await browser.close(); await srv.stop();
+  }
 })().catch((e) => { console.error("FAIL", e); process.exit(1); });

@@ -53,6 +53,7 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
         await go(passHref); await check("pickup pass");
         if (await page.getByTestId("cx-pass-here").count()) await check("full-screen pass", async (p) => { await p.getByTestId("cx-pass-here").click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); });
       }
+      await go("/c/passport"); await check("rescue passport");
       await go("/c/restaurant/o_paris_1"); await check("dish sheet with the price alert open", async (p) => { await p.locator("button[aria-haspopup=dialog]").first().click(); await p.getByRole("dialog").waitFor({ timeout: 8000 }); await p.getByTestId("cx-pa-open").click(); await p.waitForTimeout(300); });
       // the Walking Street: its swipe lane with the plain list, its 3D street, a search street, the weather moods, an empty search
       for (const mode of ["lane", "3d"]) {

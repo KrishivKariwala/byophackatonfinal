@@ -9,7 +9,28 @@ Runs on the test branch `design/vendor-ux` behind `kitchenEnabled()` (preview an
 * Phase 3 (walk-in): built 2026-11-29/30: `/c/restaurant/<outletId>/walk`, the restaurant's own door and 3D kitchen with the whole signature menu (today's dishes carry live price and stock, the others are marked "Not on today"), a reserve sheet in the walk, "Also today" for other live dishes, "Animations off" remembered, automatic plain menu for no 3D / reduced motion.
 * Phase 4 (Walking Street): built 2026-11-29: `/c/street`. The most-ordered themed shops on one street (cap 10), a swipe lane on a phone (default) and a 3D street on a roomy laptop (a choice, remembered), a plain list of the same shops always, streets built by search (matching shops plus the other matching restaurants), Bangalore's real weather and time of day (Open-Meteo from our server for fixed coordinates, falls back to time of day; test-only switch Live / Rain / Sunny / Night), a Street tab (4 tabs) and a banner on Explore. Test deployments only, like the 3D kitchens.
 * Phase 5 (smooth ordering and automations): built 2026-11-29. "Your usual" on Explore and "Order again" on Orders (one tap, same checkout), the pickup pass at the counter (full-screen "I'm here" that keeps the screen on, calendar reminder file whose alert shows on the lock screen, the pass as a picture that works with no signal, a nudge when the phone is at the shop and has already allowed location), a kind no-show message (only says the food may reach charity when the restaurant donates leftovers), Alerts (`/c/alerts`: wishes and price waits kept on the phone and checked on open, places you follow), share a deal, English voice search. Not built, on purpose: push messages and a real wallet pass (need a server-side service), and "I'm here" does not tell the restaurant (that needs a vendor-side change).
-* Phase 6: in progress.
+* Phase 6 (delight and impact): built 2026-11-29. "You saved N meals" moment on an order after pickup (once with confetti, never with reduced motion; share, picture card, link to the passport), the rescue passport `/c/passport` (a stamp per restaurant, a gentle weekly streak that only counts up, places to stamp next, the neighbourhood's month shown as numbers only when at least 5 other people took part), a fix so weeks run Monday to Sunday (they used to roll over on Thursday), and a polish and performance pass over the whole consumer side (below).
+
+## Decisions made on your behalf overnight (change any of them)
+| Topic | What I chose | Why |
+|---|---|---|
+| Street on the live site | The Street tab, banner and page exist on test deployments only (`kitchenEnabled()`), like the 3D kitchens | The live site has no themed restaurants, so the street would be empty there |
+| Street on a laptop | Opens in 3D by itself on a roomy laptop; phones get the swipe lane; the choice is remembered; reduced motion, data saver and no WebGL always get the lane | Your rule: animation is a layer, plain is complete |
+| Weather | Open-Meteo from our server for fixed Bangalore coordinates, 10-minute cache, a failure is not retried for a minute, falls back to time of day; demo switch (Live, Rain, Sunny, Night) on test deployments | No customer data leaves the app |
+| Alerts | Kept on the customer's phone, checked when the app is open; no push messages | Push needs a server-side service; the preview's store is per instance |
+| "I'm here" | Opens a full-screen pass that keeps the screen on; it does not tell the restaurant | Telling the restaurant needs a vendor-side change (not touched) |
+| Lock-screen pass | A calendar reminder file (its alert shows on the lock screen) and the pass saved as a picture | A real wallet pass needs Apple and Google wallet setup |
+| Pay with one tap | "Your usual" and "Order again" reserve one portion and go to the same checkout; pay-at-pickup only when it was earned and used last time | Same rules as the full reserve box |
+| No-show message | Says the food may reach a charity only when the restaurant donates leftovers | No false claims |
+| Neighbourhood numbers | Shown only with at least 5 other people (so one neighbour's rescues cannot be worked out) | Privacy |
+| Voice search | English only (en-IN); Hindi and Kannada later | As you said |
+
+## Performance and polish review (end of Phase 6)
+* First-load JavaScript per consumer page (production build): Explore 170 kB, restaurant page 186 kB, walk-in 180 kB, Street 159 kB, order pass 162 kB, passport 147 kB, Alerts 151 kB, Impact 108 kB; the shared base is 103 kB. Three.js is fetched only when a 3D screen opens.
+* Every consumer screen was measured at 320, 390 and 1280 px in English, Hindi and Kannada (`scripts/audit-consumer-polish.ts`): no sideways scroll and no touch target under 44 px (one 1 px overflow in Kannada on the sold-out row was found and fixed).
+* Accessibility (axe, WCAG A and AA): 186 page checks in 3 languages on phone and laptop, none serious or critical.
+* Battery: the 3D street and the walk-in stop drawing when the door is closed or the tab is hidden; the rain and confetti stop with reduced motion; the wake lock is held only while the full-screen pass is open.
+* Not done: a real-device frame-rate test on a low-end phone (needs a physical phone); a push channel; real payments.
 
 ## Decisions (the owner's answers, 2026-11-29)
 | Topic | Decision |

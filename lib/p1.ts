@@ -211,7 +211,8 @@ interface ImpactStats { orders: number; meals: number; rupeesSaved: number; best
 
 const WEEK = 7 * 24 * 3600_000;
 const IST = 5.5 * 3600_000;
-const weekIndex = (ms: number) => Math.floor((ms + IST) / WEEK);
+/** weeks run Monday to Sunday, India time (the epoch was a Thursday, so shift by three days) */
+const weekIndex = (ms: number) => Math.floor((ms + IST + 3 * 24 * 3600_000) / WEEK);
 
 /** Pure: current and best streak of consecutive calendar weeks with at least one rescue. */
 export function weeklyStreaks(pickupMs: number[], nowMs: number) {
