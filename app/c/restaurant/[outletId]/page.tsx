@@ -28,6 +28,7 @@ import { reserveFor } from "@/lib/consumer/reserve";
 import { RestaurantMenu, type MenuTheme } from "@/components/consumer/RestaurantMenu";
 import { ExploreBackLink } from "@/components/consumer/ExploreBackLink";
 import { WalkInButton } from "@/components/consumer/WalkInButton";
+import { UnlistedMenu } from "@/components/consumer/UnlistedMenu";
 import { walkView } from "@/lib/consumer/walk";
 import { artOf } from "@/components/consumer/street/scene/art";
 
@@ -56,7 +57,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
   const vendor = db.vendors.find((x) => x.id === v.vendorId)!;
   const reserve = reserveFor(db, me, { payAtPickup: v.payAtPickup }, vendor.maxUnitsPerOrder, n, t);
   const walk = walkView(db, outletId, n);
-  const canWalk = !!walk && walk.dishes.length > 0;
+  const canWalk = !!walk; // a restaurant with its own kitchen can always be walked through (dishes not listed today show dimmed)
   const following = await isFollowing(me.id, v.vendorId);
   const others = v.siblings.filter((s) => s.outletId !== v.outletId);
 
@@ -107,7 +108,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
         </div>
 
         <div className="mt-5 flex flex-col gap-4">
-          {v.sections.length === 0 && (
+          {v.sections.length === 0 && !theme && (
             <div className="rounded-3xl border border-dashed border-line bg-white px-6 py-10 text-center text-ink">
               <p className="text-lg font-extrabold">{t("cx.r.empty.title")}</p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("cx.r.empty.body", { name: v.plain })}</p>
@@ -115,6 +116,8 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
             </div>
           )}
           {(v.sections.length > 0 || v.soldOut.length > 0) && <RestaurantMenu sections={JSON.parse(JSON.stringify(v.sections))} soldOut={v.soldOut} theme={mt} reserve={reserve} restaurant={v.name} />}
+          {/* a restaurant with its own kitchen: the signature dishes it has not listed today, in grey (so its menu is never empty) */}
+          {theme && walk && <UnlistedMenu dishes={theme.dishes.filter((_, i) => !walk.dishes.some((d) => d.index === i))} restaurant={v.plain} none={v.sections.length === 0} />}
         </div>
       </div>
     </div>

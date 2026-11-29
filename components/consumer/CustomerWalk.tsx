@@ -23,21 +23,23 @@ import type { WalkDish } from "@/lib/consumer/walk";
 import type { ExploreItem } from "@/lib/consumer/explore";
 import { useT } from "@/components/I18n";
 import { LanguageMenu } from "@/components/HeaderBar";
-import { Door } from "@/components/kitchen/Door";
-import { layoutFor } from "@/components/kitchen/scene/layouts";
-import type { WalkApi } from "@/components/kitchen/scene/constants";
+import { PhotoViewer } from "@/components/kitchen/PhotoViewer";
+import { LookPad } from "./LookPad";
+import { EntryDoor } from "./walk/EntryDoor";
+import { WalkDishSheet } from "./walk/WalkDishSheet";
+import { layoutFor } from "./walk/scene/layouts";
+import type { WalkApi } from "./walk/scene/constants";
 import { readableOn } from "@/lib/consumer/taxonomy";
-import { DishDetail, type ReserveCommon } from "./DishDetail";
-import { DishPicture, TilePhoto } from "./bits";
+import type { ReserveCommon } from "./DishDetail";
+import { DishPicture } from "./bits";
 import { Sheet } from "./Sheet";
 import { webglOk } from "./webgl";
 
 // Three.js is large: it is fetched only on this screen, only in the browser (WebGL does not exist on the server).
-const KitchenScene = dynamic(() => import("@/components/kitchen/scene/KitchenScene"), { ssr: false });
+const KitchenScene = dynamic(() => import("./walk/scene/KitchenScene"), { ssr: false });
 
 type Phase = "boot" | "door" | "walk";
 export const WALK_PREF = "sap-walk-anim";
-const DOOR_SEEN = "sap-walk-door";
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: the choice just is not remembered */ } },
@@ -45,11 +47,11 @@ const store = {
 const LAYER = "z-[90]"; // sheets sit above the full-screen walk
 
 /**
- * The customer's walk-in: the restaurant's own 3D kitchen (the same door and scene its owner walks), showing the dishes that are on offer today with their real
- * price and stock. Tap a dish to see it and reserve it right there. The plain menu page is one tap away at all times ("Animations off"), and is used by itself when
+ * The customer's walk-in: the restaurant's own 3D kitchen (a copy of the door and scene its owner walks, in ./walk), the whole kitchen every time, whether or not a dish is
+ * listed today. A dish on offer carries today's real price and stock; one that is not is shown in grey ("Nothing listed right now"). Tap a dish to see it and reserve it right there. The plain menu page is one tap away at all times ("Animations off"), and is used by itself when
  * the device cannot draw 3D or the person has asked for reduced motion.
  */
-export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showDoor, fromStreet = false }: { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string }; showDoor: boolean; /** arrived by walking through this restaurant's door in the Walking Street: the door is already behind you */ fromStreet?: boolean }) {
+export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, fromStreet = false }: { theme: KitchenTheme; dishes: WalkDish[]; extras: ExploreItem[]; reserve: ReserveCommon; restaurant: { outletId: string; name: string; area: string }; /** arrived by tapping Enter in the Walking Street: the door then pushes itself open */ fromStreet?: boolean }) {
   const { t, locale, fmt } = useT();
   const router = useRouter();
   const plainHref = `/c/restaurant/${restaurant.outletId}`;
@@ -60,10 +62,13 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
   const layout = useMemo(() => layoutFor(live), [live]);
   const byIndex = useMemo(() => new Map(dishes.map((d) => [d.index, d])), [dishes]);
   const nDishes = live.dishes.length;
+  const dim = useMemo(() => live.dishes.map((_, i) => !byIndex.has(i)), [live, byIndex]); // the dishes that are not listed today
+  const noneListed = dishes.length === 0;
   const [phase, setPhase] = useState<Phase>("boot");
   const [sheet, setSheet] = useState<number | null>(null); // the position of a signature dish in the kitchen (stable: it never shifts when stock changes)
   const [also, setAlso] = useState(false);
   const [credits, setCredits] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
   const [ready, setReady] = useState(false);
@@ -76,7 +81,8 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
   const dragged = useRef(false);
   const pending = useRef<number | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lookStart = useRef<{ x: number; y: number; lx: number; ly: number } | null>(null);
+  const lookStart = useRef<{ x: number; y: number; lx: number; ly: number; touch: boolean } | null>(null);
+  const padHeld = useRef<{ x: number; y: number } | null>(null);
   const lookTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const api = useRef<WalkApi>({ progress: { current: 0 }, focus: { current: null }, look: { current: { x: 0, y: 0 } }, enter: { current: 0 }, busy: { current: false }, rest: { current: null }, shift: { current: { x: 0.17, y: 0 } } }).current;
 
@@ -86,16 +92,20 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
     if (!webglOk() || reduce) { router.replace(plainHref); return; }
     store.set(WALK_PREF, "on");
     try { sessionStorage.setItem(`sap-walk-auto-${restaurant.outletId}`, "1"); } catch { /* ignore */ } // Back from the walk must stay on the menu, however the walk was entered
-    let seen = false; try { seen = sessionStorage.getItem(DOOR_SEEN) === "1"; } catch { /* no storage: show the door */ }
-    if (fromStreet) { try { sessionStorage.setItem(DOOR_SEEN, "1"); } catch { /* ignore */ } api.enter.current = 1; setPhase("walk"); }
-    else if (showDoor || !seen) setPhase("door"); else { api.enter.current = 1; setPhase("walk"); }
+    setPhase("door"); // the owner's door, every time: the shopfront at dusk, the doors swing open, you walk in
     Promise.all(live.fonts.load.map((f) => document.fonts.load(f.font, f.text))).then(() => setFontsReady(true)).catch(() => setFontsReady(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const fit = () => { const w = window.innerWidth; api.shift.current = w >= 820 ? { x: 0.17, y: 0 } : { x: 0, y: 0.2 }; setPortrait(w / window.innerHeight < 0.9); };
     fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit);
   }, [api]);
-  useEffect(() => { api.busy.current = sheet != null || also || credits; }, [api, sheet, also, credits]);
+  useEffect(() => { api.busy.current = sheet != null || also || credits || viewer != null; }, [api, sheet, also, credits, viewer]);
+  // (the preview-only "test version" label would sit on top of the dish card's button: it hides while the card is open, as it does for the other sheets)
+  useEffect(() => { if (sheet == null) return; document.documentElement.setAttribute("data-sheet-open", ""); return () => document.documentElement.removeAttribute("data-sheet-open"); }, [sheet]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && sheet != null && !also && !credits && viewer == null) closeSheet(true); };
+    window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
+  });
   // while the door is closed nothing in the kitchen can be seen: once drawn, stop drawing frames until the door is touched
   useEffect(() => {
     if (phase !== "door" || !ready) { if (phase !== "door") setPaused(false); return; }
@@ -122,14 +132,26 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
     open();
   }, [api, layout, nDishes]);
   const closeSheet = useCallback((manual: boolean) => { if (manual) api.rest.current = api.progress.current; api.focus.current = null; setSheet(null); }, [api]);
-  const onDown = (e: React.PointerEvent) => { dragged.current = false; lookStart.current = { x: e.clientX, y: e.clientY, lx: api.look.current.x, ly: api.look.current.y }; if (lookTimer.current) clearTimeout(lookTimer.current); };
+  // looking around: drag with a mouse in any direction, or sideways with a finger (up and down with a finger is the walk), or hold the arrows of the look pad
+  const settleLook = () => { if (lookTimer.current) clearTimeout(lookTimer.current); lookTimer.current = setTimeout(() => { api.look.current = { x: 0, y: 0 }; }, 2600); };
+  const onDown = (e: React.PointerEvent) => { dragged.current = false; lookStart.current = { x: e.clientX, y: e.clientY, lx: api.look.current.x, ly: api.look.current.y, touch: e.pointerType === "touch" }; if (lookTimer.current) clearTimeout(lookTimer.current); };
   const onMove = (e: React.PointerEvent) => {
     const s = lookStart.current; if (!s || sheet != null) return;
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 6) dragged.current = true;
-    if (Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy) * 0.8) api.look.current = { x: Math.max(-0.75, Math.min(0.75, s.lx + (dx / window.innerWidth) * 2.6)), y: Math.max(-0.22, Math.min(0.22, s.ly + (dy / window.innerHeight) * 0.9)) };
+    if (s.touch ? Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy) * 0.8 : Math.abs(dx) > 3 || Math.abs(dy) > 3) api.look.current = { x: Math.max(-0.9, Math.min(0.9, s.lx + (dx / window.innerWidth) * 2.6)), y: s.touch ? s.ly : Math.max(-0.5, Math.min(0.5, s.ly + (dy / window.innerHeight) * 1.3)) };
   };
-  const onUp = () => { lookStart.current = null; lookTimer.current = setTimeout(() => { api.look.current = { x: 0, y: 0 }; }, 2600); };
+  const onUp = () => { lookStart.current = null; settleLook(); };
+  // the look pad: holding an arrow turns the head for as long as it is held
+  useEffect(() => {
+    if (phase !== "walk") return;
+    let raf = 0, last = performance.now();
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now; const h = padHeld.current; if (!h) return;
+      const l = api.look.current; api.look.current = { x: Math.max(-0.9, Math.min(0.9, l.x + h.x * dt * 1.2)), y: Math.max(-0.5, Math.min(0.5, l.y + h.y * dt * 0.9)) };
+    };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [phase, api]);
 
   const animationsOff = () => { store.set(WALK_PREF, "off"); router.push(plainHref); };
   const sel = sheet != null ? (byIndex.get(sheet) ?? null) : null; // today's listing for the dish in the sheet, if it is still on offer
@@ -142,8 +164,8 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
     <div ref={root} data-kt={theme.id} className="k-root fixed inset-0 z-[60] overflow-hidden" style={vars}>
       {sceneOn && (
         <>
-          <KitchenScene theme={live} api={api} tags={tags} eventSource={root} fontsReady={fontsReady} portrait={portrait} paused={paused}
-            onTap={(i) => { if (!dragged.current) focusDish(i, true); }} onPlate={(i) => { if (!dragged.current) focusDish(i, true); }}
+          <KitchenScene theme={live} api={api} tags={tags} eventSource={root} fontsReady={fontsReady} portrait={portrait} paused={paused} dim={dim}
+            onTap={(i) => { if (!dragged.current) focusDish(i, true); }} onPlate={(i) => { if (!dragged.current) setViewer(i); }}
             onAutoFocus={(i) => focusDish(i, false)} onUnfocus={() => closeSheet(false)} onHover={setHover} onReady={() => setReady(true)} />
           <div className="k-vignette pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" />
           {/* the scroll track: scroll or swipe anywhere to walk; drag sideways to look around */}
@@ -160,15 +182,16 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
               return (
                 <div key={dish.id} data-k-ui className="k-tag" ref={(el) => { tags.current[i] = el; }}>
                   <button type="button" tabIndex={-1} onClick={() => focusDish(i, true)}
-                    className="flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border-2 py-1.5 pl-2.5 pr-3.5 shadow-[0_8px_22px_rgba(0,0,0,.45)]" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-ink)" }}>
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: dish.veg ? "#1a8f3c" : "#c0392b" }} />
+                    className="flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border-2 py-1.5 pl-2.5 pr-3.5 shadow-[0_8px_22px_rgba(0,0,0,.45)]"
+                    style={d ? { background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-ink)" } : { background: "#d6d3cd", borderColor: "#8f8a80", color: "#4d4a44", filter: "grayscale(1)" }}>
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: d ? (dish.veg ? "#1a8f3c" : "#c0392b") : "#8a867e" }} />
                     <span className="k-display text-[15px] leading-none">{t(dish.nameKey)}</span>
                     {d ? (
                       <>
                         <span className="text-xs font-bold">{fmt.inr(d.item.rescuePrice)}</span>
                         <span className="rounded-full px-1.5 text-[11px] font-extrabold" style={{ background: d.item.qtyAvailable <= 2 ? "#a81d1d" : "var(--k-brand)", color: d.item.qtyAvailable <= 2 ? "#fff" : brandInk }}>{t("cx.left", { n: d.item.qtyAvailable })}</span>
                       </>
-                    ) : <span className="rounded-full bg-black/10 px-1.5 text-[11px] font-extrabold">{t("cx.w.notToday")}</span>}
+                    ) : <span className="rounded-full bg-black/15 px-1.5 text-[11px] font-extrabold">{t("cx.w.notToday")}</span>}
                   </button>
                 </div>
               );
@@ -200,10 +223,15 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
 
       {phase === "walk" && sheet == null && !moved && (
         <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-1 px-4 text-center k-pop" style={{ textShadow: "0 2px 10px #000" }}>
-          <p className="text-sm font-bold text-white sm:text-base">{t("kitchen.hint.walk")}</p>
+          <p className="text-sm font-bold text-white sm:text-base">{noneListed ? t("cx.w.noneHint") : t("kitchen.hint.walk")}</p>
           <p className="text-xs font-semibold text-white/75">{t("kitchen.hint.look")}</p>
         </div>
       )}
+
+      {/* the look pad (up, down, left, right): out of the way while a dish card is open */}
+      {phase === "walk" && <LookPad testId="walk-look" hidden={sheet != null || also || credits || viewer != null} className="absolute bottom-20 right-2 z-30 sm:bottom-auto sm:right-4 sm:top-1/2 sm:-translate-y-1/2" data-k-ui
+        onHold={(x, y) => { if (lookTimer.current) clearTimeout(lookTimer.current); padHeld.current = { x, y }; }} onRelease={() => { padHeld.current = null; settleLook(); }}
+        onNudge={(x, y) => { const l = api.look.current; api.look.current = { x: Math.max(-0.9, Math.min(0.9, l.x + x * 0.3)), y: Math.max(-0.5, Math.min(0.5, l.y + y * 0.2)) }; settleLook(); }} onCentre={() => { api.look.current = { x: 0, y: 0 }; }} />}
 
       {/* dish dots: jump to a dish */}
       {phase === "walk" && (
@@ -221,21 +249,16 @@ export function CustomerWalk({ theme, dishes, extras, reserve, restaurant, showD
         <button type="button" data-k-ui data-k-bg onClick={() => setCredits(true)} className="absolute bottom-3 right-3 z-20 min-h-[44px] rounded-full bg-black/55 px-3.5 text-xs font-bold text-white hover:bg-black/70">{t("kitchen.credits")}</button>
       )}
       {fromStreet && <div aria-hidden="true" className="street-in pointer-events-none absolute inset-0 z-[96]" />}
-      {phase === "door" && <Door theme={live} onAwake={() => setPaused(false)} onOpening={() => { api.enter.current = 1; }} onDone={() => { try { sessionStorage.setItem(DOOR_SEEN, "1"); } catch { /* ignore */ } setPhase("walk"); }} onSkip={() => { api.enter.current = 1; try { sessionStorage.setItem(DOOR_SEEN, "1"); } catch { /* ignore */ } setPhase("walk"); }} />}
+      {phase === "door" && <EntryDoor theme={live} auto={fromStreet ? 1100 : undefined} onAwake={() => setPaused(false)} onOpening={() => { api.enter.current = 1; }} onDone={() => setPhase("walk")} onSkip={() => { api.enter.current = 1; setPhase("walk"); }} />}
       {phase === "door" && <div data-k-ui className="absolute left-2.5 top-2.5 z-[95] sm:left-3 sm:top-3"><Link href={plainHref} aria-label={t("cx.w.back")} className="grid h-11 w-11 place-items-center rounded-full border-2 shadow-lg" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)", color: "var(--k-brand)" }}><ChevronLeft size={20} aria-hidden="true" /></Link></div>}
       <p className="sr-only" aria-live="polite">{hover != null && live.dishes[hover] ? t(live.dishes[hover].nameKey) : ""}</p>
 
-      <Sheet open={sheet != null} layer={LAYER} onClose={() => closeSheet(true)} title={sheet != null ? (sel ? sel.item.title : t(live.dishes[sheet].nameKey)) : ""} labelledBy="cx-walk-dish-h">
-        {sheet != null && (sel
-          ? <DishDetail key={sel.item.id} item={sel.item} reserve={reserve} photo={live.dishes[sheet].photos[0]?.src} />
-          : (
-            <div className="flex flex-col gap-3">
-              <TilePhoto title={t(live.dishes[sheet].nameKey)} restaurant={restaurant.name} tile={theme.colors.brand} ink={brandInk} src={live.dishes[sheet].photos[0]?.src} className="aspect-[3/2] w-full rounded-2xl" />
-              <p className="rounded-xl bg-sand p-3 text-sm font-semibold text-ink">{t("cx.w.notTodayBody", { name: restaurant.name })}</p>
-              <Link href={plainHref} className="inline-flex min-h-[44px] items-center text-sm font-bold text-tomato underline">{t("cx.w.back")}</Link>
-            </div>
-          ))}
-      </Sheet>
+      {/* the card that rises at a dish: the owner's, with the customer's question ("how many do you want to reserve?"); grey when the dish is not listed today */}
+      {sheet != null && viewer == null && (
+        <WalkDishSheet key={sheet} dish={live.dishes[sheet]} name={t(live.dishes[sheet].nameKey)} about={t(live.dishes[sheet].aboutKey)} item={sel?.item ?? null} reserve={reserve} restaurant={restaurant.name}
+          onClose={() => closeSheet(true)} onPhotos={() => setViewer(sheet)} />
+      )}
+      {viewer != null && <PhotoViewer dish={live.dishes[viewer]} name={t(live.dishes[viewer].nameKey)} onClose={() => setViewer(null)} />}
       <Sheet open={also} layer={LAYER} onClose={() => setAlso(false)} title={t("cx.w.alsoTitle")} labelledBy="cx-walk-also-h">
         <p className="mb-3 text-sm text-muted">{t("cx.w.alsoNote", { name: restaurant.name })}</p>
         <ul className="flex flex-col gap-2">

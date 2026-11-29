@@ -51,7 +51,8 @@ export function Shop({ shop, i, look, api, onEnter, onHover, high }: { shop: Str
     if (spill.current) spill.current.opacity = Math.min(0.9, (0.28 + open * 0.5) * (0.35 + warm * 0.9));
     glows.current.forEach((m, k) => { if (m) m.opacity = (0.25 + 0.55 * look.lamps) * lit * (0.82 + Math.sin(t * (1.7 + k * 0.6) + i) * 0.18); });
   });
-  const enter = (e: { stopPropagation: () => void }) => { e.stopPropagation(); onEnter(i); };
+  // (a drag that turns the head and ends over a shop is not a tap on it: `delta` is how far the pointer moved between press and release)
+  const enter = (e: { stopPropagation: () => void; delta?: number }) => { e.stopPropagation(); if ((e.delta ?? 0) > 6) return; onEnter(i); };
   const over = () => { api.hover.current = i; document.body.style.cursor = "pointer"; onHover(i); };
   const out = () => { if (api.hover.current === i) api.hover.current = -1; document.body.style.cursor = ""; onHover(null); };
   useEffect(() => () => { document.body.style.cursor = ""; }, []);

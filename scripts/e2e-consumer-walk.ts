@@ -1,7 +1,8 @@
 /**
- * Phase 3 of the consumer side, in real Chrome (with the GPU on) on a production build: the walk-in. A restaurant with its own look and a signature dish on offer shows a
- * "Walk in" button; it leads through the restaurant's own door into its 3D kitchen, with today's dishes, their price and stock, and a sheet to reserve right there. The plain
- * menu is one tap away, remembered, and used by itself for restaurants without a look, with no dish on, and for people who ask for reduced motion.
+ * Phase 3 of the consumer side, in real Chrome (with the GPU on) on a production build: the walk-in. A restaurant with its own look shows a "Walk in" button (whether or not a
+ * dish is listed today); it leads through the restaurant's own door into its 3D kitchen, with today's dishes, their price and stock, a card ("how many do you want to reserve?")
+ * to reserve right there, and every dish that is not listed shown in grey. The plain menu is one tap away, remembered, and used by itself for restaurants without a look and
+ * for people who ask for reduced motion.
  * Usage: npm run build && npx tsx scripts/e2e-consumer-walk.ts        (BASE=http://localhost:3100 to use a running server)
  */
 import fs from "node:fs";
@@ -40,43 +41,53 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const walkIn = p.getByRole("link", { name: /Walk in/ });
   ok(await walkIn.isVisible(), tag("a restaurant with its own look and a signature dish on offer shows 'Walk in'"));
   const plainMenu = await p.getByRole("button", { name: /Laura panini/ }).count(); ok(plainMenu >= 1, tag("...above its ordinary menu, which is still all there"));
-  await p.goto(base + "/c/restaurant/o_smash_1", { waitUntil: "networkidle" }); ok((await p.getByRole("link", { name: /Walk in/ }).count()) === 0, tag("an outlet with no signature dish on today has no 'Walk in'"));
+  await p.goto(base + "/c/restaurant/o_smash_1", { waitUntil: "networkidle" }); ok((await p.getByRole("link", { name: /Walk in/ }).count()) >= 1, tag("an outlet with no signature dish on today still has 'Walk in' (its kitchen can always be walked)"));
+  ok(await p.getByTestId("unlisted-menu").isVisible() && (await p.getByTestId("unlisted-menu").getByText("Not available right now").count()) === 7, tag("...and its menu shows its 7 signature dishes in grey, 'Nothing listed right now', never an empty page"));
   await p.goto(base + "/c/restaurant/o_1", { waitUntil: "networkidle" }); ok((await p.getByRole("link", { name: /Walk in/ }).count()) === 0, tag("a restaurant without its own look has no 'Walk in'"));
-  for (const path of ["/c/restaurant/o_smash_1/walk", "/c/restaurant/o_1/walk"]) { await p.goto(base + path, { waitUntil: "networkidle" }); ok(/\/c\/restaurant\/o_(smash_1|1)$/.test(new URL(p.url()).pathname), tag(`${path} sends to the ordinary menu`)); }
+  await p.goto(base + "/c/restaurant/o_1/walk", { waitUntil: "networkidle" }); ok(/\/c\/restaurant\/o_1$/.test(new URL(p.url()).pathname), tag("a restaurant without its own look: the walk sends to the ordinary menu"));
+  await p.goto(base + "/c/restaurant/o_smash_1/walk", { waitUntil: "domcontentloaded" }); await p.waitForSelector(".k-skip", { timeout: 40000 }); ok(/\/c\/restaurant\/o_smash_1\/walk$/.test(new URL(p.url()).pathname), tag("an outlet with nothing listed is walked all the same: it opens its own door"));
   ok((await p.goto(base + "/c/restaurant/nope/walk"))?.status() === 404, tag("an unknown restaurant's walk is a 404"));
 
   // ---- through the door, into the kitchen
+  await p.evaluate(() => { try { localStorage.removeItem("sap-walk-anim"); sessionStorage.clear(); } catch { /* ignore */ } }); // (walking the empty Smash Guys kitchen above remembered "walk": forget it, so the menu page does not take us in by itself)
   await p.goto(base + "/c/restaurant/o_paris_1", { waitUntil: "networkidle" });
-  await p.evaluate(() => { try { localStorage.removeItem("sap-walk-anim"); } catch { /* ignore */ } });
-  await p.getByRole("link", { name: /Walk in/ }).click(); await p.waitForURL(/\/walk\?door=1/, { timeout: 15000 });
+  await p.getByRole("link", { name: /Walk in/ }).first().click(); await p.waitForURL(/\/walk\?door=1/, { timeout: 15000 });
   await p.waitForSelector(".k-skip", { timeout: 40000 }); ok(true, tag("'Walk in' leads to the restaurant's own door"));
   await shot("1-door");
   await p.click(".k-skip"); await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 }); await p.waitForTimeout(3500);
   ok(true, tag("past the door, the 3D kitchen draws"));
   const tags = p.locator(".k-tag button"); const nTags = await tags.count(); ok(nTags === 5, tag(`the walk shows the restaurant's whole signature menu (${nTags} dishes)`));
-  const notToday = await p.locator(".k-tag button").filter({ hasText: "Not on today" }).count(); ok(notToday === 3, tag(`the 3 signature dishes that are not on today are marked "Not on today"`));
+  const notToday = await p.locator(".k-tag button").filter({ hasText: "Not listed today" }).count(); ok(notToday === 3, tag(`the 3 signature dishes that are not on today are marked "Not listed today"`));
   const labels = await tags.evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/\s+/g, " ")));
   ok(labels.some((l) => /Laura/.test(l) && /₹150/.test(l) && /\d+ left/.test(l)) && labels.some((l) => /Mathieu/.test(l) && /₹195/.test(l) && /\d+ left/.test(l)), tag(`each dish carries its price and stock (${labels.join(" | ")})`));
   ok(!(await sideways()), tag("the walk fits the screen width"));
   await shot("2-walk");
   // a dish that is not on today: a plain notice, never someone else's dish
-  await p.getByRole("navigation", { name: "Today's dishes" }).getByRole("button", { name: /Not on today/ }).first().click();
-  const nd = p.getByRole("dialog"); await nd.waitFor({ timeout: 20000 }); ok(await nd.getByText(/not listed today/i).isVisible() && (await nd.getByRole("button", { name: /^Reserve/ }).count()) === 0, tag("a dish that is not on today opens a notice with nothing to reserve"));
-  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  await p.getByRole("navigation", { name: "Today's dishes" }).getByRole("button", { name: /Not listed today/ }).first().click();
+  const nd = p.getByRole("dialog"); await nd.waitFor({ timeout: 20000 });
+  ok(await nd.getByText("How many do you want to reserve?").isVisible() && (await nd.getAttribute("data-unavailable")) === "true", tag("a dish that is not on today opens the same card in grey, still asking 'how many do you want to reserve?'"));
+  ok(await nd.getByText(/Nothing listed right now/).isVisible() && await nd.getByRole("button", { name: "Not available right now" }).isDisabled() && (await nd.getByRole("button", { name: /^Reserve/ }).count()) === 0, tag("...with 'Not available right now' where Reserve would be, and nothing to reserve"));
+  await shot("2b-grey-card");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400); ok((await p.getByRole("dialog").count()) === 0, tag("...Escape closes it"));
   // reach a dish by its dot, open it
   await p.getByRole("navigation", { name: "Today's dishes" }).getByRole("button", { name: "Laura panini" }).click();
   const dlg = p.getByRole("dialog"); await dlg.waitFor({ timeout: 20000 });
   ok(await dlg.getByRole("heading", { level: 2 }).first().innerText().then((x) => /Laura/.test(x)), tag("a dish opens a sheet with its details"));
   await p.waitForTimeout(500);
   ok(await dlg.evaluate((d) => d.getBoundingClientRect().right <= document.documentElement.clientWidth + 0.5 && d.getBoundingClientRect().bottom <= innerHeight + 0.5), tag("the sheet fits the screen and sits above the walk"));
-  ok(await dlg.getByRole("button", { name: "Increase quantity" }).isVisible(), tag("it has the real reserve box"));
+  ok(await dlg.getByText("How many do you want to reserve?").isVisible() && await dlg.getByRole("button", { name: "More" }).isVisible() && await dlg.getByText("Pay now").isVisible(), tag("it asks how many to reserve, and has the real reserve box under it (payment, credit, total)"));
+  await dlg.getByRole("button", { name: "More" }).click(); ok((await dlg.getByRole("button", { name: /^Reserve/ }).innerText()).length > 0 && /2 × ₹150/.test(await dlg.innerText()), tag("changing the number changes the total (2 × ₹150)"));
+  await dlg.getByRole("button", { name: "Fewer" }).click();
   await shot("3-sheet");
   await dlg.getByRole("button", { name: /^Reserve/ }).click(); await p.waitForURL(/\/c\/checkout\//, { timeout: 25000 });
   ok(true, tag("reserving inside the walk goes straight to checkout"));
 
   // ---- other live dishes, and the way back
   await p.goto(base + "/c/restaurant/o_paris_1/walk", { waitUntil: "domcontentloaded" });
-  await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 }); await p.waitForTimeout(2500);
+  await p.waitForSelector(".k-skip", { timeout: 40000 }); ok(true, tag("the door is there every time the walk is opened (the owner's own door, never skipped)"));
+  await p.click(".k-skip"); await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 }); await p.waitForTimeout(2500);
+  // looking around in the kitchen: the look pad is there (up, down, left, right, centre) and turns the view
+  const lp = p.getByRole("group", { name: "Look around" }); ok(await lp.isVisible() && (await lp.getByRole("button").count()) === 5, tag("the kitchen has the look pad (up, down, left, right and centre)"));
   const also = p.getByRole("button", { name: /Also today/ }); ok(await also.isVisible(), tag("dishes that are not signature dishes are offered under 'Also today'"));
   await also.click(); const ad = p.getByRole("dialog"); await ad.waitFor(); ok(await ad.getByText("Filter coffee flask").first().isVisible(), tag("...with the other live dish"));
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);

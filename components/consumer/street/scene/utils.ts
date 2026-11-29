@@ -36,6 +36,15 @@ export function signTexture(i: number): THREE.CanvasTexture {
   return tex(c);
 }
 
+/** the hoarding on a plot that has no restaurant yet */
+export function soonTexture(text: string): THREE.CanvasTexture {
+  const c = canvas(512, 128), g = c.getContext("2d")!;
+  g.fillStyle = "#2a2b30"; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = "#f2e6c8"; g.globalAlpha = 0.5; g.lineWidth = 3; g.setLineDash([14, 10]); g.strokeRect(10, 10, 492, 108); g.setLineDash([]); g.globalAlpha = 1;
+  g.fillStyle = "#f2e6c8"; g.font = "800 58px system-ui, 'Noto Sans Kannada', 'Noto Sans Devanagari', 'Helvetica Neue', Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text.toUpperCase(), 256, 66, 450);
+  return tex(c);
+}
+
 /** striped shop awning */
 export function awningTexture(a: string, b: string): THREE.CanvasTexture {
   const c = canvas(256, 64), g = c.getContext("2d")!;

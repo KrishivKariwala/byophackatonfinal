@@ -3,6 +3,8 @@
  * The road runs away from you along -z. Shops alternate left and right, one every GAP metres, so there is always one shop to look at and a stretch of ordinary street
  * between; the camera walks down the middle of the road and stops AHEAD of the shop in view, so its front is seen at a slant, as when walking up a real street.
  */
+/** the street has five plots (zigzag, left then right); restaurants stand on the first plots and the rest are empty */
+export const PLOTS = 5;
 export const ROAD_HALF = 3.4;           // half the width of the tarmac
 export const WALK = 2.5;                // the pavement between the kerb and the shopfronts
 export const FRONT = ROAD_HALF + WALK;  // the line the fronts of the buildings stand on

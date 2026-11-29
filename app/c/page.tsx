@@ -1,7 +1,8 @@
 import { requirePage } from "@/lib/guard";
 import { getT } from "@/lib/i18n/server";
 import { sweep } from "@/lib/services";
-import { explore } from "@/lib/consumer/explore";
+import { buildItems, explore } from "@/lib/consumer/explore";
+import { featuredRestaurants } from "@/lib/consumer/showcase";
 import { fromSearchParams, originOf } from "@/lib/consumer/filters";
 import { kitchenEnabled } from "@/lib/kitchen-themes";
 import { readDb, now } from "@/lib/store";
@@ -35,9 +36,12 @@ export default async function CustomerHome({ searchParams }: { searchParams: Pro
   const un = usualFor(db, me, now(db));
   const usual = un?.item ? { listingId: un.item.id, title: un.item.title, restaurant: un.restaurant, price: un.item.rescuePrice, original: un.item.originalPrice, left: un.item.qtyAvailable, picks: un.picks, method: un.method, credit: un.credit } : null;
   const followsLive = liveFollows(db, me, now(db)).length;
+  // the test version's five restaurants, always shown at the top of the default view (with or without a dish listed today)
+  const plainView = !f.q.trim() && !f.diets.length && !f.cuisines.length && !f.avoid.length && !f.category && !f.openNow && !f.closingSoon && !f.surpriseOnly && f.minPrice == null && f.maxPrice == null && f.minRating == null && f.minDiscount == null && !f.after && !f.by;
+  const featured = kitchenEnabled() && plainView ? featuredRestaurants(db, buildItems(db, { lat: 12.95, lng: 77.62 }, now(db))) : [];
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} street={kitchenEnabled()} uid={me.id} usual={usual} followsLive={followsLive} />
+      <ExploreView initial={f} initialResult={JSON.parse(JSON.stringify(result))} hasMapKey={Boolean(process.env.NEXT_PUBLIC_MAPS_API_KEY)} street={kitchenEnabled()} uid={me.id} usual={usual} followsLive={followsLive} featured={JSON.parse(JSON.stringify(featured))} />
     </div>
   );
 }

@@ -105,8 +105,8 @@ async function phoneRun(browser: Browser, base: string) {
   await p.waitForSelector(".k-skip", { timeout: 40000 }); ok(true, tag("a shop with dishes on offer opens its own door"));
   await p.goto(base + "/c/street", { waitUntil: "networkidle" });
   const smash = p.getByRole("article", { name: "Smash Guys" }); await smash.scrollIntoViewIfNeeded();
-  await smash.getByRole("link", { name: "Enter" }).click(); await p.waitForURL(/\/c\/restaurant\/o_smash_1$/, { timeout: 20000 });
-  ok(true, tag("a shop with no signature dish on offer opens its menu page instead"));
+  await smash.getByRole("link", { name: "Enter" }).click(); await p.waitForURL(/\/c\/restaurant\/o_smash_1\/walk\?door=1/, { timeout: 20000 });
+  await p.waitForSelector(".k-skip", { timeout: 40000 }); ok(true, tag("a shop with nothing listed opens its door too (its kitchen is always walked)"));
 
   // ---- the smallest phone
   await p.setViewportSize({ width: 320, height: 640 }); await p.goto(base + "/c/street", { waitUntil: "networkidle" });
@@ -134,12 +134,36 @@ async function laptopRun(browser: Browser, base: string) {
   ok((await cta().innerText()).length > 0, tag(`the shop in view is offered at the bottom (${await cta().innerText()})`));
   await shot("1-3d");
   const firstName = await cta().innerText();
-  await three.getByRole("region", { name: /Walking Street in 3D/ }).evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" as ScrollBehavior })); await p.waitForTimeout(2500);
+  // (progress 0.53 of the street's five plots puts the third restaurant in view)
+  await three.getByRole("region", { name: /Walking Street in 3D/ }).evaluate((el) => el.scrollTo({ top: 0.53 * (el.scrollHeight - el.clientHeight), behavior: "instant" as ScrollBehavior })); await p.waitForTimeout(2500);
   const lastName = await cta().innerText(); ok(lastName !== firstName, tag(`scrolling walks down the street to another shop (${firstName} → ${lastName})`));
+  await shot("2-3d-third");
+  await three.getByRole("region", { name: /Walking Street in 3D/ }).evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" as ScrollBehavior })); await p.waitForTimeout(2500);
+  ok((await three.locator("[aria-live=polite] b").count()) === 0, tag("at the far end there are two empty plots past the three restaurants: nothing to enter there"));
   await shot("2-3d-end");
-  const chips = three.getByRole("navigation", { name: "Jump to a shop" }).getByRole("button"); ok((await chips.count()) === 3, tag("a row of shop names jumps along the street"));
+  const chips = three.getByRole("navigation", { name: "Jump to a shop" }).getByRole("button"); ok((await chips.count()) === 3, tag("a row of shop names jumps along the street (three restaurants on a street of five plots)"));
   await chips.first().click(); await p.waitForTimeout(2500); ok((await cta().innerText()) === firstName, tag("...jumping back to the first shop"));
   const noWide = await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth); ok(noWide, tag("no sideways scroll"));
+
+  // looking around: drag (any direction), the look pad, the arrow keys; it settles back by itself
+  const look = async () => ((await p.evaluate(`window.__street()`)) as { look: { yaw: number; pitch: number } }).look;
+  await chips.first().click(); await p.waitForTimeout(2500);
+  const L0 = await look(); ok(Math.abs(L0.yaw) < 0.05 && Math.abs(L0.pitch) < 0.05, tag("the view starts straight ahead"));
+  await p.mouse.move(640, 400); await p.mouse.down(); await p.mouse.move(800, 440, { steps: 8 }); await p.waitForTimeout(500);
+  const L1 = await look(); ok(L1.yaw > 0.15 && L1.pitch > 0.03, tag(`dragging the street with the mouse turns the view left and up (yaw ${L1.yaw.toFixed(2)}, pitch ${L1.pitch.toFixed(2)})`));
+  await p.mouse.move(380, 330, { steps: 10 }); await p.waitForTimeout(500); await p.mouse.up();
+  const L2 = await look(); ok(L2.yaw < -0.1 && L2.pitch < -0.02, tag(`...and dragging the other way turns it right and down (yaw ${L2.yaw.toFixed(2)}, pitch ${L2.pitch.toFixed(2)})`));
+  await three.getByRole("button", { name: "Look straight ahead" }).click(); await p.waitForTimeout(1200);
+  const L3 = await look(); ok(Math.abs(L3.yaw) < 0.05 && Math.abs(L3.pitch) < 0.05, tag("the centre of the look pad brings the view straight again"));
+  const pad = three.getByRole("group", { name: "Look around" }); const up = pad.getByRole("button", { name: "Look up" }); const ub = (await up.boundingBox())!;
+  await p.mouse.move(ub.x + ub.width / 2, ub.y + ub.height / 2); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
+  const L4 = await look(); ok(L4.pitch > 0.15, tag(`holding 'Look up' on the look pad looks up (pitch ${L4.pitch.toFixed(2)})`));
+  const lb = (await pad.getByRole("button", { name: "Look left" }).boundingBox())!; await p.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
+  ok((await look()).yaw > 0.2, tag("...'Look left' looks left"));
+  await three.getByRole("region", { name: /Walking Street in 3D/ }).focus(); await three.getByRole("button", { name: "Look straight ahead" }).click(); await p.waitForTimeout(1000);
+  await three.getByRole("region", { name: /Walking Street in 3D/ }).focus(); await p.keyboard.press("ArrowRight"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(500);
+  ok((await look()).yaw < -0.2, tag("the arrow keys turn the head too (right arrow looks right)"));
+  await p.waitForTimeout(5200); const L5 = await look(); ok(Math.abs(L5.yaw) < 0.12, tag(`left alone for a few seconds, the view settles back to the road ahead (yaw ${L5.yaw.toFixed(2)})`));
 
   // moods in 3D
   for (const [id, label] of [["rain", "rain"], ["night", "night"], ["clear", "sun"]] as const) {
@@ -152,9 +176,12 @@ async function laptopRun(browser: Browser, base: string) {
   await p.goto(base + "/c/street", { waitUntil: "domcontentloaded" }); await three.waitFor({ timeout: 30000 }); await ready(); await p.waitForTimeout(1200);
   await shot("4-enter-start");
   await three.getByRole("button", { name: /^(Enter|Menu)$/ }).click(); await p.waitForTimeout(1300); await shot("4-enter-door");
-  await p.waitForURL(/\/c\/restaurant\/o_paris_1\/walk\?from=street/, { timeout: 20000 }); ok(true, tag("'Enter' walks up to the shop's own door, opens it and goes in: the walk opens with the door already behind you"));
-  await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 }); ok((await p.locator(".k-skip").count()) === 0, tag("...straight into the 3D kitchen, with no second door to push"));
-  await shot("5-inside");
+  await p.waitForURL(/\/c\/restaurant\/o_paris_1\/walk\?from=street/, { timeout: 20000 });
+  await p.waitForSelector(".k-door", { timeout: 40000 }); ok(true, tag("'Enter' walks up to the restaurant and shows the owner's own door (the same shopfront, doors and lanterns)"));
+  await shot("5-door");
+  await p.waitForSelector(".k-door", { state: "detached", timeout: 30000 }); await p.waitForFunction(`typeof window.__kitchen === "function"`, null, { timeout: 90000 });
+  ok(true, tag("...which opens by itself (no second push to make) and walks into the 3D kitchen"));
+  await shot("6-inside");
 
   // searching inside the 3D street changes the shops under the camera (3 to 2 and back): the scene keeps drawing and nothing breaks
   await p.goto(base + "/c/street", { waitUntil: "domcontentloaded" }); await three.waitFor({ timeout: 30000 }); await ready(); await p.waitForTimeout(1200);

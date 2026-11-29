@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense, memo, useMemo, useRef } from "react";
 import type { StreetShop } from "@/lib/consumer/street";
 import type { StreetLook } from "./look";
-import { START } from "./geometry";
+import { PLOTS, START } from "./geometry";
 import { Buildings } from "./scene/Buildings";
 import { Ground } from "./scene/Ground";
 import { PostFX } from "./scene/PostFX";
@@ -16,6 +16,7 @@ import { Rain, SkyAndLight, Splashes } from "./scene/Weather";
 export type { StreetApi } from "./scene/Rig";
 export interface StreetSceneProps {
   shops: StreetShop[]; look: StreetLook; api: StreetApi; eventSource: React.RefObject<HTMLElement | null>; quality: "high" | "low"; reduce: boolean;
+  /** the words painted in the scene, in the visitor's language */ soon: string;
   /** the shop being walked into, if any */ entering: number | null;
   onEnter: (i: number) => void; onNearest: (i: number | null) => void; onReady: () => void; onEnterProgress: (t: number) => void; onEntered: () => void; onThunder?: () => void;
 }
@@ -23,11 +24,12 @@ export interface StreetSceneProps {
 /**
  * The Walking Street in 3D: a real street under a photographed sky, with each restaurant's own shopfront (from the vendor side) standing between ordinary buildings,
  * lit by the weather of the moment: rain that falls and splashes, wet tarmac that mirrors the lights, lightning in a storm, lamps and lit windows after dark.
- * You walk it by scrolling, and walk into a shop through its own door.
+ * You walk it by scrolling, look around by dragging, and walk into a restaurant through its own door. The street has five plots: the restaurants that have their own kitchen stand
+ * on the first ones (left, right, left) and the rest are empty.
  */
-function StreetScene3DInner({ shops, look, api, eventSource, quality, reduce, entering, onEnter, onNearest, onReady, onEnterProgress, onEntered, onThunder }: StreetSceneProps) {
-  const high = quality === "high", sc = look.scene, n = shops.length;
-  const doorOpen = useRef<number[]>(Array.from({ length: n }, () => 0)), hover = useRef(-1);
+function StreetScene3DInner({ shops, look, api, eventSource, quality, reduce, soon, entering, onEnter, onNearest, onReady, onEnterProgress, onEntered, onThunder }: StreetSceneProps) {
+  const high = quality === "high", sc = look.scene, n = PLOTS, count = shops.length;
+  const doorOpen = useRef<number[]>(Array.from({ length: count }, () => 0)), hover = useRef(-1);
   const shopApi = useMemo<ShopApi>(() => ({ doorOpen, hover }), []);
   const rain = look.rain > 0 && !reduce;
   return (
@@ -36,13 +38,13 @@ function StreetScene3DInner({ shops, look, api, eventSource, quality, reduce, en
       <Suspense fallback={null}>
         <SkyAndLight look={sc} shadows={high} onFlash={onThunder} />
         <Ground n={n} look={sc} high={high} />
-        <Buildings shops={shops} look={sc} high={high} />
+        <Buildings shops={shops} look={sc} soon={soon} />
         {shops.map((s, i) => <Shop key={s.themeId} shop={s} i={i} look={sc} api={shopApi} onEnter={onEnter} onHover={() => undefined} high={high} />)}
         <Lamps n={n} look={sc} />
         <Chairs shops={shops} />
         <Wires n={n} look={sc} shops={shops} />
         {rain && <><Rain look={sc} high={high} /><Splashes look={sc} high={high} /></>}
-        <Rig shops={shops} api={api} doorOpen={doorOpen} entering={entering} reduce={reduce} onNearest={onNearest} onEnterProgress={onEnterProgress} onEntered={onEntered} onReady={onReady} />
+        <Rig shops={shops} api={api} entering={entering} reduce={reduce} onNearest={onNearest} onEnterProgress={onEnterProgress} onEntered={onEntered} onReady={onReady} />
         <PostFX look={sc} high={high} />
       </Suspense>
     </Canvas>

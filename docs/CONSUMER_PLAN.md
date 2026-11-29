@@ -20,6 +20,17 @@ The first Street was flat painted cards in an empty scene. It was rebuilt:
 * **Photos:** a signature dish of a restaurant with its own look shows that restaurant's own photo everywhere (Explore, restaurant page, results), and the restaurant page opens with its real shopfront.
 * Credits and licences: `public/street/CREDITS.md`. 21 MB of files.
 
+## Five restaurants, always walkable (2026-11-29, second review)
+After the street rebuild the owner asked for these seven changes, all on the customer side and on test deployments only:
+1. **The three main restaurants are always there.** Explore opens with "Our restaurants": Paris Panini, Smash Guys and The Pizza Bakery (their own shopfront pictures, a "Walk in" button, and "Nothing listed right now" when no dish is listed), then two ordinary restaurants. A restaurant page for one of the three also lists its signature dishes that are not listed today, in grey, with the menu price. In the list of restaurants the themed ones come first.
+2. **Five restaurants, not the whole demo list** (`lib/consumer/showcase.ts`): the three above plus Crumb & Co. Bakery and Masala Lane Kitchen (colour tiles until photos are added). Everything a customer can browse (Explore, search, the street, Decide for me, alerts) is limited to these five. The other demo restaurants are unchanged for vendors, charities and admins, and on the live site nothing is hidden.
+3. **No random shops on the street.** The tailor, fruit and grocery boards, lit open shops and awnings are gone: ordinary buildings are flats and offices with a front door and windows.
+4. **A street of five plots, zigzag** (left, right, left, right, left): the three restaurants take the first three, the other two plots are empty buildings with their shutters down and a "Coming soon" hoarding. A search leaves more plots empty.
+5. **Looking around works in the 3D street:** drag with the mouse (any direction) or a finger (sideways; up and down is the walk), hold the arrows of the look pad (up, down, left, right, centre), or use the arrow keys (Shift for up and down). The view settles back to the road after a few seconds.
+6. **Enter = the owner's own animation.** The street walks up to the restaurant and fades to the restaurant's own door (a copy of the owner's door in `components/consumer/walk/EntryDoor.tsx`): the same shopfront at dusk, doors, springs, bell and walk through the doorway, which opens by itself after a moment (it can be pushed sooner), then the owner's 3D kitchen (a copy in `components/consumer/walk/scene`, because the owner's files must not change). The whole kitchen is walked even with no dish listed: dishes that are not listed are in grey, without steam, with "Not listed today" on their tag.
+7. **The dish card asks the customer's question.** The owner's card ("how many portions to list: 4, 8, 12") becomes "How many do you want to reserve?" at today's price, with the real payment choice, credit and total under it; a dish that is not listed shows the same card in grey with the quantity switched off and "Not available right now".
+Not done: the two empty plots have no restaurant, people and vehicles are still missing, and the two ordinary restaurants have no photos yet.
+
 ## Decisions made on your behalf overnight (change any of them)
 | Topic | What I chose | Why |
 |---|---|---|

@@ -6,11 +6,13 @@ import { useT } from "@/components/I18n";
 
 type Res = { kind: "hold"; holdId: string } | { kind: "reservation"; reservationId: string };
 
-export function ReserveBox({ listingId, unitPrice, maxQty, payAtPickup, payAtPickupNote, activeCount, policy, creditBalance = 0, creditMaxPct = 50, maxActive = 3, holdMinutes = 5 }: { listingId: string; unitPrice: number; maxQty: number; payAtPickup: boolean; payAtPickupNote: string; activeCount: number; policy: string; creditBalance?: number; creditMaxPct?: number; maxActive?: number; holdMinutes?: number }) {
+export function ReserveBox({ listingId, unitPrice, maxQty, payAtPickup, payAtPickupNote, activeCount, policy, creditBalance = 0, creditMaxPct = 50, maxActive = 3, holdMinutes = 5, qtyControl }: { listingId: string; unitPrice: number; maxQty: number; payAtPickup: boolean; payAtPickupNote: string; activeCount: number; policy: string; creditBalance?: number; creditMaxPct?: number; maxActive?: number; holdMinutes?: number;
+  /** the walk-in asks "how many?" in its own card (in the restaurant's style): it owns the quantity, and this box leaves its own quantity row out */ qtyControl?: { qty: number; set: (n: number) => void } }) {
   const router = useRouter();
   const { t, fmt } = useT();
   const [useCredit, setUseCredit] = useState(true);
-  const [qty, setQty] = useState(1);
+  const [ownQty, setOwnQty] = useState(1);
+  const qty = qtyControl ? qtyControl.qty : ownQty, setQty = qtyControl ? qtyControl.set : setOwnQty;
   const [method, setMethod] = useState<"online" | "pay_at_pickup">("online");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -35,14 +37,14 @@ export function ReserveBox({ listingId, unitPrice, maxQty, payAtPickup, payAtPic
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      {!qtyControl && <div className="flex items-center justify-between">
         <span className="text-sm font-semibold">{t("listing.quantity")}</span>
         <div className="flex items-center gap-3">
           <button aria-label={t("listing.decrease")} className="h-11 w-11 rounded-full border-2 border-tomato text-xl text-tomato disabled:opacity-40" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>−</button>
           <b className="w-6 text-center text-lg" aria-live="polite">{qty}</b>
           <button aria-label={t("listing.increase")} className="h-11 w-11 rounded-full bg-tomato text-xl text-white disabled:opacity-40" disabled={qty >= capped} onClick={() => setQty(qty + 1)}>+</button>
         </div>
-      </div>
+      </div>}
       <fieldset className="flex flex-col gap-2">
         <legend className="label mb-1">{t("listing.payment")}</legend>
         <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 p-3 text-sm ${method === "online" ? "border-tomato bg-cream" : "border-line"}`}>

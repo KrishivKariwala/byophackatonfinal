@@ -9,7 +9,7 @@ import { walkView } from "./walk";
 import type { DB } from "../types";
 
 /**
- * The Walking Street: the restaurants with their own look, as shopfronts along one street, the most ordered first (completed pickups in the last 30 days), up to ten.
+ * The Walking Street: the restaurants with their own look, as shopfronts along one street, the most ordered first (completed pickups in the last 30 days), three of them on a street of five plots (the other two plots stay empty until more restaurants have their kitchen).
  * A search builds a street of just the shops that have a matching dish today, and lists the other matching restaurants (no walk-in) beside it.
  */
 export interface StreetShop {
@@ -18,7 +18,9 @@ export interface StreetShop {
   live: number; units: number; bestDiscount: number; matching: string[]; canWalk: boolean; open: boolean; rank: number;
 }
 export interface StreetView { shops: StreetShop[]; others: RestaurantGroup[]; q: string; total: number }
-export const STREET_MAX = 10;
+/** the street has five plots; only restaurants with a look of their own stand on it, the rest of the plots are empty */
+export const STREET_PLOTS = 5;
+export const STREET_MAX = STREET_PLOTS;
 
 export async function streetView(db: DB, q: string, nowMs = clockNow(db)): Promise<StreetView> {
   const words = tokens(q).filter((w) => !STOP_WORDS.has(w));
@@ -52,7 +54,8 @@ export async function streetView(db: DB, q: string, nowMs = clockNow(db)): Promi
       shops.push({
         themeId, outletId, name, facade: `${theme.door.dir}/facade.webp`, facadeW: theme.door.w, facadeH: theme.door.h, door: theme.door, brand: theme.colors.brand, ink: readableOn(theme.colors.brand),
         live: matching.length, units: matching.reduce((s, i) => s + i.qtyAvailable, 0), bestDiscount: Math.max(0, ...matching.map((i) => i.x.discountPct)), matching: here.slice(0, 3).map((i) => i.title),
-        canWalk: !!w && w.dishes.length > 0, open: matching.some((i) => i.x.isOpen), rank: picks.get(name) ?? 0,
+        canWalk: !!w, // (every restaurant with a kitchen can be walked through, whether or not it has a dish listed today: the dishes are then shown dimmed)
+        open: matching.some((i) => i.x.isOpen), rank: picks.get(name) ?? 0,
       });
     }
     shops.sort((a, b) => b.rank - a.rank || b.live - a.live || a.name.localeCompare(b.name));

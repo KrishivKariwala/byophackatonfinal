@@ -17,6 +17,8 @@ import { SearchBox } from "./SearchBox";
 import { Sheet } from "./Sheet";
 import { rememberExplore } from "./ExploreBackLink";
 import { AlertsChip, SaveAlertButton, UsualCard, type UsualSlim } from "./ExploreExtras";
+import { FeaturedStrip } from "./FeaturedStrip";
+import type { FeaturedRestaurant } from "@/lib/consumer/showcase";
 
 const SAVED = "sap-saved-filters";
 const readSaved = (): SavedFilter[] => { try { const v = JSON.parse(localStorage.getItem(SAVED) ?? "[]"); return Array.isArray(v) ? v.filter((x) => x && typeof x.name === "string" && typeof x.qs === "string").slice(0, 8) : []; } catch { return []; } };
@@ -26,7 +28,7 @@ const writeSaved = (v: SavedFilter[]) => { try { localStorage.setItem(SAVED, JSO
  * The customer's Explore. One question: "What would you like to rescue?". Search and a few one-tap moods on top, then restaurants with their live dishes (or every dish,
  * or the map). Every choice lives in the page address, so Back, sharing and saved filters all just work. This is the plain, fast mode; the animated walk-in is a layer on top later.
  */
-export function ExploreView({ initial, initialResult, hasMapKey, street = false, uid, usual = null, followsLive = 0 }: { initial: FilterState; initialResult: ExploreResult; hasMapKey: boolean; street?: boolean; uid?: string; usual?: UsualSlim | null; followsLive?: number }) {
+export function ExploreView({ initial, initialResult, hasMapKey, street = false, uid, usual = null, followsLive = 0, featured = [] }: { initial: FilterState; initialResult: ExploreResult; hasMapKey: boolean; street?: boolean; uid?: string; usual?: UsualSlim | null; followsLive?: number; featured?: FeaturedRestaurant[] }) {
   const { t } = useT();
   const { subscribe } = useLive();
   const [f, setF] = useState<FilterState>(initial);
@@ -141,6 +143,7 @@ export function ExploreView({ initial, initialResult, hasMapKey, street = false,
         {res.fuzzy && !loading && <p className="mt-0.5 text-xs font-semibold text-burgundy">{t("cx.fuzzy")}</p>}
       </div>
 
+      {f.q.trim() === "" && count === 0 && <FeaturedStrip items={featured} />}
       {uid && <AlertsChip uid={uid} followsLive={followsLive} />}
       {usual && !f.q.trim() && count === 0 && <UsualCard u={usual} />}
       {street && (

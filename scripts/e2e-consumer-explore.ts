@@ -40,7 +40,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   } else ok(!(await nav.isVisible()), tag("the laptop has no bottom bar"));
   await shot("1-explore");
   const groups = await p.locator("section[aria-label]").count(); ok(groups >= 3, tag(`restaurants are shown with their dishes (${groups} restaurants)`));
-  const total0 = await count(); ok(total0 >= 8, tag(`the feed says how much there is (${total0} dishes)`));
+  const total0 = await count(); ok(total0 >= 5,  tag(`the feed says how much there is (${total0} dishes)`));
   for (const b of await p.locator("main button:visible, main a:visible").all()) { const bb = await b.boundingBox(); if (bb && bb.height < 43.5 && bb.width < 300 && !(await b.evaluate((e) => e.closest("ul")?.getAttribute("aria-label")?.startsWith("Dishes from")))) { const txt = (await b.innerText().catch(() => "")).slice(0, 30); if (txt) throw new Error(tag(`tap target under 44px: "${txt}" (${Math.round(bb.height)}px)`)); } }
   console.log("PASS ", tag("tap targets are at least 44px"));
 

@@ -8,11 +8,13 @@ import { useT } from "@/components/I18n";
 import type { StreetView as StreetData, StreetShop } from "@/lib/consumer/street";
 import type { Sky, Light, Weather } from "@/lib/consumer/weather";
 import { RestaurantCard } from "../bits";
+import { LookPad } from "../LookPad";
 import { webglOk } from "../webgl";
 import { StreetLane, shopHref, streetEntryHref } from "./StreetLane";
 import { streetLook } from "./look";
-import { progressFor } from "./geometry";
+import { PLOTS, progressFor } from "./geometry";
 import type { StreetApi } from "./StreetScene3D";
+import { LOOK_PITCH, LOOK_YAW } from "./scene/Rig";
 import { makeAmbience, type Ambience } from "./scene/sound";
 import { SceneBoundary } from "./SceneBoundary";
 
@@ -54,7 +56,7 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const page = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const api = useRef<StreetApi>({ progress: { current: 0 } }).current;
+  const api = useRef<StreetApi>({ progress: { current: 0 }, look: { current: { x: 0, y: 0, hold: false, t: 0 } } }).current;
   useEffect(() => setText(q), [q]);
 
   // ---- can this device walk the street in 3D? Everything that can draw it does (a phone too), unless the person asked for less motion, has data saver on, or chose the lane;
@@ -70,7 +72,7 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   }, [shops.length]);
   // a new search or weather builds a new street: back to the start of it
   const key = shops.map((s) => s.themeId).join(",");
-  useEffect(() => { api.progress.current = 0; setNear(0); setEntering(null); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]);
+  useEffect(() => { api.progress.current = 0; api.look.current = { x: 0, y: 0, hold: false, t: 0 }; setNear(0); setEntering(null); if (scroller.current) scroller.current.scrollTop = 0; }, [key, api]);
   // closing the 3D street: keyboard focus goes back to the button that opens it
   useEffect(() => { if (prevMode.current === "3d" && mode === "lane") walkBtn.current?.focus(); prevMode.current = mode; }, [mode]);
   useEffect(() => { if (mode === "3d" && shops.length === 0) setMode("lane"); }, [mode, shops.length]);
@@ -98,8 +100,35 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
   const toggleSound = () => setSound((v) => !v); // (sound can only start from a tap, so it is never remembered as already on)
   const jump = (i: number) => {
     const el = scroller.current; if (!el) return;
-    el.scrollTo({ top: progressFor(i, shops.length) * Math.max(1, el.scrollHeight - el.clientHeight), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    el.scrollTo({ top: progressFor(i, PLOTS) * Math.max(1, el.scrollHeight - el.clientHeight), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
+  // ---- looking around: drag with a mouse (any direction) or a finger (sideways: up and down is the walk), the look pad's arrows, or the arrow keys (Shift for up and down)
+  const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
+  const drag = useRef<{ x: number; y: number; lx: number; ly: number; touch: boolean } | null>(null);
+  const dragged = useRef(false); // a drag (to look around) that ends over a shop must not walk into it
+  const onDown = (e: React.PointerEvent) => { dragged.current = false; if (entering != null) return; const l = api.look.current; drag.current = { x: e.clientX, y: e.clientY, lx: l.x, ly: l.y, touch: e.pointerType === "touch" }; l.hold = true; l.t = performance.now(); };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current; if (!d) return; const l = api.look.current, dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) > 6 || Math.abs(dy) > 6) dragged.current = true;
+    l.x = clamp(d.lx + (dx / window.innerWidth) * 2.6, LOOK_YAW); if (!d.touch) l.y = clamp(d.ly + (dy / window.innerHeight) * 1.5, LOOK_PITCH); l.t = performance.now();
+  };
+  const onUp = () => { drag.current = null; api.look.current.hold = false; api.look.current.t = performance.now(); };
+  const pad = useRef<{ x: number; y: number } | null>(null); // the look pad's arrow being held
+  useEffect(() => {
+    if (mode !== "3d") return;
+    let raf = 0, last = performance.now();
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now; const h = pad.current, l = api.look.current; if (!h) return;
+      l.x = clamp(l.x + h.x * dt * 1.5, LOOK_YAW); l.y = clamp(l.y + h.y * dt * 1.1, LOOK_PITCH); l.hold = true; l.t = now;
+    };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [mode, api]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const l = api.look.current; let hit = true;
+    if (e.key === "ArrowLeft") l.x = clamp(l.x + 0.25, LOOK_YAW); else if (e.key === "ArrowRight") l.x = clamp(l.x - 0.25, LOOK_YAW);
+    else if (e.shiftKey && e.key === "ArrowUp") l.y = clamp(l.y + 0.15, LOOK_PITCH); else if (e.shiftKey && e.key === "ArrowDown") l.y = clamp(l.y - 0.15, LOOK_PITCH); else hit = false;
+    if (hit) { e.preventDefault(); l.t = performance.now(); }
+  };
+  const recentre = () => { api.look.current = { x: 0, y: 0, hold: false, t: 0 }; };
   const hrefFor = (extra: { weather?: string; q?: string }) => { const u = new URLSearchParams(); const nq = extra.q ?? q; if (nq) u.set("q", nq); const w = extra.weather ?? demoSel; if (w) u.set("weather", w); const s = u.toString(); return `/c/street${s ? `?${s}` : ""}`; };
   const submit = (e: React.FormEvent) => { e.preventDefault(); router.push(hrefFor({ q: text.trim() })); };
 
@@ -188,13 +217,14 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
       {mode === "3d" && shops.length > 0 && (
         <div ref={root} data-testid="street-3d" className="fixed inset-0 z-[60] overflow-hidden" style={{ background: look.sky[1] }} data-sky={weather.sky} data-light={weather.light}>
           <SceneBoundary onError={() => { setFailed(true); setMode("lane"); }}>
-            <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} quality={quality} reduce={reduce} entering={entering} onEnter={start} onNearest={setNear} onReady={ready3d} onEnterProgress={progress} onEntered={entered} onThunder={thunder} />
+            <StreetScene3D shops={shops} look={look} api={api} eventSource={scroller} quality={quality} reduce={reduce} soon={t("cx.st.soon")} entering={entering} onEnter={(i) => { if (!dragged.current) start(i); }} onNearest={setNear} onReady={ready3d} onEnterProgress={progress} onEntered={entered} onThunder={thunder} />
           </SceneBoundary>
-          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[#fff3d6]" style={{ opacity: 0 }} />
+          <div ref={fade} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[35] bg-[#0a0c1e]" style={{ opacity: 0 }} />
           {/* the scroll track: scroll or swipe anywhere to walk down the street */}
           <div ref={scroller} role="region" tabIndex={0} aria-label={t("cx.st.threeAria")} className="absolute inset-0 z-10 overflow-y-auto" style={{ touchAction: "pan-y", overscrollBehavior: "contain" }}
-            onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); }}>
-            <div style={{ height: `${100 + shops.length * 70}%` }} />
+            onScroll={(e) => { const el = e.currentTarget; api.progress.current = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight); }}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
+            <div style={{ height: `${100 + PLOTS * 70}%` }} />
           </div>
           {look.glow < 0.4 ? null : <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5]" style={{ background: "radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(10,6,24,.5))" }} />}
           {!ready && <p role="status" className="pointer-events-none absolute inset-0 z-[5] grid place-items-center text-sm font-bold text-white/85" style={{ textShadow: "0 2px 10px #000" }}>{t("kitchen.loading")}</p>}
@@ -207,7 +237,12 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
             <div className="pointer-events-auto ml-auto hidden w-72 sm:block">{searchForm("flex items-center gap-2", "street-q3")}</div>
           </header>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {/* the look pad: hold an arrow to turn the head up, down, left or right (dragging the street does the same) */}
+          <LookPad testId="street-look" hidden={entering != null} onHold={(x, y) => { pad.current = { x, y }; }} onRelease={() => { pad.current = null; api.look.current.hold = false; api.look.current.t = performance.now(); }}
+            onNudge={(x, y) => { const l = api.look.current; l.x = clamp(l.x + x * 0.3, LOOK_YAW); l.y = clamp(l.y + y * 0.2, LOOK_PITCH); l.t = performance.now(); }} onCentre={recentre}
+            className="absolute bottom-40 right-2 z-30 sm:bottom-auto sm:right-4 sm:top-1/2 sm:-translate-y-1/2" />
+
+          <div inert={entering != null} className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${entering != null ? "opacity-0" : ""}`}>
             {nearShop ? (
               <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-xl backdrop-blur">
                 <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg font-extrabold" style={{ background: nearShop.brand, color: nearShop.ink }}>{nearShop.name.charAt(0)}</span>

@@ -6,6 +6,7 @@ import { t } from "../core";
 import { priceAt } from "../p2/markdown";
 import { lookOf, outletArea } from "./look";
 import { themedPhoto } from "./dishmatch";
+import { inShowcase } from "./showcase";
 import { restaurantOf } from "../restaurant-name";
 import type { DB } from "../types";
 import { CUISINES, DISH_TYPES, containsDairy, deriveTags, dietFlags, interpret, normalize, tokens, wordScore, STOP_WORDS, type Cuisine, type DietFlags } from "./taxonomy";
@@ -108,7 +109,10 @@ function buildItemsUncached(db: DB, p: Pick<ExploreParams, "lat" | "lng">, nowMs
   const stepsBy = new Map<string, DB["priceSteps"]>();
   for (const s of db.priceSteps) { if (s.appliedAt) continue; const l = stepsBy.get(s.listingId); if (l) l.push(s); else stepsBy.set(s.listingId, [s]); }
   const origin = { lat: p.lat, lng: p.lng };
-  return db.listings.filter((l) => isCustomerVisible(db, l, nowMs)).map((l): ExploreItem => {
+  // the test version shows customers five restaurants only (see showcase.ts); the live site shows them all
+  const vendorBy = new Map(db.vendors.map((v) => [v.id, v])), outletBy = new Map(db.outlets.map((o) => [o.id, o]));
+  const shown = (l: DB["listings"][number]) => { const v = vendorBy.get(l.vendorId), o = outletBy.get(l.outletId); return !!v && !!o && inShowcase(v, o); };
+  return db.listings.filter((l) => isCustomerVisible(db, l, nowMs) && shown(l)).map((l): ExploreItem => {
     const e = enrichListing(db, l, origin);
     const name = e.vendor.businessName;
     const rname = restaurantOf(e.outlet, db.vendors.find((v) => v.id === l.vendorId)!.businessName);
@@ -265,6 +269,9 @@ export async function explore(p: ExploreParams): Promise<ExploreResult> {
     if (it.x.isOpen && (g.firstCloseMin === null || it.x.closesInMin < g.firstCloseMin)) g.firstCloseMin = it.x.closesInMin;
     if (g.items.length < 8) g.items.push(pub(it));
   }
+
+  // in the default order, the restaurants with their own walk-in come first (the test version's three main restaurants)
+  if (sort === "recommended" && !words.length) groups.sort((a, b) => Number(b.themed) - Number(a.themed));
 
   // when nothing matched exactly, was it only because of the spelling? (a flag for the screen's "showing results for" line)
   const fuzzy = words.length > 0 && found.length > 0 && !found.some((it) => words.every((w) => normalize(`${it.title} ${it.x.restaurantName}`).includes(w)));
