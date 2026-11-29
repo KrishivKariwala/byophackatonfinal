@@ -23,6 +23,7 @@
     "db:rls": "tsx scripts/db-rls-test.ts",
     "db:scratch": "tsx scripts/db-scratch.ts",
     "db:seed": "tsx --conditions=react-server scripts/db-seed.ts",
+    "db:kitchens": "tsx --conditions=react-server scripts/db-add-kitchens.ts",
     "db:p2": "tsx scripts/db-p2-test.ts",
     "i18n:scan": "tsx scripts/i18n-scan.ts",
     "security:check": "tsx scripts/security-check.ts",

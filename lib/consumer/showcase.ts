@@ -1,4 +1,5 @@
-import { KITCHEN_THEMES, RESTAURANT_THEME, kitchenEnabled } from "../kitchen-themes";
+import { KITCHEN_THEMES, RESTAURANT_THEME, showcaseOnly } from "../kitchen-themes";
+import { demoId } from "../demo-id";
 import { restaurantOf, shownName } from "../restaurant-name";
 import { readableOn, tileColour } from "./taxonomy";
 import { artOf } from "../../components/consumer/street/scene/art";
@@ -18,8 +19,8 @@ const plainName = (s: string) => s.replace(/\s*\(Demo\)\s*$/, "").trim();
 
 /** may a customer see this restaurant? (always on the live site; five restaurants on the test version) */
 export function inShowcase(vendor: Pick<Vendor, "id" | "businessName">, outlet: Pick<Outlet, "name" | "address">): boolean {
-  if (!kitchenEnabled()) return true;
-  return plainName(restaurantOf(outlet, vendor.businessName)) in RESTAURANT_THEME || SHOWCASE_PLAIN.includes(vendor.id);
+  if (!showcaseOnly()) return true;
+  return plainName(restaurantOf(outlet, vendor.businessName)) in RESTAURANT_THEME || SHOWCASE_PLAIN.some((id) => demoId(id) === vendor.id);
 }
 
 /** one of the five restaurants as the top of Explore shows it: whether or not it has any dish listed today */
@@ -31,7 +32,7 @@ export interface FeaturedRestaurant {
 }
 
 export function featuredRestaurants(db: DB, items: ExploreItem[]): FeaturedRestaurant[] {
-  if (!kitchenEnabled()) return [];
+  if (!showcaseOnly()) return [];
   const vendors = new Map(db.vendors.map((v) => [v.id, v]));
   const out: FeaturedRestaurant[] = [];
   const pick = (mine: Outlet[]): Outlet | undefined => {
@@ -45,7 +46,8 @@ export function featuredRestaurants(db: DB, items: ExploreItem[]): FeaturedResta
     const o = pick(mine); if (!o) continue;
     out.push({ key: themeId, outletId: o.id, name, area: o.name?.includes(" · ") ? o.name.split(" · ").slice(1).join(" · ") : o.neighbourhood, tagline: theme.tagline, themed: true, brand: theme.colors.brand, ink: readableOn(theme.colors.brand), facade: `${theme.door.dir}/facade.webp`, card: `${theme.door.dir}/facade-card.webp`, focus: artOf(themeId).focus, ...stat(o), outlets: mine.length });
   }
-  for (const vid of SHOWCASE_PLAIN) {
+  for (const plainId of SHOWCASE_PLAIN) {
+    const vid = demoId(plainId);
     const v = vendors.get(vid); if (!v || v.status !== "Approved" || v.hiddenByAdmin) continue;
     const mine = db.outlets.filter((o) => o.vendorId === vid); const o = pick(mine); if (!o) continue;
     const name = plainName(shownName(v, o)), tile = tileColour(name);

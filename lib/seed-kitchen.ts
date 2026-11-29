@@ -1,5 +1,6 @@
 import { NEIGHBOURHOODS } from "./geo";
 import type { DB, Outlet, Vendor } from "./types";
+import { demoId } from "./demo-id";
 
 /**
  * TEST VERSION ONLY (see kitchenEnabled): a demo restaurant owner who runs three restaurants, each with outlets: Paris Panini (which already has its look and
@@ -24,26 +25,27 @@ const OUTLETS: { id: string; restaurant: string; area: string; hood: keyof typeo
 export function ensureKitchen(db: DB, T: number) {
   const iso = (ms: number) => new Date(ms).toISOString();
   const day = (n: number) => n * 86400_000;
-  const owner = db.profiles.find((p) => p.id === "u_paris");
+  const ownerId = demoId("u_paris"), vendorId = demoId("v_paris");
+  const owner = db.profiles.find((p) => p.id === ownerId);
   if (owner) owner.name = KITCHEN_OWNER_NAME;
-  else db.profiles.push({ id: "u_paris", name: KITCHEN_OWNER_NAME, role: "vendor", phone: "+91 90000 04001", createdAt: iso(T - day(9)), demo: true });
-  let v = db.vendors.find((x) => x.id === "v_paris");
+  else db.profiles.push({ id: ownerId, name: KITCHEN_OWNER_NAME, role: "vendor", phone: "+91 90000 04001", createdAt: iso(T - day(9)), demo: true });
+  let v = db.vendors.find((x) => x.id === vendorId);
   if (!v) {
     const nv: Vendor = {
-      id: "v_paris", ownerId: "u_paris", businessName: "Paris Panini (Demo)", contactName: "AB", phone: "+91 90000 04001", email: "demo-paris@example.invalid",
+      id: vendorId, ownerId, businessName: "Paris Panini (Demo)", contactName: "AB", phone: "+91 90000 04001", email: "demo-paris@example.invalid",
       fssaiNumber: "DEMO-FSSAI-20001", operatingHours: "10:00-23:00", payoutUpi: "demoparis@upi", documents: ["demo-fssai-certificate.pdf"], status: "Approved", createdAt: iso(T - day(9)),
     };
     db.vendors.push(nv); v = nv;
   }
   for (const o of OUTLETS) {
-    const have = db.outlets.find((x) => x.id === o.id);
+    const have = db.outlets.find((x) => x.id === demoId(o.id));
     const c = NEIGHBOURHOODS[o.hood];
     if (have) { // already there: keep it (and anything listed under it), but make sure it carries the current name and place
       have.name = `${o.restaurant} · ${o.area}`; have.address = o.address; have.neighbourhood = o.hood; have.lat = +(c.lat + o.dLat).toFixed(5); have.lng = +(c.lng + o.dLng).toFixed(5);
       continue;
     }
-    const outlet: Outlet = { id: o.id, vendorId: v.id, name: `${o.restaurant} · ${o.area}`, address: o.address, neighbourhood: o.hood, lat: +(c.lat + o.dLat).toFixed(5), lng: +(c.lng + o.dLng).toFixed(5), payAtPickup: true, hours: "10:00-23:00" };
+    const outlet: Outlet = { id: demoId(o.id), vendorId: v.id, name: `${o.restaurant} · ${o.area}`, address: o.address, neighbourhood: o.hood, lat: +(c.lat + o.dLat).toFixed(5), lng: +(c.lng + o.dLng).toFixed(5), payAtPickup: true, hours: "10:00-23:00" };
     db.outlets.push(outlet);
   }
-  if (!db.memberships.some((m) => m.userId === "u_paris" && m.vendorId === v.id && m.role === "owner")) db.memberships.push({ id: "m_v_paris_owner", userId: "u_paris", vendorId: v.id, role: "owner", createdAt: iso(T - day(9)) });
+  if (!db.memberships.some((m) => m.userId === ownerId && m.vendorId === v.id && m.role === "owner")) db.memberships.push({ id: demoId("m_v_paris_owner"), userId: ownerId, vendorId: v.id, role: "owner", createdAt: iso(T - day(9)) });
 }

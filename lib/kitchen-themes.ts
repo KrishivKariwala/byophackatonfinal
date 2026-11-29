@@ -193,11 +193,24 @@ export const PIZZA_BAKERY: KitchenTheme = {
 export const KITCHEN_THEMES: Record<string, KitchenTheme> = { [PARIS_PANINI.id]: PARIS_PANINI, [SMASH_GUYS.id]: SMASH_GUYS, [PIZZA_BAKERY.id]: PIZZA_BAKERY };
 
 /**
- * The 3D kitchen is a TEST feature: it exists on Vercel preview deployments and on `next dev`, never on the live site, in tests, or when a
- * script (such as the database seeder) runs.
+ * The 3D kitchens and the Walking Street: on Vercel preview deployments and `next dev` (the test version), and on the live site only when KITCHEN_ENABLED=1 is set
+ * for it in Vercel. Never in tests, or when a script (such as the database seeder) runs, unless asked for. (The "TEST VERSION" ribbon stays on previews only.)
  */
 export function kitchenEnabled() {
+  return testVersion() || process.env.KITCHEN_ENABLED === "1";
+}
+
+/** A Vercel preview deployment or `next dev` (never the live site, tests or scripts). */
+export function testVersion() {
   return process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development";
+}
+
+/**
+ * Customers see five restaurants only (the three with a 3D kitchen and two ordinary ones, see lib/consumer/showcase.ts) and Explore opens with them. Always on the test version;
+ * on the live site it is a second switch of its own (SHOWCASE_ONLY=1), so the 3D kitchens can be on without hiding every other restaurant from customers.
+ */
+export function showcaseOnly() {
+  return testVersion() || process.env.SHOWCASE_ONLY === "1";
 }
 
 /**

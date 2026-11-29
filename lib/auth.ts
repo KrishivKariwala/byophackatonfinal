@@ -7,7 +7,7 @@ import { write } from "./services";
 import { audit, iso } from "./core";
 import type { DB, Profile, Role } from "./types";
 import { resolveOrg } from "./p2/org";
-import { kitchenEnabled } from "./kitchen-themes";
+import { RESTAURANT_THEME, kitchenEnabled, restaurantOf, testVersion } from "./kitchen-themes";
 
 /**
  * Demo sign-in helpers. The one-time code is simulated (123456); a real SMS provider replaces only the code check in
@@ -31,6 +31,12 @@ export function normalizePhone(s: string): string {
   return d.length > 10 ? d.slice(-10) : d;
 }
 
+/** does this vendor (owner, manager or staff) work at a restaurant that has its own 3D kitchen? */
+function ownsKitchenRestaurant(db: DB, p: Profile): boolean {
+  const v = resolveOrg(db, p)?.vendor;
+  return !!v && db.outlets.some((o) => o.vendorId === v.id && restaurantOf(o, v.businessName).replace(/\s*\(Demo\)\s*$/, "").trim() in RESTAURANT_THEME);
+}
+
 /** Where a signed-in user should land: vendors / NGOs without an application yet go to onboarding. */
 export function homeFor(db: DB, p: Profile): string {
   if (p.role === "vendor" && !resolveOrg(db, p)) return "/v/onboarding"; // owners, and (P2) managers / staff of an organization, go to the dashboard
@@ -38,7 +44,9 @@ export function homeFor(db: DB, p: Profile): string {
   // registered but not verified yet (waiting, asked for details, or turned down): the application page, with its status and chat
   if (p.role === "vendor" && db.vendors.some((v) => v.ownerId === p.id && v.status !== "Approved")) return "/v/onboarding";
   if (p.role === "ngo" && db.ngos.some((n) => n.ownerId === p.id && n.status !== "Approved")) return "/n/onboarding";
-  if (p.role === "vendor" && kitchenEnabled()) return "/v/outlets"; // TEST VERSION ONLY: a vendor signs in, picks an outlet, then walks through the restaurant's door (never on the live site)
+  // a vendor signs in, picks an outlet, then walks through the restaurant's door. On the test version every vendor does; on the live site (3D kitchens switched on) only an owner of a restaurant that has a
+  // kitchen does, and every other vendor keeps the ordinary dashboard
+  if (p.role === "vendor" && kitchenEnabled() && (testVersion() || ownsKitchenRestaurant(db, p))) return "/v/outlets";
   return HOME[p.role];
 }
 

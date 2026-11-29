@@ -1,4 +1,5 @@
 import { kitchenEnabled } from "../kitchen-themes";
+import { demoId } from "../demo-id";
 
 /**
  * The two ordinary restaurants of the test version (Crumb & Co. Bakery and Masala Lane Kitchen, see showcase.ts) have no 3D kitchen, so they get what an ordinary
@@ -19,14 +20,16 @@ const PLAIN: Record<string, { dir: string; dishes: [RegExp, string][] }> = {
 };
 
 /** the restaurant's logo, if it is one of the two ordinary showcase restaurants */
+const entryOf = (vendorId: string) => Object.entries(PLAIN).find(([id]) => demoId(id) === vendorId)?.[1];
+
 export function plainLogo(vendorId: string): string | undefined {
-  const p = PLAIN[vendorId];
+  const p = entryOf(vendorId);
   return p && kitchenEnabled() ? `${BASE}${p.dir}/logo.webp` : undefined;
 }
 
 /** the picture of a dish of one of those restaurants, found by the dish's name */
 export function plainPhoto(vendorId: string, title: string): string | undefined {
-  const p = PLAIN[vendorId];
+  const p = entryOf(vendorId);
   if (!p || !kitchenEnabled()) return undefined;
   const lower = title.toLowerCase();
   const hit = p.dishes.find(([re]) => re.test(lower));
