@@ -4,7 +4,7 @@
  * Starts a real `next start` server on its own demo database, then drives the app like people do, in separate browser
  * contexts (separate cookies): a vendor, a customer who buys, a second customer who only watches.
  *
- *   1. Main screen: no account, no "Continue as"; opening or refreshing signs out; the logo keeps you signed in.
+ *   1. Main screen: no account, no "Continue as"; opening the main screen signs out; the logo keeps you signed in; refreshing any other page stays on it, signed in.
  *   1b. Installable: Chrome reports no installability errors; offline, a page shows the friendly offline screen.
  *   2. Language: one click on the globe changes the whole page to Hindi, the menu closes, and nothing leaks back to English.
  *   3. Live stock: a second customer's page counts down when the buyer reserves, with no reload.
@@ -89,18 +89,22 @@ async function main() {
       return `${sides} side links`;
     });
 
-    await step("opening the app and refreshing sign you out; the logo keeps you signed in", async () => {
+    await step("opening the main screen signs you out; the logo keeps you signed in; a refresh stays where you are, signed in", async () => {
       const ctx = await newCtx();
       const page = await ctx.newPage();
       await demoLogin(ctx, "u_priya");
       expect(await hasSession(ctx), "not signed in before the test");
-      await page.goto(BASE + "/c");
+      await page.goto(BASE + "/c/orders");
+      await page.reload(); // a refresh on an app page
+      await page.waitForLoadState("load");
+      expect(page.url() === BASE + "/c/orders", "a refresh left the page: " + page.url());
+      expect(await hasSession(ctx), "a refresh signed the user out");
       await page.locator("header a[href='/']").first().click(); // in-app navigation
       await page.waitForURL(BASE + "/", { timeout: 15_000 });
       expect(await hasSession(ctx), "the logo click signed the user out");
-      await page.reload(); // a refresh
+      await page.reload(); // a refresh on the main screen itself starts signed out, as opening it does
       await page.waitForLoadState("load");
-      expect(!(await hasSession(ctx)), "a refresh did not sign the user out");
+      expect(!(await hasSession(ctx)), "a refresh of the main screen did not sign the user out");
       await demoLogin(ctx, "u_priya");
       await page.goto(BASE + "/"); // opening the app again
       expect(!(await hasSession(ctx)), "opening the main screen did not sign the user out");

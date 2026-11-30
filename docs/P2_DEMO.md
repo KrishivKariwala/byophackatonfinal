@@ -1,6 +1,6 @@
 # P2 demo checklist
 
-Run once: `npm run seed` (fresh data, includes the P2 demo data), then `npm run dev`. Open the app and pick a side on the plate. Every side's sign-in has a **Skip, use demo {side}** button; to pick a specific person open `/signin?all=1` and click a persona (no password). Opening the app or refreshing any page starts you signed out, so sign in again after a refresh; clicking the logo inside the app keeps you signed in. To change person, use **Account → Switch role**, which signs you out and shows the list of demo personas.
+Run once: `npm run seed` (fresh data, includes the P2 demo data), then `npm run dev`. Open the app and pick a side on the plate. Every side's sign-in has a **Skip, use demo {side}** button; to pick a specific person open `/signin?all=1` and click a persona (no password). Opening the main screen starts you signed out; refreshing any other page keeps you on it, signed in, and so does clicking the logo inside the app. To change person, use **Account → Switch role**, which signs you out and shows the list of demo personas.
 The **Demo clock** (Account menu → **Demo tools** → +15 min / +1 h; **Real time** appears once the clock has moved) moves time forward, which drives auto-markdown steps, priority windows, ETAs going stale, credit expiry, the mock delivery rider and the monthly certificate job.
 The **language** menu (the small globe with EN / HI / KN at the top corner, also on the main screen) switches English / हिन्दी / ಕನ್ನಡ on every screen with one click; the menu closes as soon as you pick one. The first visit uses the device language.
 
@@ -10,7 +10,7 @@ Every feature is behind a switch: Admin → **Settings** → *Feature flags*. Tu
 
 ## 1. Referral credits
 1. As **Priya** open **Credit and referrals** (`/c/referrals`): balance **₹60** (₹100 earned, ₹40 used), her code and share link, the 5 friends she referred in various states, the credit ledger.
-2. Use **Account → Switch role** (or just refresh) to sign out, open her link `/signin?role=customer&ref=<code>` (or paste the code), sign up as a new customer. Nothing is paid yet.
+2. Use **Account → Switch role** (or open the main screen) to sign out, open her link `/signin?role=customer&ref=<code>` (or paste the code), sign up as a new customer. Nothing is paid yet.
 3. Order and pick up that customer's first order (vendor `/v/scan`): both wallets get ₹50 (notifications "credit earned").
 4. As a customer with credit, open a listing: **Use ₹X credit** (at most 50% of the order). The total shows cash due. Cancel it for free: the credit comes back; cancel inside the 30-minute window: credit is forfeited like the cash.
 5. Abuse checks to try: own code, same phone, same device, a second code, a 12th referral in a month. Each is refused with a clear reason.

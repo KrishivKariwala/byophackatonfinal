@@ -3,8 +3,7 @@ import { isCrossSiteWrite, isFreshLoad } from "@/lib/fresh-load";
 
 /**
  * A fresh load of the main screen ("/") starts signed out: the session cookie is removed from this request (so the page and
- * header render with no account) and from the browser. A browser refresh anywhere returns to "/" with a full page load
- * (see app/layout.tsx), so a refresh also ends the demo session.
+ * header render with no account) and from the browser. Only "/" does this: a browser refresh on any other page stays on that page and stays signed in.
  *
  * In-app moves are different: clicking the logo or a "Back" link is a client-side navigation (a fetch, not a page load),
  * and that keeps you signed in. Link prefetches are ignored too, so hovering a link never signs anyone out.

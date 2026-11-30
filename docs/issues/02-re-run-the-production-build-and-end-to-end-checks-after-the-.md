@@ -4,7 +4,7 @@ The header redesign, sign-out-on-landing middleware, landing changes and server-
 ## Scope
 - Stop the dev server, `rm -rf .next`, `npm run build`, start, and run `npm run test:e2e-http` (50-way concurrency, realtime, negative checks).
 - Re-run the browser end-to-end pass (6 contexts) and save logs under `test-results/`.
-- Check `/` sets no stale session, and that a refresh on any page returns to `/` signed out.
+- Check `/` sets no stale session, and that a refresh on any other page stays on that page, signed in.
 
 ## Acceptance criteria
 - [ ] Build succeeds with no warnings that matter.
