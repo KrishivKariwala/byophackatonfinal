@@ -15,6 +15,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const listeners = useRef(new Set<Listener>());
   const [connected, setConnected] = useState(false);
+  const everOpened = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -24,7 +25,8 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
     const open = () => {
       if (es || document.hidden) return;
       es = new EventSource("/api/stream");
-      es.onopen = () => setConnected(true);
+      // the connection is renewed every few minutes and may land on another server, which only hears changes from then on: a re-connection re-reads the page once, so nothing that happened in the gap is missed
+      es.onopen = () => { setConnected(true); if (everOpened.current) router.refresh(); everOpened.current = true; };
       es.onmessage = (m) => {
         const e = JSON.parse(m.data) as LiveEvent;
         listeners.current.forEach((fn) => fn(e));
