@@ -223,7 +223,7 @@ export async function pgTransaction<T>(fn: (tx: TxContext) => T | Promise<T>, bu
     const t1 = Date.now();
     const draft = structuredClone(orig);
     const tx: TxContext = {
-      db: draft, now: Date.now(),
+      db: draft, now: Date.now() + (orig.clockOffsetMs || 0), // (the demo clock: the same "now" the demo store and the database's own rules (app_now()) use)
       emit: (e) => { events.push(e as Omit<LiveEvent, "committedAt">); },
       nextSeq: () => { const n = seqs.shift(); if (n === undefined) throw new Error("ran out of reference numbers in one transaction"); return n; },
       afterCommit: (f) => { after.push(f); },

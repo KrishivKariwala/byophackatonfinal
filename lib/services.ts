@@ -768,18 +768,22 @@ export function setApproval(actor: Profile | null, kind: "vendor" | "ngo", id: s
 }
 
 /** Demo-only clock fast-forward so window-end and donation behaviour can be shown live. */
-export function fastForward(actor: Profile | null, minutes: number) {
-  return transaction((tx) => {
+export async function fastForward(actor: Profile | null, minutes: number) {
+  const offset = await transaction((tx) => {
     requireRole(actor, "customer", "vendor", "ngo", "admin");
     if (process.env.DATA_MODE && process.env.DATA_MODE !== "demo") throw new RuleError("forbidden", "Only available in demo mode.", 403, undefined, "forbidden_only_available_demo");
     const mins = Math.max(-1440, Math.min(1440, Math.round(minutes)));
     tx.db.clockOffsetMs = mins === 0 ? 0 : (tx.db.clockOffsetMs || 0) + mins * 60_000;
     tx.now = Date.now() + tx.db.clockOffsetMs;
     audit(tx, actor!.id, "demo_clock_changed", "clock", "demo", `${tx.db.clockOffsetMs / 60000} min offset`);
-    sweepTx(tx);
+    // The demo store closes the windows that ended and runs the reminder / no-show / wasted jobs right here. On Postgres the DATABASE does that itself (below, with the moved clock),
+    // so running the same jobs here as well recorded the same "expired" numbers twice and the second write failed ("duplicate key ... impact_events").
+    if (!pgEnabled()) sweepTx(tx);
     tx.emit({ type: "impact" });
     return tx.db.clockOffsetMs;
   });
+  if (pgEnabled()) await pgSweep(true); // the database's own jobs read the moved clock (app_now()): windows end, holds expire, no-shows and wasted food are recorded, once
+  return offset;
 }
 
 export function markNotificationsRead(actor: Profile | null) {

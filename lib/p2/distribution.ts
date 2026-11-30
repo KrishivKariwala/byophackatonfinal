@@ -71,3 +71,54 @@ export async function canReadLogPhoto(actor: Profile, name: string): Promise<boo
   }
   return false;
 }
+
+// ---------------------------------------------------------------- the charity's own history
+export interface DistributionRow {
+  id: string; batchId: string; ref: string; loggedAt: string; collectedAt: string; restaurant: string; item: string; qty: number;
+  servings: number; beneficiaries: number; centreName: string; notes?: string; photoUrls: string[];
+}
+export interface PendingLog { batchId: string; ref: string; collectedAt: string; restaurant: string; item: string; qty: number }
+
+/**
+ * Everything a charity has logged about how its donations were used (newest first), the collected donations it has not logged yet, and the running totals. Worked out from the
+ * database every time, so a log filed a second ago is here a second later and nothing is ever stored twice. `from` / `to` are Bengaluru dates (YYYY-MM-DD) on the day it was logged.
+ */
+export function buildDistributionHistory(db: DB, ngoId: string, range?: { from?: string; to?: string }) {
+  const from = range?.from ? Date.parse(`${range.from}T00:00:00+05:30`) : -Infinity;
+  const to = range?.to ? Date.parse(`${range.to}T23:59:59.999+05:30`) : Infinity;
+  if (range?.from && !Number.isFinite(from)) throw new RuleError("date_invalid", "Choose a valid start date.");
+  if (range?.to && !Number.isFinite(to)) throw new RuleError("date_invalid", "Choose a valid end date.", 400, undefined, "date_invalid_choose_valid_end");
+  const batch = (id: string) => db.donationBatches.find((b) => b.id === id);
+  const name = (batchOutletId: string, vendorId: string) => {
+    const v = db.vendors.find((x) => x.id === vendorId), o = db.outlets.find((x) => x.id === batchOutletId);
+    return (o?.name ?? v?.businessName ?? "Restaurant").replace(/\s*\(Demo\)\s*$/, "").replace(/\s*\(Demo\)\s*·/, " ·");
+  };
+  const rows: DistributionRow[] = db.distributionLogs.filter((l) => l.ngoId === ngoId && Date.parse(l.createdAt) >= from && Date.parse(l.createdAt) <= to)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map((l) => {
+      const b = batch(l.batchId);
+      return { id: l.id, batchId: l.batchId, ref: b?.ref ?? "", loggedAt: l.createdAt, collectedAt: b?.collectedAt ?? l.createdAt, restaurant: b ? name(b.outletId, b.vendorId) : "Restaurant", item: b?.title ?? "", qty: b?.qty ?? 0,
+        servings: l.servings, beneficiaries: l.beneficiaries, centreName: l.centreName, notes: l.notes, photoUrls: l.photoUrls };
+    });
+  const logged = new Set(db.distributionLogs.map((l) => l.batchId));
+  const pending: PendingLog[] = db.donationBatches.filter((b) => b.claimedByNgoId === ngoId && b.status === "Collected" && !logged.has(b.id))
+    .sort((a, b) => Date.parse(b.collectedAt ?? b.createdAt) - Date.parse(a.collectedAt ?? a.createdAt)).map((b) => ({ batchId: b.id, ref: b.ref, collectedAt: b.collectedAt ?? b.createdAt, restaurant: name(b.outletId, b.vendorId), item: b.title, qty: b.qty }));
+  const totals = {
+    logged: rows.length, servings: rows.reduce((s, r) => s + r.servings, 0), people: rows.reduce((s, r) => s + r.beneficiaries, 0),
+    places: new Set(rows.map((r) => r.centreName.trim().toLowerCase())).size,
+  };
+  return { rows, pending, totals };
+}
+
+export async function distributionHistory(actor: Profile | null, range?: { from?: string; to?: string }) {
+  const me = requireRole(actor, "ngo");
+  const db = await readDb();
+  const n = ngoOf(db, me);
+  return buildDistributionHistory(db, n.id, range);
+}
+
+const cell = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }; // (a cell that starts with = + - @ is never run as a formula in a spreadsheet)
+export function distributionCsv(rows: DistributionRow[]): string {
+  const ist = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
+  const head = ["Logged on (IST)", "Collected on (IST)", "Donation", "Restaurant", "Item", "Portions collected", "Servings given", "People reached", "Place served", "Notes"];
+  return [head, ...rows.map((r) => [ist(r.loggedAt), ist(r.collectedAt), r.ref, r.restaurant, r.item, r.qty, r.servings, r.beneficiaries, r.centreName, r.notes ?? ""])].map((l) => l.map(cell).join(",")).join("\r\n") + "\r\n";
+}

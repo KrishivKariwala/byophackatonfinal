@@ -16,6 +16,8 @@ import { getT } from "@/lib/i18n/server";
 import { boardEta } from "@/lib/p2/eta";
 import { statusLabel, tOr } from "@/components/i18n-helpers";
 import { kitchenEnabled } from "@/lib/kitchen-themes";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { todayStats } from "@/lib/vendor-today";
 
 // profileCompleteness() returns English field names; map them to catalog keys for display.
 const MISSING_KEYS: Record<string, string> = { "FSSAI number": "fssai", Address: "address", "Map location (lat/lng)": "map", "Operating hours": "hours", "Payout UPI": "upi", Logo: "logo" };
@@ -47,19 +49,17 @@ export default async function VendorHome() {
   const canList = scope.can("listing.write");
   const multi = scope.outlets.length > 1;
   const outletLabel = (id: string) => { const o = scope.outlets.find((x) => x.id === id); return o ? (o.name ?? o.address) : ""; };
-  const listings = db.listings.filter((l) => l.vendorId === v.id && inScope(l.outletId)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  // the four tiles, the orders picked up today and the live listings: all read from the database every time this page is built (see lib/vendor-today.ts); "today" is the Bengaluru day
+  const stats = todayStats(db, v.id, inScope, n);
+  const listings = [...stats.live].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)); // only live listings here; everything else is on the Past listings page
   const res = db.reservations.filter((r) => r.vendorId === v.id && inScope(r.outletId));
-  const recent = (iso?: string) => !!iso && n - Date.parse(iso) < 12 * 3600_000;
   const cols = {
     Reserved: res.filter((r) => r.status === "Reserved"),
     Ready: res.filter((r) => r.status === "Ready"),
-    "Picked up": res.filter((r) => r.status === "Picked up" && recent(r.pickedUpAt)),
+    "Picked up": [...stats.pickedToday].sort((a, b) => Date.parse(b.pickedUpAt!) - Date.parse(a.pickedUpAt!)),
   };
   const lt = (id: string) => db.listings.find((l) => l.id === id)!;
   const pay = (rid: string) => db.payments.find((p) => p.reservationId === rid);
-  const live = listings.filter((l) => l.status === "Live");
-  const salesToday = res.filter((r) => r.status === "Picked up" && recent(r.pickedUpAt)).reduce((s, r) => s + r.amount, 0);
-  const soon = [...cols.Reserved, ...cols.Ready].filter((r) => { const s = Date.parse(lt(r.listingId).windowStart); return s - n < 30 * 60_000 && Date.parse(lt(r.listingId).windowEnd) > n; }).length;
   const outlet = scope.outlets.find((o) => o.id === scope.selected) ?? scope.outlets[0];
   const completeness = profileCompleteness(v, outlet);
   const templates = db.templates.filter((x) => x.vendorId === v.id);
@@ -67,6 +67,7 @@ export default async function VendorHome() {
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
+      <AutoRefresh seconds={30} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow flex flex-wrap items-center gap-2 text-burgundy">{v.businessName}{approved && <VerifiedBadge />}<Rating avg={v.ratingAvg} count={v.ratingCount} /></p>
@@ -102,8 +103,9 @@ export default async function VendorHome() {
       )}
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label={t("vdash.glance")}>
-        {[[t("vdash.liveListings"), live.length], [t("vdash.unitsLeft"), live.reduce((s, l) => s + l.qtyAvailable, 0)], [t("vdash.pickups30"), soon], [t("vdash.collectedToday"), `₹${salesToday}`]].map(([k, val]) => (
-          <div key={k as string} className="card p-4"><p className="text-xs font-semibold text-muted">{k}</p><p className="stat-num">{val}</p></div>
+        {[[t("vdash.liveListings"), stats.liveListings, "live"], [t("vdash.unitsLeft"), stats.unitsLeft, "units"], [t("vdash.pickups30"), stats.pickupsSoon, "soon"], [t("vdash.collectedToday"), `₹${stats.collectedToday}`, "collected"]].map(([k, val, id]) => (
+          <div key={k as string} className="card p-4" data-testid={`tile-${id}`}><p className="text-xs font-semibold text-muted">{k}</p><p className="stat-num" data-testid={`tile-${id}-value`}>{val}</p>
+            {id === "collected" && <p className="mt-0.5 text-[11px] font-semibold text-muted">{t("vdash.collectedSub", { n: stats.ordersToday })}</p>}</div>
         ))}
       </section>
 
@@ -191,9 +193,13 @@ export default async function VendorHome() {
       </section>
 
       <section aria-labelledby="list-h">
-        <h2 id="list-h" className="editorial mb-3 text-3xl">{t("vdash.listings")}</h2>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <h2 id="list-h" className="editorial text-3xl">{t("vdash.listings")}</h2>
+          <p className="text-sm text-muted">{t("vdash.onlyLive")} <Link href="/v/past" className="font-semibold text-tomato underline">{t("nav.pastListings")}</Link></p>
+        </div>
+        {listings.length === 0 && <p className="card p-6 text-sm text-muted">{t("vdash.noLive")}</p>}
         {/* phone width: one card per listing, so the actions are never hidden off to the right of a wide table */}
-        <ul className="flex flex-col gap-3 md:hidden">
+        <ul className={`flex flex-col gap-3 md:hidden ${listings.length === 0 ? "hidden" : ""}`}>
           {listings.map((l) => {
             const open = ["Live", "Paused", "Sold Out"].includes(l.status);
             return (
@@ -219,7 +225,7 @@ export default async function VendorHome() {
             );
           })}
         </ul>
-        <div className="card hidden overflow-x-auto md:block">
+        <div className={`card hidden overflow-x-auto ${listings.length ? "md:block" : ""}`}>
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="border-b border-line text-xs uppercase text-muted">
               <tr><th className="p-3">{t("vdash.col.listing")}</th><th className="p-3">{t("vdash.col.status")}</th><th className="p-3">{t("vdash.col.left")}</th><th className="p-3">{t("vdash.col.price")}</th><th className="p-3">{t("vdash.col.window")}</th><th className="p-3">{t("vdash.col.donateRest")}</th><th className="p-3">{t("vdash.col.actions")}</th></tr>

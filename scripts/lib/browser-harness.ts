@@ -17,8 +17,8 @@ export const PERSONAS: Record<string, string> = { customer: "u_priya", vendor: "
 export const SCREENS: Record<string, string[]> = {
   public: ["/", "/signin", "/signin?all=1", "/signin?role=customer", "/signin?role=vendor", "/signin?role=ngo"],
   customer: ["/c", "/c/listing/l_2", "/c/orders", "/c/orders/r_5", "/c/impact", "/c/referrals", "/c/following"],
-  vendor: ["/v", "/v/new", "/v/analytics", "/v/payouts", "/v/receipts", "/v/team", "/v/scan", "/v/listings/l_2"],
-  ngo: ["/n", "/n/receipts"],
+  vendor: ["/v", "/v/past", "/v/new", "/v/analytics", "/v/payouts", "/v/receipts", "/v/team", "/v/scan", "/v/listings/l_2"],
+  ngo: ["/n", "/n/receipts", "/n/distribution"],
   admin: ["/admin", "/admin/approvals", "/admin/reports", "/admin/flagged", "/admin/moderation", "/admin/settings"],
 };
 

@@ -14,8 +14,8 @@ afterAll(async () => { await closePool(); });
 /** Every id in the data, so a reference to it can be mapped the way the store maps ids. */
 const idsOf = (db: DB) => { const s = new Set<string>(); for (const v of Object.values(db)) if (Array.isArray(v)) for (const o of v) if (o && typeof o === "object") for (const k of ["id", "userId"]) if (typeof (o as any)[k] === "string") s.add((o as any)[k]); return s; };
 const mapIds = (v: any, ids: Set<string>): any => typeof v === "string" ? (ids.has(v) ? toUuid(v) : v) : Array.isArray(v) ? v.map((x) => mapIds(x, ids)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, mapIds(x, ids)])) : v;
-/** Drops empty values (null, undefined, false, 0, [], "") and sorts keys, so "not set" and "set to its default" compare equal. */
-const strip = (o: any): any => Array.isArray(o) ? o.map(strip) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([, v]) => !(v === undefined || v === null || v === false || v === 0 || v === "" || (Array.isArray(v) && !v.length))).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, strip(v)])) : o;
+/** Drops empty values (null, undefined, false, 0, [], {}, "") and sorts keys, so "not set" and "set to its default" compare equal. */
+const strip = (o: any): any => Array.isArray(o) ? o.map(strip) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([, v]) => !(v === undefined || v === null || v === false || v === 0 || v === "" || (Array.isArray(v) && !v.length) || (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length))).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, strip(v)])) : o;
 /** Fields that legitimately differ: the database numbers these rows itself (serial ids), keeps free text ids as written, or stamps a creation time. */
 const IGNORE: Record<string, string[]> = {
   impact: ["id"], notifications: ["id", "payload"], audit: ["id"], inventory: ["id", "refId"], reservationEvents: ["id"],

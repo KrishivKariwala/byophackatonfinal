@@ -15,6 +15,7 @@ const NAV: Record<string, { href: string; label: string }[]> = {
   ],
   vendor: [
     { href: "/v", label: "nav.today" },
+    { href: "/v/past", label: "nav.pastListings" },
     { href: "/v/new", label: "nav.quickList" },
     { href: "/v/scan", label: "nav.scan" },
     { href: "/v/analytics", label: "nav.analytics" },
@@ -25,6 +26,7 @@ const NAV: Record<string, { href: string; label: string }[]> = {
   ngo: [
     { href: "/n", label: "nav.donationFeed" },
     { href: "/n/receipts", label: "nav.receipts" },
+    { href: "/n/distribution", label: "nav.distributionLog" },
     { href: "/n/onboarding", label: "nav.verification" },
   ],
   admin: [
@@ -49,6 +51,7 @@ export async function Header() {
     if (n.href === "/admin/moderation" && !isFlagOn("moderation")) return false;
     if (n.href === "/admin/settings" && !isFlagOn("platformSettings")) return false;
     if ((n.href === "/v/receipts" || n.href === "/n/receipts") && !isFlagOn("donationReceipts")) return false;
+    if (n.href === "/n/distribution" && !isFlagOn("distributionLog")) return false;
     if (actor?.role !== "vendor" || !org) return true;
     const need: Record<string, Parameters<typeof can>[1] | undefined> = { "/v/new": "listing.write", "/v/analytics": "analytics.view", "/v/payouts": "payouts.view", "/v/onboarding": "org.settings", "/v/receipts": "receipts.view" };
     return !need[n.href] || can(org.role, need[n.href]!);
