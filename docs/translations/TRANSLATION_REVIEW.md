@@ -122,7 +122,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `admin.docPdf` | Document {n} (PDF) | दस्तावेज़ {n} (PDF) | ದಾಖಲೆ {n} (PDF) | ☐ |
 | `admin.docPreview` | Document preview | दस्तावेज़ का पूर्वावलोकन | ದಾಖಲೆ ಮುನ್ನೋಟ | ☐ |
 | `admin.eyebrow` | Bengaluru · admin | बेंगलुरु · एडमिन | ಬೆಂಗಳೂರು · ನಿರ್ವಾಹಕ | ☐ |
-| `admin.flagCustomersHelp` | Repeated no-shows (2+ in 30 days) or currently suspended. Three no-shows in 30 days suspend reservations for 7 days automatically. | बार-बार न आना (30 दिन में 2+) या अभी निलंबित। 30 दिन में तीन बार न आने पर आरक्षण अपने आप 7 दिन के लिए रुक जाते हैं। | ಪದೇ ಪದೇ ಬರದಿರುವುದು (30 ದಿನಗಳಲ್ಲಿ 2+) ಅಥವಾ ಪ್ರಸ್ತುತ ಅಮಾನತುಗೊಂಡಿರುವುದು. 30 ದಿನಗಳಲ್ಲಿ ಮೂರು ಬಾರಿ ಬರದಿದ್ದರೆ ಕಾಯ್ದಿರಿಸುವಿಕೆ ತಾನಾಗಿ 7 ದಿನ ನಿಲ್ಲುತ್ತದೆ. | ☐ |
+| `admin.flagCustomersHelp` | Repeated no-shows (2+ in 30 days) or currently suspended. | बार-बार न आना (30 दिन में 2+) या अभी निलंबित। | ಪದೇ ಪದೇ ಬರದಿರುವುದು (30 ದಿನಗಳಲ್ಲಿ 2+) ಅಥವಾ ಪ್ರಸ್ತುತ ಅಮಾನತುಗೊಂಡಿರುವುದು. | ☐ |
 | `admin.flagVendorsHelp` | Average rating below 3.0 with at least 20 ratings, or repeated open reports. | कम से कम 20 रेटिंग के साथ औसत रेटिंग 3.0 से कम, या बार-बार खुली रिपोर्ट। | ಕನಿಷ್ಠ 20 ರೇಟಿಂಗ್‌ಗಳೊಂದಿಗೆ ಸರಾಸರಿ ರೇಟಿಂಗ್ 3.0 ಕ್ಕಿಂತ ಕಡಿಮೆ, ಅಥವಾ ಪದೇ ಪದೇ ತೆರೆದ ವರದಿಗಳು. | ☐ |
 | `admin.flaggedTitle` | FLAGGED | चिह्नित | ಗುರುತಿಸಲಾದವು | ☐ |
 | `admin.headline` | EVERY PLATE, COUNTED. | हर प्लेट, गिनी हुई। | ಪ್ರತಿ ಪ್ಲೇಟ್, ಲೆಕ್ಕದಲ್ಲಿ. | ☐ |
@@ -1261,7 +1261,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `listing.reserving` | Reserving… | आरक्षित हो रहा है… | ಕಾಯ್ದಿರಿಸಲಾಗುತ್ತಿದೆ… | ☐ |
 | `listing.restaurant` | Restaurant | रेस्तरां | ರೆಸ್ಟೋರೆಂಟ್ | ☐ |
 | `listing.storage` | Storage: {note} | रखने का तरीका: {note} | ಸಂಗ್ರಹಣೆ: {note} | ☐ |
-| `listing.suspended` | Reservations are paused until {date} after repeated no-shows. You can still browse. | बार-बार न आने के कारण {date} तक आरक्षण रोके गए हैं। आप फिर भी देख सकते हैं। | ಪದೇ ಪದೇ ಬರದ ಕಾರಣ {date} ವರೆಗೆ ಕಾಯ್ದಿರಿಸುವಿಕೆ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ನೀವು ಇನ್ನೂ ನೋಡಬಹುದು. | ☐ |
+| `listing.suspended` | Reservations are paused until {date}. You can still browse. | {date} तक आरक्षण रोके गए हैं। आप फिर भी देख सकते हैं। | {date} ವರೆಗೆ ಕಾಯ್ದಿರಿಸುವಿಕೆ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ನೀವು ಇನ್ನೂ ನೋಡಬಹುದು. | ☐ |
 | `listing.unavailable` | This listing is no longer available to reserve ({status}). | यह लिस्टिंग अब आरक्षित करने के लिए उपलब्ध नहीं है ({status})। | ಈ ಲಿಸ್ಟಿಂಗ್ ಇನ್ನು ಕಾಯ್ದಿರಿಸಲು ಲಭ್ಯವಿಲ್ಲ ({status}). | ☐ |
 | `listing.whatSay` | What customers say | ग्राहक क्या कहते हैं | ಗ್ರಾಹಕರು ಏನು ಹೇಳುತ್ತಾರೆ | ☐ |
 | `listing.worthFor` | Worth ₹{worth} for ₹{price}. | ₹{worth} का सामान ₹{price} में। | ₹{worth} ಮೌಲ್ಯದ್ದು ₹{price} ಕ್ಕೆ. | ☐ |
@@ -1564,7 +1564,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `notif.newOrderPayAtPickup` | New order {ref}: {qty} × {title} (pay at pickup). | नया ऑर्डर {ref}: {qty} × {title} (पिकअप पर भुगतान)। | ಹೊಸ ಆರ್ಡರ್ {ref}: {qty} × {title} (ಪಿಕಪ್‌ನಲ್ಲಿ ಪಾವತಿ). | ☐ |
 | `notif.newRating` | New {rating}★ rating for {ref}. | {ref} के लिए नई {rating}★ रेटिंग। | {ref} ಗೆ ಹೊಸ {rating}★ ರೇಟಿಂಗ್. | ☐ |
 | `notif.newReport` | New report ({reason}) awaiting review. | नई रिपोर्ट ({reason}) जाँच के इंतज़ार में है। | ಹೊಸ ವರದಿ ({reason}) ಪರಿಶೀಲನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ. | ☐ |
-| `notif.noShow` | {ref} was marked a no-show because it wasn't collected. Three no-shows in 30 days pause new reservations for 7 days. | {ref} नहीं लिया गया, इसलिए इसे नहीं आए के रूप में दर्ज किया गया। 30 दिन में तीन बार न आने पर 7 दिन तक नए आरक्षण रुक जाते हैं। | {ref} ತೆಗೆದುಕೊಳ್ಳದ ಕಾರಣ ಅದನ್ನು ಬರದಿರುವುದು ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. 30 ದಿನಗಳಲ್ಲಿ ಮೂರು ಬಾರಿ ಬರದಿದ್ದರೆ 7 ದಿನಗಳವರೆಗೆ ಹೊಸ ಕಾಯ್ದಿರಿಸುವಿಕೆಗಳು ನಿಲ್ಲುತ್ತವೆ. | ☐ |
+| `notif.noShow` | {ref} was marked a no-show because it wasn't collected. | {ref} नहीं लिया गया, इसलिए इसे नहीं आए के रूप में दर्ज किया गया। | {ref} ತೆಗೆದುಕೊಳ್ಳದ ಕಾರಣ ಅದನ್ನು ಬರದಿರುವುದು ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. | ☐ |
 | `notif.noShowVendor` | {ref} was not collected (no-show). | {ref} नहीं लिया गया (ग्राहक नहीं आए)। | {ref} ತೆಗೆದುಕೊಳ್ಳಲಾಗಿಲ್ಲ (ಗ್ರಾಹಕರು ಬರಲಿಲ್ಲ). | ☐ |
 | `notif.orderCancelledByVendor` | {ref} was cancelled by the vendor ({reason}). | {ref} विक्रेता ने रद्द कर दिया ({reason})। | {ref} ಅನ್ನು ಮಾರಾಟಗಾರರು ರದ್ದು ಮಾಡಿದ್ದಾರೆ ({reason}). | ☐ |
 | `notif.orderCancelledByVendorRefund` | {ref} was cancelled by the vendor ({reason}). A full test-mode refund was issued. | {ref} विक्रेता ने रद्द कर दिया ({reason})। पूरा टेस्ट-मोड रिफ़ंड जारी किया गया। | {ref} ಅನ್ನು ಮಾರಾಟಗಾರರು ರದ್ದು ಮಾಡಿದ್ದಾರೆ ({reason}). ಪೂರ್ಣ ಟೆಸ್ಟ್-ಮೋಡ್ ರಿಫಂಡ್ ನೀಡಲಾಗಿದೆ. | ☐ |

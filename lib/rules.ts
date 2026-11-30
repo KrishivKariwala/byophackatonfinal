@@ -2,8 +2,9 @@
 
 /**
  * Whether 3 no-shows automatically pause a customer's reservations. OFF on the live demo site, where people browse and reserve freely with the
- * demo accounts (their seeded no-shows were locking the demo customers out). Admin-ordered suspensions still apply. Set NO_SHOW_SUSPENSION=on
- * to turn it back on; the automated tests always run with it on.
+ * demo accounts. Admin-ordered suspensions still apply.
+ *   Database store (the live site): the settings row 'no_show_suspension' = "on" turns it on; off when the row is missing (migration 0021).
+ *   Demo store: NO_SHOW_SUSPENSION=on turns it on. The automated tests of the demo store always run with it on.
  */
 export const noShowSuspensionOn = (env: Record<string, string | undefined> = process.env) => env.NODE_ENV === "test" || env.NO_SHOW_SUSPENSION === "on";
 export const RULES = {

@@ -188,7 +188,8 @@ describe("no-shows and suspension (FR-5.4)", () => {
     expect(batch?.status).toBe("Open");
     expect(db.reservationEvents.filter((e) => e.reservationId === resId).map((e) => e.to)).toEqual(["Reserved", "No-show"]);
   });
-  it("3 no-shows in 30 days suspend reservations for 7 days; 2 do not", async () => {
+  it("3 no-shows in 30 days suspend reservations for 7 days; 2 do not (with the pause switched on)", async () => {
+    await store.transaction((tx) => { (tx.db.settings as unknown as Record<string, unknown>).noShowSuspension = "on"; }); // the database store's switch (migration 0021); the demo store's is on in tests
     const c = await customer(4);
     await noShowOnce(c); await noShowOnce(c);
     await ff(65 + 20);
