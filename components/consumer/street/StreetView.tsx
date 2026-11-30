@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Cloud, CloudFog, CloudLightning, CloudRain, DoorOpen, List, Moon, Search, Sun, Sunrise, Sunset, Volume2, VolumeX, X, Footprints } from "lucide-react";
 import { useT } from "@/components/I18n";
+import { useLive } from "@/components/LiveProvider";
 import type { StreetView as StreetData, StreetShop } from "@/lib/consumer/street";
 import type { KitchenTheme } from "@/lib/kitchen-themes";
 import type { WalkDish } from "@/lib/consumer/walk";
@@ -119,6 +120,25 @@ export function StreetView({ view, weather, demo, demoSel }: { view: StreetData;
     }
     return p;
   }, []);
+  // The kitchens fetched ahead of time are a copy of the restaurant's menu at that moment. When a dish is listed, sold out, cancelled or ordered by anyone, the live stream says so
+  // (a "listing" or "reservation" event): the copies are thrown away and the kitchen that is on screen (or built under the street) is fetched again, so a customer who is looking at the
+  // street, or standing in a kitchen they walked into from it, sees the vendor's change within about a second without reloading.
+  const { subscribe } = useLive();
+  const kitchenOutlet = useRef<string | null>(null);
+  useEffect(() => { kitchenOutlet.current = kitchen?.restaurant.outletId ?? null; }, [kitchen]);
+  useEffect(() => {
+    let h: ReturnType<typeof setTimeout> | undefined;
+    const off = subscribe((e) => {
+      if (e.type !== "listing" && e.type !== "reservation") return;
+      clearTimeout(h);
+      h = setTimeout(() => {
+        walks.current.clear();
+        const id = kitchenOutlet.current; if (!id) return;
+        loadWalk(id).then((d) => { if (d && kitchenOutlet.current === id) setKitchen(d); });
+      }, 400);
+    });
+    return () => { clearTimeout(h); off(); };
+  }, [subscribe, loadWalk]);
   const resetKitchen = useCallback(() => {
     revealedRef.current = false; pushed.current = false; enteringRef.current = null; setKitchenFail(false);
     setKitchen(null); setMountKitchen(false); setKitchenReady(false); setArrived(false); setRevealed(false); setStreetGone(false); setEntering(null);
