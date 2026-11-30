@@ -15,11 +15,11 @@ export const PERSONAS: Record<string, string> = { customer: "u_priya", vendor: "
 
 /** The screens worth checking for each kind of visitor. Ids are the stable ones from the demo seed. */
 export const SCREENS: Record<string, string[]> = {
-  public: ["/", "/signin", "/signin?all=1", "/signin?role=customer", "/signin?role=vendor", "/signin?role=ngo"],
-  customer: ["/c", "/c/listing/l_2", "/c/orders", "/c/orders/r_5", "/c/impact", "/c/referrals", "/c/following"],
+  public: ["/", "/signin", "/signin?all=1", "/signin?role=customer", "/signin?role=vendor", "/signin?role=ngo", "/privacy", "/terms"],
+  customer: ["/c", "/c/live", "/account", "/c/listing/l_2", "/c/orders", "/c/orders/r_5", "/c/impact", "/c/referrals", "/c/following"],
   vendor: ["/v", "/v/past", "/v/new", "/v/analytics", "/v/payouts", "/v/receipts", "/v/team", "/v/scan", "/v/listings/l_2"],
   ngo: ["/n", "/n/receipts", "/n/distribution"],
-  admin: ["/admin", "/admin/approvals", "/admin/reports", "/admin/flagged", "/admin/moderation", "/admin/settings"],
+  admin: ["/admin", "/admin/approvals", "/admin/reports", "/admin/flagged", "/admin/moderation", "/admin/settings", "/admin/restaurants", "/admin/approvals/vendor/v_13", "/admin/approvals/ngo/n_4", "/admin/approvals/ngo/n_4/report", "/admin/approvals/vendor/v_13/report"],
 };
 
 // On the database store the demo ids ("l_2", "r_5") are fixed uuids; point the dynamic screens at them.
@@ -62,7 +62,7 @@ export async function startHarness(port: number, name: string): Promise<Harness>
       const ctx = await browser.newContext({ locale: locale === "en" ? "en-IN" : locale, viewport: { width: 1100, height: 900 } });
       await ctx.addCookies([{ name: "sap_lang", value: locale, url: base }]);
       if (persona) {
-        const r = await ctx.request.post(base + "/api/auth/demo", { data: { userId: PERSONAS[persona] } });
+        const r = await ctx.request.post(base + "/api/auth/demo", { data: { userId: PERSONAS[persona], passcode: process.env.ADMIN_PASSCODE } });
         if (!(await r.json()).ok) throw new Error(`sign-in as ${persona} failed`);
       }
       return ctx;

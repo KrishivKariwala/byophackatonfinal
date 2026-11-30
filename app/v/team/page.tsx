@@ -26,7 +26,7 @@ export default async function Team() {
         <p className="eyebrow text-burgundy">{o.business}</p>
         <h1 className="page-title">{t("org.team").toUpperCase()}</h1>
       </div>
-      <TeamClient data={{ ...o, outlets: o.outlets.map((x) => ({ id: x.id, label: label(x) })) }} />
+      <TeamClient data={{ ...o, outlets: o.outlets.map((x) => ({ id: x.id, label: label(x), address: x.address, neighbourhood: x.neighbourhood, lat: x.lat, lng: x.lng, geo: x.geo })) }} />
     </div>
   );
 }

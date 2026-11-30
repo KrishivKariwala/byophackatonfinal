@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { useT } from "./I18n";
@@ -17,6 +18,10 @@ export function Footer() {
         <div className="flex-1 text-xs text-burgundy">
           <p className="font-semibold tracking-wide">{t("footer.tagline")}</p>
           <p className="mt-1 text-muted">{t("footer.demoNote")}</p>
+          <p className="mt-1 flex gap-4 font-semibold">
+            <Link className="inline-flex min-h-[44px] items-center underline" href="/privacy">{t("legal.privacy")}</Link>
+            <Link className="inline-flex min-h-[44px] items-center underline" href="/terms">{t("legal.terms")}</Link>
+          </p>
         </div>
       </div>
     </footer>

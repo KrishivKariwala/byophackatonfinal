@@ -19,7 +19,9 @@ import { pgEnabled } from "./pg/db";
 import { istClock } from "./time-text";
 import { pgAttachGatewayOrder, pgConfirmPayment, pgFailPayment, pgHandover, pgReserve, pgSweep } from "./pg/flow";
 import { newId, random4, randomToken, sha256 } from "./crypto";
-import { distanceKm } from "./geo";
+import { distanceKm, inIndia, isArea } from "./geo";
+import { applicationChecks } from "./application-checks";
+import { missingUploads } from "./uploads";
 import { co2eFor, kgFor } from "./impact-config";
 import { runScheduledJobs, jobsPending } from "./jobs";
 import { reliability } from "./reliability";
@@ -663,9 +665,15 @@ export function createAccount(input: { name: string; phone?: string; email?: str
   });
 }
 
+/** "pin" or "gps" is kept only with a coordinate inside India; anything else means the spot was never confirmed (so maps links use the typed address) */
+function cleanGeo(i: { geo?: unknown; lat?: unknown; lng?: unknown }): "pin" | "gps" | undefined {
+  if (i.geo === undefined || i.geo === null || i.geo === "") return undefined;
+  if ((i.geo !== "pin" && i.geo !== "gps") || !inIndia(Number(i.lat), Number(i.lng))) throw new RuleError("pin_invalid", "That map pin is not a place in India. Pick the address again.", 400, undefined, "pin_invalid");
+  return i.geo;
+}
 export type VendorApplicationInput = {
   businessName: string; contactName: string; phone: string; email: string; address: string; neighbourhood: string;
-  lat: number; lng: number; fssaiNumber: string; operatingHours: string; payoutUpi: string; documents: string[]; payAtPickup: boolean;
+  lat: number; lng: number; /** "pin" or "gps" when the owner confirmed the spot on a map */ geo?: string; fssaiNumber: string; operatingHours: string; payoutUpi: string; documents: string[]; payAtPickup: boolean;
   logoUrl?: string;
   /** registration answers (lib/application-fields.ts); when present the stricter registration checks apply */
   details?: Record<string, unknown>;
@@ -678,7 +686,9 @@ export function submitVendorApplicationTx(tx: TxContext, me: Profile, i: VendorA
     for (const [k, label] of [["businessName", "Business name"], ["contactName", "Contact name"], ["phone", "Phone"], ["address", "Address"], ["fssaiNumber", "FSSAI number"], ["operatingHours", "Operating hours"], ["payoutUpi", "Payout UPI"]] as const)
       if (!String(i[k] ?? "").trim()) throw new RuleError("field_required", `${label} is required.`, 400, { label, labelKey: `rerr.f.${k}` });
     if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(i.payoutUpi.trim())) throw new RuleError("upi_invalid", "Enter a valid UPI ID, e.g. name@bank.");
+    if (!isArea(i.neighbourhood)) throw new RuleError("area_required", "Choose the area.");
     if (!Number.isFinite(Number(i.lat)) || !Number.isFinite(Number(i.lng))) throw new RuleError("pin_required", "Drop a map pin.", 400, undefined, "pin_required_drop_map_pin");
+    const geo = cleanGeo(i);
     let v = tx.db.vendors.find((x) => x.ownerId === me.id);
     if (v && v.status === "Approved") throw new RuleError("already_approved", "Already approved.", 409);
     const prev = v ? { needsInfo: !!v.needsInfo, rejected: v.status === "Rejected" } : undefined;
@@ -702,7 +712,7 @@ export function submitVendorApplicationTx(tx: TxContext, me: Profile, i: VendorA
       tx.db.memberships.push({ id: newId("m"), userId: me.id, vendorId: v.id, role: "owner", createdAt: iso(tx.now) });
     }
     const o = tx.db.outlets.find((x) => x.vendorId === v!.id);
-    const od = { address: i.address.trim(), neighbourhood: i.neighbourhood, lat: Number(i.lat), lng: Number(i.lng), payAtPickup: !!i.payAtPickup };
+    const od = { address: i.address.trim(), neighbourhood: i.neighbourhood, lat: Number(i.lat), lng: Number(i.lng), geo, payAtPickup: !!i.payAtPickup };
     if (o) Object.assign(o, od); else tx.db.outlets.push({ id: newId("o"), vendorId: v.id, ...od });
     audit(tx, me.id, "vendor_application_submitted", "vendor", v.id);
     applicationSubmitted(tx, "vendor", v.id, v.businessName, me, prev);
@@ -718,6 +728,7 @@ export function submitNgoApplicationTx(tx: TxContext, me: Profile, i: NgoApplica
   {
     for (const [k, label] of [["orgName", "Organisation name"], ["contactPerson", "Contact person"], ["phone", "Phone"], ["address", "Address"], ["handlingArrangements", "Food handling arrangements"]] as const)
       if (!String(i[k] ?? "").trim()) throw new RuleError("field_required", `${label} is required.`, 400, { label, labelKey: `rerr.f.${k}` });
+    if (!isArea(i.neighbourhood)) throw new RuleError("area_required", "Choose the area.");
     if (!Array.isArray(i.registrationDocs) || !i.registrationDocs.length) throw new RuleError("docs_required", "Upload your registration document.");
     if (!(Number(i.capacityMeals) > 0)) throw new RuleError("capacity_required", "Enter collection capacity.");
     let n = tx.db.ngos.find((x) => x.ownerId === me.id);
@@ -740,7 +751,7 @@ export function submitNgoApplicationTx(tx: TxContext, me: Profile, i: NgoApplica
       handlingArrangements: str("handlingArrangements"), ...(str("fssaiInfo") ? { fssaiInfo: str("fssaiInfo") } : { fssaiInfo: undefined }),
       registrationDocs: [...i.registrationDocs], details, registrationNumber: reg,
       eightyG: g ? { number: g, validUntil: gUntil } : undefined,
-      capacityMeals: Number(i.capacityMeals), serviceAreaKm: Number(i.serviceAreaKm) || 5, lat: Number(i.lat), lng: Number(i.lng),
+      capacityMeals: Number(i.capacityMeals), serviceAreaKm: Number(i.serviceAreaKm) || 5, lat: Number(i.lat), lng: Number(i.lng), geo: cleanGeo(raw),
     };
     if (n) Object.assign(n, data, { status: "Pending" as ApprovalStatus, rejectionReason: undefined, needsInfo: false });
     else { n = { id: newId("n"), ownerId: me.id, ...data, status: "Pending", needsInfo: false, createdAt: iso(tx.now) }; tx.db.ngos.push(n); }
@@ -750,18 +761,26 @@ export function submitNgoApplicationTx(tx: TxContext, me: Profile, i: NgoApplica
   }
 }
 
-export function setApproval(actor: Profile | null, kind: "vendor" | "ngo", id: string, status: "Approved" | "Rejected", reason?: string) {
+/** `override`: the admin read the problems the automatic checks found and approves anyway; it needs a written reason. */
+export async function setApproval(actor: Profile | null, kind: "vendor" | "ngo", id: string, status: "Approved" | "Rejected", reason?: string, override?: boolean) {
+  // a licence or registration file that can no longer be opened counts as a problem (looked up before the write, which cannot wait for files)
+  const current = status === "Approved" ? await readDb() : null;
+  const record = kind === "vendor" ? current?.vendors.find((x) => x.id === id)?.documents : current?.ngos.find((x) => x.id === id)?.registrationDocs;
+  const missing = new Set(await missingUploads(record ?? []));
   return write((tx) => {
     const me = requireRole(actor, "admin");
     if (status === "Rejected" && (!reason || reason.trim().length < 3)) throw new RuleError("reason_required", "Give a rejection reason.", 400, undefined, "reason_required_give_rejection_reason");
     const rec = kind === "vendor" ? tx.db.vendors.find((x) => x.id === id) : tx.db.ngos.find((x) => x.id === id);
     if (!rec) throw new RuleError("not_found", "Application not found.", 404, undefined, "not_found_application_not_found");
+    const problems = status === "Approved" && rec.status !== "Approved" ? applicationChecks(tx.db, kind, rec, tx.now, missing).bad : 0;
+    if (problems > 0 && !(override === true && (reason?.trim().length ?? 0) >= 3))
+      throw new RuleError("approval_blocked", `The automatic checks found ${problems} problem(s). Open the registration, and to approve anyway write the reason.`, 409, { count: problems });
     rec.status = status;
     rec.needsInfo = false;
     rec.rejectionReason = status === "Rejected" ? reason!.trim() : undefined;
-    logApplication(tx, kind, rec.id, me, status === "Approved" ? "approved" : "rejected", status === "Rejected" ? reason!.trim() : "");
+    logApplication(tx, kind, rec.id, me, status === "Approved" ? "approved" : "rejected", reason?.trim() ?? "");
     notifyT(tx, rec.ownerId, status === "Rejected" ? "approvalRejected" : "approvalDecision", { kind: kind === "vendor" ? "vendor" : "NGO", ...(kind === "vendor" ? { kindKey: "signin.role.vendor" } : {}), status: status.toLowerCase(), statusKey: `status.${status}`, reason: status === "Rejected" ? reason!.trim() : "" }, "approval_decision", { kind, id, status });
-    audit(tx, me.id, `${kind}_${status.toLowerCase()}`, kind, id, reason);
+    audit(tx, me.id, `${kind}_${status.toLowerCase()}`, kind, id, problems > 0 ? `approved despite ${problems} failed check(s): ${reason!.trim()}` : reason);
     tx.emit({ type: "impact" });
     return rec;
   });

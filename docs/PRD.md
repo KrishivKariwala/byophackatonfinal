@@ -101,7 +101,7 @@ Roles: `customer`, `vendor` (organization roles owner / manager / staff), `ngo`,
 - **English, हिन्दी, ಕನ್ನಡ.** One click changes the app; no manual refresh.
 - Choice stored in cookie `sap_lang`; the first visit uses the browser language, else English. Missing translations fall back to English per key. Numbers, dates and ₹ amounts follow the language. Server errors, notifications and page titles are localized.
 - 1,440 translatable strings × 3 languages. `npm run i18n:check` fails on any missing key or changed placeholder and runs inside `npm test`.
-- **Current limits:** the Hindi and Kannada text is an unreviewed first pass (`TRANSLATION_REVIEW.md`). Some catalogue labels still appear in English (neighbourhood filter chips, category names such as Meal / Snacks / Desserts, "past" on the orders page, credit-ledger note text). Vendor-written text (listing titles, descriptions, reviews) and proper names are not machine-translated. PDFs (certificates, receipts) are English only.
+- **Current limits:** the Hindi and Kannada text is an unreviewed first pass (`docs/translations/TRANSLATION_REVIEW.md`). Some catalogue labels still appear in English (neighbourhood filter chips, category names such as Meal / Snacks / Desserts, "past" on the orders page, credit-ledger note text). Vendor-written text (listing titles, descriptions, reviews) and proper names are not machine-translated. PDFs (certificates, receipts) are English only.
 
 ### 4.5 Look and feel, brand and accessibility
 - **Direction ("price tag and paper bag").** The app screens (customer, vendor, NGO, admin) are plain and flat so the food and the numbers lead: warm off-white page, white sheets with a thin warm border and 12 px corners, no floating shadows, small squared tags instead of pills, and the plain bold sans for headings. The chunky display face is kept for the main screen, the sign-in screens, the customer's "Rescue something tasty" heading, the pickup pass and the impact numbers, so it means something when it appears.
@@ -356,4 +356,4 @@ Admin → Settings → Feature flags. A flag that is missing counts as **on**; s
 
 ## Appendix: supporting documents
 
-`README.md` (setup, demo accounts, walkthrough) · `docs/P1_DEMO.md`, `docs/P1_NOTES.md` · `docs/P2_DEMO.md`, `docs/P2_NOTES.md` · `TRANSLATION_REVIEW.md` · `supabase/migrations/*` · `reference/original-product-requirements.txt` (the original v1.0 brief, kept for history only; this document is the source of truth for the current build)
+`README.md` (setup, demo accounts, walkthrough) · `docs/P1_DEMO.md`, `docs/P1_NOTES.md` · `docs/P2_DEMO.md`, `docs/P2_NOTES.md` · `docs/translations/TRANSLATION_REVIEW.md` · `supabase/migrations/*` · `docs/reference/original-product-requirements.txt` (the original v1.0 brief, kept for history only; this document is the source of truth for the current build)

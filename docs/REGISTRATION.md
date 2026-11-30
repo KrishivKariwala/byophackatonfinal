@@ -43,3 +43,16 @@ The demo store runs all of this today. `supabase/migrations/0013_applications.sq
 * The phone code is simulated (`123456`).
 * The chat refreshes every 15 seconds, and straight after sending.
 * An admin cannot yet see a list of who is waiting for an answer other than the "needs more details" chip in Approvals.
+
+## What the admin sees (automatic checks) and where a place is
+
+The review page (`/admin/approvals/<vendor|ngo>/<id>`) starts with **Automatic checks** (`lib/application-checks.ts`), problems first, each with an icon and a word:
+
+- who is behind it: the phone was confirmed with a real text-message code (or only the demo code), the e-mail was verified by Google (or only typed);
+- papers: documents attached; vendor: FSSAI number has 14 digits, licence expiry (expired = problem, within 60 days = warning), payout UPI looks valid; NGO: registration number, 80G certificate (expired = problem, none = warning), PAN or NGO Darpan ID, capacity against the people it says it serves;
+- duplicates: another registration with the same phone, e-mail, licence/registration number (problem) or the same name (warning);
+- the map: whether the owner **confirmed the spot** on a map.
+
+The approvals list shows the verdict (ready / things to check / problems) on each application; the admin home is a "needs your attention" board (registrations, open reports, restaurant requests, flagged accounts), not a second approval list.
+
+**Where a place is.** Registration asks for the address, then **Find this address on the map** (address search: `/api/geocode`; OpenStreetMap by default, `GOOGLE_GEOCODING_KEY` for Google) or **use my location** when standing at the shop. The owner picks the match and sees it on a map. Only a confirmed spot (`geo` = `pin` or `gps`, migration 0016) is used as coordinates by map links; an unconfirmed place gets Google Maps directions by name and address in words, never by the guessed centre of its area. Map links also no longer start from a fixed "Koramangala".

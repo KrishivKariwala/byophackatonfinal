@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, FileText, Eye } from "lucide-react";
+import { ChevronDown, FileText, FileWarning, Eye } from "lucide-react";
 import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
 import { Popover } from "@/components/Popover";
@@ -10,7 +10,7 @@ const isUpload = (d: string) => d.startsWith("/api/uploads/");
 const isPdf = (d: string) => d.toLowerCase().endsWith(".pdf");
 
 /** Document viewer: uploaded images/PDFs open inline; legacy demo entries are file names only. */
-export function DocViewer({ docs }: { docs: string[] }) {
+export function DocViewer({ docs, missing = [] }: { docs: string[]; /** uploaded files that are no longer there */ missing?: string[] }) {
   const { t } = useT();
   const [open, setOpen] = useState<string | null>(null);
   if (docs.length === 0) return <p className="text-xs font-semibold text-tomato">{t("admin.noDocsAttached")}</p>;
@@ -21,7 +21,9 @@ export function DocViewer({ docs }: { docs: string[] }) {
           const label = isUpload(d) ? t(isPdf(d) ? "admin.docPdf" : "admin.docN", { n: i + 1 }) : d;
           return (
             <li key={d + i}>
-              {isUpload(d) ? (
+              {missing.includes(d) ? (
+                <span className="chip bg-peach text-burgundy" data-testid="doc-missing"><FileWarning size={14} aria-hidden="true" />{t("admin.docMissing", { n: i + 1 })}</span>
+              ) : isUpload(d) ? (
                 <button type="button" onClick={() => setOpen(open === d ? null : d)} aria-expanded={open === d} className="btn-quiet !min-h-[44px] !py-2"><Eye size={16} aria-hidden="true" />{label}</button>
               ) : (
                 <span className="chip bg-sand text-muted" title={t("admin.demoRecord")}><FileText size={14} aria-hidden="true" />{label}</span>
@@ -38,7 +40,8 @@ export function DocViewer({ docs }: { docs: string[] }) {
   );
 }
 
-export function DecideButtons({ k }: { k: string }) {
+/** `blocked`: the automatic checks found problems, so approving happens on the review page, where the admin reads them and writes why. */
+export function DecideButtons({ k, blocked }: { k: string; blocked?: boolean }) {
   const router = useRouter();
   const { t } = useT();
   const [busy, setBusy] = useState(false);
@@ -54,7 +57,7 @@ export function DecideButtons({ k }: { k: string }) {
     <div className="flex flex-col gap-2">
       {!rejecting ? (
         <div className="flex gap-2">
-          <button className="btn-primary !min-h-[44px]" disabled={busy} onClick={() => decide("Approved")}>{t("admin.approve")}</button>
+          {!blocked && <button className="btn-primary !min-h-[44px]" disabled={busy} onClick={() => decide("Approved")}>{t("admin.approve")}</button>}
           <button className="btn-outline !min-h-[44px]" disabled={busy} onClick={() => setRejecting(true)}>{t("admin.rejectEllipsis")}</button>
         </div>
       ) : (

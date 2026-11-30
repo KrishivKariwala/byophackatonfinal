@@ -30,7 +30,7 @@ export default async function Volunteer({ params }: { params: Promise<{ token: s
         <p className="flex items-start gap-2"><MapPin size={18} className="mt-0.5 shrink-0 text-tomato" aria-hidden="true" /><span><b>{v.vendorName}</b><br />{v.address}</span></p>
         <p className="flex items-center gap-2"><Clock size={18} className="shrink-0 text-tomato" aria-hidden="true" /><span>{v.slot ? <>{t("volunteer.pickupTime")} <b>{fmt.dateTime(v.slot)}</b> · </> : null}{t("volunteer.collectBy")} <b>{fmt.time(v.collectBy)}</b></span></p>
         <p className="flex items-center gap-2"><Phone size={18} className="shrink-0 text-tomato" aria-hidden="true" /><a className="font-semibold underline" href={`tel:${v.vendorPhone.replace(/\s/g, "")}`}>{t("volunteer.call", { phone: v.vendorPhone })}</a></p>
-        <a className="btn-primary" href={v.directions} target="_blank" rel="noreferrer">{t("listing.directions")}</a>
+        {v.directions ? <a className="btn-primary" href={v.directions} target="_blank" rel="noreferrer">{t("listing.directions")}</a> : <p className="text-xs text-muted" data-testid="no-directions">{t("loc.demoPlace")}</p>}
       </div>
       <p className="text-center text-[11px] text-muted">{t("volunteer.footer")}</p>
     </div>

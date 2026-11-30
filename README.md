@@ -132,8 +132,13 @@ lib/            types, rules, services (business logic), store (demo tx), seed, 
 components/     brand + shared UI, LiveProvider (SSE), DemoMap
 supabase/       production schema, RLS, RPCs
 tests/          vitest service tests      scripts/  HTTP concurrency/realtime tests, seed
-public/brand    official logo (original + crop, untouched)      reference/  bundle docs + mood board
+public/brand    official logo (original + crop, untouched)
+docs/           product notes, issues, screenshots; docs/reference = bundle docs + mood board; docs/translations = Hindi/Kannada review
+media/          launch video and other made media (kept out of git)
+creative-skills/ design skill pack, sorted into six topic folders (kept out of git)
 ```
+Folder-by-folder map and where things used to be: `docs/FOLDER_MAP.md`.
+How a restaurant gets listed (request, admin review, chat, approval) and how to connect the database for it: `docs/RESTAURANT_REQUESTS.md`.
 
 ---
 

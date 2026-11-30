@@ -1,5 +1,5 @@
 /**
- * Regenerates TRANSLATION_REVIEW.md: every string with its English, Hindi and Kannada text, grouped by screen, so a native speaker can review it
+ * Regenerates docs/translations/TRANSLATION_REVIEW.md: every string with its English, Hindi and Kannada text, grouped by screen, so a native speaker can review it
  * in one pass. Run: npx tsx scripts/translation-review.ts
  */
 import fs from "node:fs";
@@ -41,5 +41,5 @@ for (const [g, keys] of groups) {
   for (const k of keys) out.push(`| \`${k}\` | ${esc(en[k])} | ${esc(hi[k] ?? "")} | ${esc(kn[k] ?? "")} | ☐ |`);
   out.push("");
 }
-fs.writeFileSync(path.join(root, "TRANSLATION_REVIEW.md"), out.join("\n"));
-console.log(`Wrote TRANSLATION_REVIEW.md (${Object.keys(en).length} strings).`);
+fs.writeFileSync(path.join(root, "docs", "translations", "TRANSLATION_REVIEW.md"), out.join("\n"));
+console.log(`Wrote docs/translations/TRANSLATION_REVIEW.md (${Object.keys(en).length} strings).`);

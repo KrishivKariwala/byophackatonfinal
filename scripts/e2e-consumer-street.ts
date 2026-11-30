@@ -41,7 +41,7 @@ async function phoneRun(browser: Browser, base: string) {
 
   // ---- the way in: the Street tab and the banner on Explore
   await p.goto(base + "/c", { waitUntil: "networkidle" });
-  ok((await nav.getByRole("link").count()) === 4 && await nav.getByRole("link", { name: "Street" }).isVisible(), tag("the bottom bar has 4 tabs, Street among them"));
+  ok((await nav.getByRole("link").count()) === 5 && await nav.getByRole("link", { name: "Street" }).isVisible() && await nav.getByRole("link", { name: "Live list" }).isVisible(), tag("the bottom bar has 5 tabs, Street and Live among them"));
   const banner = p.getByRole("link", { name: /Walk the street/ }); ok(await banner.isVisible(), tag("Explore carries a 'Walk the street' banner"));
   await shot("0-explore");
   await banner.click(); await p.waitForURL(/\/c\/street$/, { timeout: 15000 });
@@ -78,7 +78,7 @@ async function phoneRun(browser: Browser, base: string) {
   await shot("3-night");
   await p.getByRole("link", { name: "Sunny", exact: true }).click(); await p.waitForURL(/weather=clear/); await p.waitForLoadState("networkidle");
   ok((await p.locator("[data-light]").first().getAttribute("data-light")) === "day" && (await p.locator(".street-rain").count()) === 0, tag("'Sunny' is bright and dry"));
-  await p.getByRole("link", { name: "Live", exact: true }).click(); await p.waitForLoadState("networkidle");
+  await p.getByRole("link", { name: "Live list" }).click(); await p.waitForLoadState("networkidle");
   ok(!/weather=/.test(p.url()) || (await p.locator("[data-sky]").first().getAttribute("data-sky")) === "clear", tag("'Live' goes back to the real sky"));
 
   // ---- a street built by search

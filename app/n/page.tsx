@@ -2,7 +2,7 @@ import Link from "next/link";
 import { shownName } from "@/lib/restaurant-name";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
-import { distanceKm, directionsUrl } from "@/lib/geo";
+import { canNavigate, distanceKm, directionsUrl, isPinned } from "@/lib/geo";
 import { DietTag, StatusPill, Photo } from "@/components/bits";
 import { ActionButton } from "@/components/client";
 import { ScheduleForm, VerifiedBadge } from "@/components/p1";
@@ -92,7 +92,7 @@ export default async function NgoFeed({ searchParams }: { searchParams: Promise<
                   <span>{t("ngo.allergensLine", { list: b.allergens.length ? b.allergens.map((a) => tOr(t, `allergen.${a}`, a)).join(", ") : t("ngo.noneDeclared") })}</span>
                   <span>{t("ngo.prepared", { when: fmt.dateTime(b.preparedAt) })}{b.listing?.storageNote ? ` · ${b.listing.storageNote}` : ""}</span>
                   <span className="font-bold text-tomato">{t("ngo.collectBy", { time: fmt.time(b.collectBy) })}</span>
-                  <span className="text-xs text-muted">{b.outlet.address} · <a className="underline" href={directionsUrl(b.outlet, ngo)} target="_blank" rel="noreferrer">{t("ngo.directions")}</a></span>
+                  <span className="text-xs text-muted">{b.outlet.address} · {canNavigate(b.outlet) ? <a className="underline" href={directionsUrl({ ...b.outlet, name: shownName(b.vendor, b.outlet) }, isPinned(ngo) ? ngo : undefined)} target="_blank" rel="noreferrer">{t("ngo.directions")}</a> : <span data-testid="no-directions">{t("loc.demoPlace")}</span>}</span>
                   {approved ? (
                     <ActionButton path={`/api/ngo/batches/${b.id}`} body={{ action: "claim" }} label={t("ngo.claimAll", { qty: b.qty })} className="btn-primary mt-2" successText={t("ngo.claimedMsg")} />
                   ) : (
@@ -119,7 +119,9 @@ export default async function NgoFeed({ searchParams }: { searchParams: Promise<
                     <span className="mt-1 text-xs">{t("ngo.showCode")}</span>
                     <span className="display text-4xl tracking-[0.3em] text-tomato">{b.collectionCode}</span>
                     <span className="text-xs font-semibold">{t("ngo.collectBy", { time: fmt.time(b.collectBy) })}</span>
-                    <a className="btn-outline mt-1" href={directionsUrl(b.outlet, ngo)} target="_blank" rel="noreferrer">{t("ngo.directionsVendor")}</a>
+                    {canNavigate(b.outlet)
+                      ? <a className="btn-outline mt-1" href={directionsUrl({ ...b.outlet, name: shownName(b.vendor, b.outlet) }, isPinned(ngo) ? ngo : undefined)} target="_blank" rel="noreferrer">{t("ngo.directionsVendor")}</a>
+                      : <span className="mt-1 text-xs text-muted" data-testid="no-directions">{t("loc.demoPlace")}</span>}
                     {(() => {
                       const d = db.deliveryRequests.filter((x) => x.batchId === b.id).sort((p, q) => (p.createdAt < q.createdAt ? 1 : -1))[0];
                       return (

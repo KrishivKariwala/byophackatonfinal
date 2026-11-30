@@ -54,9 +54,9 @@ export const SPECS: Spec[] = [
         await c.query("update vendor_applications set documents = $2 where id = (select id from vendor_applications where vendor_id = $1 order by submitted_at desc limit 1)", [U(i.obj.id), i.obj.documents ?? []]);
     },
   },
-  { coll: "outlets", table: "outlets", gen: ["location"] },
+  { coll: "outlets", table: "outlets", gen: ["location"], rename: { geo: "geo_source" } },
   {
-    coll: "ngos", table: "ngos", gen: ["location"], omit: ["registrationDocs", "eightyG"], skipCols: ["eighty_g_number", "eighty_g_valid_until"],
+    coll: "ngos", table: "ngos", gen: ["location"], rename: { geo: "geo_source" }, omit: ["registrationDocs", "eightyG"], skipCols: ["eighty_g_number", "eighty_g_valid_until"],
     unpack: (o, r, raw) => { o.registrationDocs = latest(raw.ngo_applications, "ngo_id", r.id)?.registration_docs ?? []; unEightyG(o, r); },
     pack: eightyG,
     after: async (c, items) => {

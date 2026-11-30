@@ -20,7 +20,7 @@ import { readDb, now } from "@/lib/store";
 import { isFollowing } from "@/lib/p1";
 import { FollowButton, Rating } from "@/components/p1";
 import { hoodLabel } from "@/components/i18n-helpers";
-import { directionsUrl } from "@/lib/geo";
+import { canNavigate, directionsUrl } from "@/lib/geo";
 import { getT } from "@/lib/i18n/server";
 import { themeVars } from "@/lib/kitchen-themes";
 import { restaurantView } from "@/lib/consumer/restaurant";
@@ -96,7 +96,9 @@ export default async function RestaurantPage({ params }: { params: Promise<{ out
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
             <span className="inline-flex items-center gap-1"><MapPin size={14} aria-hidden="true" />{v.address}</span>
             {v.hours && <span className="inline-flex items-center gap-1"><Clock size={14} aria-hidden="true" />{t("cx.r.hours", { hours: v.hours })}</span>}
-            <a className="inline-flex min-h-[44px] items-center font-semibold text-tomato underline" href={directionsUrl({ lat: v.lat, lng: v.lng })} target="_blank" rel="noreferrer">{t("listing.directions")}</a>
+            {canNavigate(v)
+              ? <a className="inline-flex min-h-[44px] items-center font-semibold text-tomato underline" href={directionsUrl({ lat: v.lat, lng: v.lng, geo: v.geo, address: v.address, name: v.plain })} target="_blank" rel="noreferrer">{t("listing.directions")}</a>
+              : <span className="text-xs" data-testid="no-directions">{t("loc.demoPlace")}</span>}
           </p>
           <div className="flex flex-wrap items-center gap-3"><FollowButton vendorId={v.vendorId} initial={following} lat={v.lat} lng={v.lng} /><span className="hidden text-xs text-muted sm:inline">{t("follow.hint")}</span></div>
           {others.length > 0 && (

@@ -29,7 +29,7 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
         const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (wide) { console.log(`${locale} ${width}px ${label}: sideways scroll`); blocking++; }
         await page.close();
       };
-      const phone = (k: string) => `+91 9${String(++seq).padStart(3, "0")}${locale === "en" ? "1" : locale === "hi" ? "2" : "3"}${width === 360 ? "7" : "5"} ${k}${String(seq).padStart(4, "0")}`.slice(0, 16);
+      const phone = (k: string) => `+91 9${String(++seq).padStart(3, "0")}${locale === "en" ? "1" : locale === "hi" ? "2" : "3"}${width === 360 ? "7" : "5"} ${k}${String(seq).padStart(4, "0")}`.slice(0, 15);
       // sign-in with the Register tab
       const pub = await mk();
       await check(pub, "/signin?role=vendor", "sign in tab");

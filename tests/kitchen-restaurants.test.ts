@@ -71,10 +71,16 @@ describe("restaurants are groups of outlets (test version)", () => {
   });
   it("a store whose Smash Guys outlet was still in Koramangala is moved to Indiranagar, not duplicated", () => {
     const db = buildSeed(Date.now()); ensureKitchen(db, Date.now());
-    const o = db.outlets.find((x) => x.id === "o_smash_1")!; o.name = "Smash Guys · Koramangala"; o.neighbourhood = "Koramangala";
+    const o = db.outlets.find((x) => x.id === "o_smash_1")!; o.name = "Smash Guys · Koramangala"; o.neighbourhood = "Koramangala"; delete o.geo; // (a store that old has no confirmed spot)
     ensureKitchen(db, Date.now());
     expect(db.outlets.filter((x) => x.id === "o_smash_1")).toHaveLength(1);
     expect(db.outlets.find((x) => x.id === "o_smash_1")).toMatchObject({ name: "Smash Guys · Indiranagar", neighbourhood: "Indiranagar" });
+  });
+  it("a spot the owner confirmed on a map is never moved back by the re-sync", () => {
+    const db = buildSeed(Date.now()); ensureKitchen(db, Date.now());
+    const o = db.outlets.find((x) => x.id === "o_paris_2")!; Object.assign(o, { address: "4th Cross, RMV 2nd Stage, Bengaluru", lat: 13.0301, lng: 77.5702, geo: "pin" });
+    ensureKitchen(db, Date.now());
+    expect(db.outlets.find((x) => x.id === "o_paris_2")).toMatchObject({ lat: 13.0301, lng: 77.5702, geo: "pin" });
   });
   it("a store written by the earlier version (one restaurant, old owner name) is topped up", () => {
     const db = buildSeed(Date.now()); ensureKitchen(db, Date.now());

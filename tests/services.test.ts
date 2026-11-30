@@ -313,7 +313,12 @@ describe("roles", () => {
   });
 
   it("admin approval unlocks publishing and is audited", async () => {
-    await svc.setApproval(P("u_admin"), "vendor", "v_3", "Approved");
+    // this demo application fails an automatic check, so approving it needs a written reason
+    await expect(svc.setApproval(P("u_admin"), "vendor", "v_3", "Approved")).rejects.toMatchObject({ code: "approval_blocked" });
+    await expect(svc.setApproval(P("u_admin"), "vendor", "v_3", "Approved", "  ", true)).rejects.toMatchObject({ code: "approval_blocked" });
+    await expect(svc.setApproval(P("u_admin"), "vendor", "v_3", "Approved", "Saw the licence", false)).rejects.toMatchObject({ code: "approval_blocked" });
+    await svc.setApproval(P("u_admin"), "vendor", "v_3", "Approved", "Saw the licence in person.", true);
+    expect(store.read().audit.some((a) => a.entityId === "v_3" && /failed check.*Saw the licence/.test(a.detail ?? ""))).toBe(true);
     await expect(freshListing({ vendor: "u_vendor3" })).resolves.toMatchObject({ status: "Live" });
     expect(store.read().audit.some((a) => a.action === "vendor_approved" && a.entityId === "v_3")).toBe(true);
   });

@@ -13,7 +13,7 @@ const results: { step: string; ok: boolean; note: string }[] = [];
 const log = (ok: boolean, step: string, note = "") => { results.push({ step, ok, note }); console.log(`${ok ? "PASS " : "FAIL "} ${step}${note ? "  — " + note : ""}`); };
 async function step<T>(name: string, fn: () => Promise<T>): Promise<T | undefined> { try { const r = await fn(); log(true, name, typeof r === "string" ? r : ""); return r; } catch (e) { log(false, name, String((e as Error).message ?? e).split("\n")[0].slice(0, 230)); return undefined; } }
 const shot = async (p: Page, n: string) => { await p.screenshot({ path: `${SHOTS}/${n}.png` }).catch(() => undefined); };
-const signIn = async (ctx: BrowserContext, id: string) => { const r = await (await ctx.request.post(BASE + "/api/auth/demo", { data: { userId: id } })).json(); if (!r.ok) throw new Error(`sign-in ${id}: ${r.error}`); };
+const signIn = async (ctx: BrowserContext, id: string) => { const r = await (await ctx.request.post(BASE + "/api/auth/demo", { data: { userId: id, passcode: process.env.ADMIN_PASSCODE } })).json(); if (!r.ok) throw new Error(`sign-in ${id}: ${r.error}`); };
 const shops = ["Paris Panini", "Smash Guys", "The Pizza Bakery"];
 
 (async () => {

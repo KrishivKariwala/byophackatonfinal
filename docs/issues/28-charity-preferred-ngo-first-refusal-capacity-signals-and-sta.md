@@ -11,5 +11,5 @@ The original brief included preferred NGOs getting first refusal for 10 minutes,
 - [ ] Docs updated.
 
 ## References
-- `reference/original-product-requirements.txt` (FR-C2, charity P1)
+- `docs/reference/original-product-requirements.txt` (FR-C2, charity P1)
 - docs/PRD.md (section 11)

@@ -26,7 +26,7 @@ export default async function NgoOnboarding() {
       locked={n?.status === "Approved"}
       init={{
         orgName: n?.orgName ?? "", contactPerson: n?.contactPerson ?? me.name, phone: n?.phone ?? me.phone ?? "", email: n?.email ?? "",
-        address: n?.address ?? "", neighbourhood: n?.neighbourhood ?? "Koramangala", serviceAreaKm: n?.serviceAreaKm ?? 5,
+        address: n?.address ?? "", lat: n?.lat, lng: n?.lng, geo: n?.geo, neighbourhood: n?.neighbourhood ?? "", serviceAreaKm: n?.serviceAreaKm ?? 5,
         capacityMeals: n?.capacityMeals ?? "", handlingArrangements: n?.handlingArrangements ?? "", fssaiInfo: n?.fssaiInfo ?? "", registrationDocs: n?.registrationDocs ?? [],
         registrationNumber: n?.registrationNumber ?? "", eightyGNumber: n?.eightyG?.number ?? "", eightyGValidUntil: n?.eightyG?.validUntil ?? "",
         orgType: String(d.orgType ?? ""), yearEstablished: d.yearEstablished as number | undefined, beneficiaries: String(d.beneficiaries ?? ""), volunteers: d.volunteers as number | undefined, peopleServedPerDay: d.peopleServedPerDay as number | undefined, headName: String(d.headName ?? ""), headPhone: String(d.headPhone ?? ""), panNumber: String(d.panNumber ?? ""), darpanId: String(d.darpanId ?? ""), has12A: d.has12A === true, hasFcra: d.hasFcra === true,

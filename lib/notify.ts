@@ -3,12 +3,14 @@ import type { DB, NotificationType } from "./types";
 import { newId } from "./crypto";
 import { CATALOG } from "./i18n/catalog";
 import { translate, type Vars } from "./i18n/locales";
+import { sendSms, smsConfigured } from "./sms";
+import { toE164 } from "./phone";
 
 /**
  * The single entry point every feature uses to notify a user.
  *  - Always writes a row to `notifications` (user_id, type, payload, sent_at, read_at) inside the caller's transaction.
  *  - After the transaction commits, best-effort Expo push to the user's registered devices (EXPO_PUSH_ENABLED=true).
- *  - SMS is optional and behind SMS_ENABLED=true (a webhook adapter; off by default).
+ *  - SMS is optional and behind SMS_ENABLED=true; it goes through whichever provider lib/sms.ts is set up with (Twilio, MSG91 sign-in codes only, a webhook, or the log).
  * Delivery failures never roll back or fail the business operation.
  */
 export function sendNotification(
@@ -47,10 +49,8 @@ async function deliverPush(tokens: string[], body: string, data: Record<string, 
 }
 
 async function deliverSms(phone: string, text: string) {
-  const url = process.env.SMS_WEBHOOK_URL;
-  if (!url) { console.log(`[sms:disabled-no-webhook] ${phone}: ${text}`); return; }
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: phone, text }) });
-  if (!res.ok) console.error("SMS webhook failed", res.status);
+  if (!smsConfigured()) { console.log(`[sms:disabled-no-provider] ${phone}: ${text}`); return; }
+  try { await sendSms(toE164(phone) ?? phone, text); } catch (e) { console.error("SMS failed:", (e as Error).message); }
 }
 
 /** Read-side helper (no mutation). */

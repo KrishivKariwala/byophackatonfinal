@@ -15,7 +15,7 @@ import type { DB } from "../types";
 export interface MenuSection { id: string; /** a dish type id ("pizza") or a category ("cat:Bakery") */ kind: string; items: ExploreItem[] }
 export interface SoldOut { id: string; title: string; diet: string; imageUrl?: string }
 export interface RestaurantView {
-  outletId: string; vendorId: string; name: string; plain: string; area: string; address: string; hours?: string; lat: number; lng: number; payAtPickup: boolean;
+  outletId: string; vendorId: string; name: string; plain: string; area: string; address: string; hours?: string; lat: number; lng: number; geo?: string; payAtPickup: boolean;
   rating: number | null; ratingCount: number; look: Look; logo?: string;
   siblings: { outletId: string; area: string; live: number }[];
   sections: MenuSection[]; soldOut: SoldOut[];
@@ -54,7 +54,7 @@ export function restaurantView(db: DB, outletId: string, nowMs = clockNow(db)): 
     .map((o) => ({ outletId: o.id, area: outletArea(o), live: everyLive.filter((i) => i.outletId === o.id).length }));
   const open = live.filter((i) => i.x.isOpen);
   return {
-    outletId: outlet.id, vendorId: vendor.id, name, plain: display, area: outletArea(outlet), address: outlet.address, hours: outlet.hours ?? vendor.operatingHours, lat: outlet.lat, lng: outlet.lng, payAtPickup: outlet.payAtPickup,
+    outletId: outlet.id, vendorId: vendor.id, name, plain: display, area: outletArea(outlet), address: outlet.address, hours: outlet.hours ?? vendor.operatingHours, lat: outlet.lat, lng: outlet.lng, geo: outlet.geo, payAtPickup: outlet.payAtPickup,
     rating: (vendor.ratingCount ?? 0) >= 1 && typeof vendor.ratingAvg === "number" ? vendor.ratingAvg : null, ratingCount: vendor.ratingCount ?? 0, look, logo: plainLogo(vendor.id),
     siblings, sections, soldOut,
     stats: { dishes: live.length, units: live.reduce((s, i) => s + i.qtyAvailable, 0), bestDiscount: Math.max(0, ...live.map((i) => i.x.discountPct)), closesInMin: open.length ? Math.min(...open.map((i) => i.x.closesInMin)) : null },

@@ -2,7 +2,7 @@
 The Seasons and Chunko Bold are not installed; stand-ins (Cormorant Garamond, Bagel Fat One) render. The supplied filenames contain DEMO.
 
 ## Scope
-- Obtain the licensed web and commercial files and place them in `public/fonts/` using the names in `reference/font-assets-manifest.md`.
+- Obtain the licensed web and commercial files and place them in `public/fonts/` using the names in `docs/reference/font-assets-manifest.md`.
 - Confirm the licence covers web and PDF use before public launch.
 - Embed them in PDFs if the licence allows.
 
@@ -11,5 +11,5 @@ The Seasons and Chunko Bold are not installed; stand-ins (Cormorant Garamond, Ba
 - [ ] Licence confirmation is recorded in the repo docs.
 
 ## References
-- `reference/font-assets-manifest.md`
+- `docs/reference/font-assets-manifest.md`
 - docs/PRD.md (section 4.5)

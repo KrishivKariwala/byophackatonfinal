@@ -92,7 +92,8 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const [png] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Save as picture" }).click()]);
   const pngBytes = fs.readFileSync((await png.path())!); ok(pngBytes.length > 4000 && pngBytes.subarray(1, 4).toString() === "PNG", tag(`'Save as picture' downloads the pass as an image (${pngBytes.length} bytes)`));
   // near the shop: only when the phone has ALREADY allowed location, and only while pickup is open
-  const dir = await p.getByRole("link", { name: /directions/i }).first().getAttribute("href"); const dest = new URL(dir!).searchParams.get("destination")!.split(",").map(Number);
+  const dir = await p.getByRole("link", { name: /directions/i }).first().getAttribute("href"); const destText = new URL(dir!).searchParams.get("destination")!; const dest = [12.9372, 77.6225]; // (the Koramangala outlet o_pita_2: its spot is not confirmed on a map, so Maps is given its name and address in words, not a guessed point)
+  ok(/Koramangala/.test(destText) && !/^[\d.]+,[\d.]+$/.test(destText), tag(`directions go by name and address, not guessed coordinates (${destText.slice(0, 50)})`));
   ok((await p.getByText(/You're at/).count()) === 0, tag("with no location allowed, there is no 'you're here' nudge (and nothing asked)"));
   await ctx.grantPermissions(["geolocation"], { origin: base });
   await ctx.setGeolocation({ latitude: 12.2, longitude: 77.0 }); await p.goto(base + `/c/orders/${passId}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1500);

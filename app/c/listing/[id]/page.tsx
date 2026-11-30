@@ -5,7 +5,7 @@ import { readDb, now } from "@/lib/store";
 import { completedPickups, enrichListing, isCustomerVisible } from "@/lib/services";
 import { isFollowing, vendorReviews } from "@/lib/p1";
 import { FollowButton, Rating, ReportButton, SurpriseBadge, VerifiedBadge } from "@/components/p1";
-import { directionsUrl } from "@/lib/geo";
+import { canNavigate, directionsUrl } from "@/lib/geo";
 import { RULES } from "@/lib/rules";
 import { DietTag, Price, StatusPill } from "@/components/bits";
 import { TilePhoto } from "@/components/consumer/bits";
@@ -84,7 +84,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         <ReportButton targetType="listing" targetId={l.id} />
         <p className="text-sm">
           {l.outlet.address} ·{" "}
-          <a className="font-semibold underline" href={directionsUrl(l.outlet)} target="_blank" rel="noreferrer">{t("listing.directions")}</a>
+          {canNavigate(l.outlet)
+            ? <a className="font-semibold underline" href={directionsUrl({ ...l.outlet, name: l.vendor.businessName })} target="_blank" rel="noreferrer">{t("listing.directions")}</a>
+            : <span className="text-muted" data-testid="no-directions">{t("loc.demoPlace")}</span>}
         </p>
       </div>
       <aside className="lg:sticky lg:top-32 lg:self-start">

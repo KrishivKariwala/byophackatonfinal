@@ -9,6 +9,7 @@ import { vendorAnalytics, type Range } from "../analytics";
 import { cfg } from "./settings";
 import { can, outletsFor, resolveOrg, vendorCtx } from "./org";
 import type { DB, Membership, OrgRole, Outlet, Profile, StaffInvite } from "../types";
+import { inIndia, isArea } from "../geo";
 
 /** P2 feature 6 services: outlets, staff invites, role changes, instant revoke, all-outlets overview. */
 
@@ -21,7 +22,7 @@ function requireMultiOutlet(db: DB) {
 }
 
 // ---------------------------------------------------------------- outlets
-export interface OutletInput { name?: string; address: string; neighbourhood: string; lat: number; lng: number; hours?: string; payAtPickup?: boolean }
+export interface OutletInput { name?: string; address: string; neighbourhood: string; lat: number; lng: number; /** "pin" or "gps" when the spot was confirmed on a map */ geo?: string; hours?: string; payAtPickup?: boolean }
 
 function cleanOutlet(i: Partial<OutletInput>, partial: boolean): Partial<Outlet> {
   const out: Partial<Outlet> = {};
@@ -33,10 +34,16 @@ function cleanOutlet(i: Partial<OutletInput>, partial: boolean): Partial<Outlet>
     out[k] = v;
   };
   str("name", 60, false); str("address", 200, true); str("neighbourhood", 60, true); str("hours", 80, false);
+  if (out.neighbourhood !== undefined && !isArea(out.neighbourhood)) throw new RuleError("area_required", "Choose the area.");
   if (i.lat !== undefined || i.lng !== undefined || !partial) {
     const lat = Number(i.lat), lng = Number(i.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new RuleError("pin_required", "Drop a valid map pin.");
     out.lat = lat; out.lng = lng;
+    // new coordinates replace the old ones, and are an exact spot only if the person says they confirmed it
+    if (i.geo !== undefined && i.geo !== "") {
+      if ((i.geo !== "pin" && i.geo !== "gps") || !inIndia(lat, lng)) throw new RuleError("pin_invalid", "That map pin is not a place in India. Pick the address again.");
+      out.geo = i.geo;
+    } else out.geo = undefined;
   }
   if (i.payAtPickup !== undefined) out.payAtPickup = !!i.payAtPickup;
   return out;
@@ -62,7 +69,9 @@ export function updateOutlet(actor: Profile | null, outletId: string, patch: Par
     const ctx = approvedCtx(tx.db, me, "outlet.manage");
     const o = tx.db.outlets.find((x) => x.id === outletId && x.vendorId === ctx.vendor.id);
     if (!o) throw new RuleError("not_found", "Outlet not found.", 404);
-    Object.assign(o, cleanOutlet(patch, true));
+    const change = cleanOutlet(patch, true);
+    if (change.address !== undefined && change.address !== o.address && patch.lat === undefined) o.geo = undefined; // the old pin was for the old address
+    Object.assign(o, change);
     audit(tx, me.id, "outlet_updated", "outlet", o.id);
     return o;
   });

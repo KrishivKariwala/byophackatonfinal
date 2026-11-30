@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { confirmOnlinePayment } from "@/lib/services";
 import { readDb } from "@/lib/store";
 import { verifyWebhookSignature } from "@/lib/payments";
+import { refundLatePayment } from "@/lib/p1";
 
 // Razorpay webhook (TEST MODE). Verified with the webhook secret, idempotent on the payment id.
 export async function POST(req: Request) {
@@ -14,6 +15,7 @@ export async function POST(req: Request) {
     const hold = (await readDb()).holds.find((h) => h.gatewayOrderId === pay.order_id);
     if (hold) {
       const out = await confirmOnlinePayment({ holdId: hold.id, gatewayPaymentId: pay.id, eventId: `pay_${pay.id}` });
+      await refundLatePayment(out);
       return NextResponse.json({ ok: true, data: out });
     }
   }

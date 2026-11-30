@@ -8,6 +8,7 @@ import { can, resolveOrg } from "@/lib/p2/org";
 const NAV: Record<string, { href: string; label: string }[]> = {
   customer: [
     { href: "/c", label: "nav.discover" },
+    { href: "/c/live", label: "nav.liveListings" },
     { href: "/c/orders", label: "nav.myOrders" },
     { href: "/c/following", label: "nav.following" },
     { href: "/c/impact", label: "nav.myImpact" },

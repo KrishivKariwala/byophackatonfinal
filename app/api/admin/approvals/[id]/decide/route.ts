@@ -6,7 +6,7 @@ import { getActor } from "@/lib/session";
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const { id } = await ctx.params;
-    const b = await body<{ decision: "Approved" | "Rejected"; reason?: string }>(req);
-    return decideApproval(await getActor(), decodeURIComponent(id), b.decision, b.reason);
+    const b = await body<{ decision: "Approved" | "Rejected"; reason?: string; override?: boolean }>(req);
+    return decideApproval(await getActor(), decodeURIComponent(id), b.decision, b.reason, b.override);
   });
 }

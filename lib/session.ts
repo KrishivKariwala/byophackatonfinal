@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { hmac, safeEqual } from "./crypto";
 import { readDb, transaction } from "./store";
 import { pgEnabled } from "./pg/db";
+import { ADMIN_COOKIE, adminLocked, adminProof, adminProofOk } from "./admin-lock";
 import type { Profile } from "./types";
 
 export const SESSION_COOKIE = "sap_session";
@@ -20,6 +21,9 @@ function secret() {
   if (process.env.NODE_ENV === "production" && !warned) { warned = true; console.warn("SESSION_SECRET is not set: using the public demo fallback. Set it in your hosting settings."); }
   return "dev-only-insecure-secret";
 }
+
+/** The secret the app signs and hashes with (sessions, sign-in codes). */
+export const appSecret = () => secret();
 
 export function signSession(userId: string) {
   return `${userId}.${hmac(secret(), userId)}`;
@@ -46,6 +50,9 @@ export async function getActor(): Promise<Profile | null> {
   const uid = verifySession(jar.get(SESSION_COOKIE)?.value);
   if (!uid) return null;
   const found = (await readDb()).profiles.find((p) => p.id === uid);
+  if (found?.deletedAt) return null; // a closed account stays closed, whatever cookie a browser still holds
+  // where the admin account is locked, an admin session also needs the proof that the passcode was given (see lib/admin-lock.ts)
+  if (found?.role === "admin" && adminLocked() && !adminProofOk(secret(), found.id, jar.get(ADMIN_COOKIE)?.value)) return null;
   if (found || !process.env.VERCEL || pgEnabled()) return found ?? null;
   const raw = jar.get(PROFILE_COOKIE)?.value, i = raw ? raw.lastIndexOf(".") : -1;
   if (!raw || i <= 0 || !safeEqual(raw.slice(i + 1), hmac(secret(), raw.slice(0, i)))) return null;
@@ -67,8 +74,14 @@ export async function setSession(userId: string, newProfile?: Profile) {
   }
 }
 
+/** Called only after the admin passcode was checked. */
+export async function setAdminProof(userId: string) {
+  (await cookies()).set(ADMIN_COOKIE, adminProof(secret(), userId), { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 12 });
+}
+
 export async function clearSession() {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
   jar.delete(PROFILE_COOKIE);
+  jar.delete(ADMIN_COOKIE);
 }

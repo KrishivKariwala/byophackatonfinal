@@ -54,7 +54,7 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     ok((await sec("The Pizza Bakery").getByText("Jayanagar").count()) >= 1 && (await sec("The Pizza Bakery").getByText("Koramangala").count()) >= 1, "...named Jayanagar and Koramangala (@ Coco Grove, as on its shopfront)");
     // add an outlet to one restaurant, and a whole new restaurant
     await sec("Smash Guys").getByRole("button", { name: "Add an outlet" }).click();
-    await v.getByLabel("Outlet name").fill("Bellandur"); await v.getByLabel("Address").fill("Ecoworld, Bellandur, Bengaluru (demo)"); await v.getByRole("button", { name: "Add this outlet" }).click();
+    await v.getByLabel("Outlet name").fill("Bellandur"); await v.getByLabel("Address").fill("Ecoworld, Bellandur, Bengaluru (demo)"); await v.getByLabel("Area").selectOption({ label: "Whitefield" }); await v.getByRole("button", { name: "Add this outlet" }).click();
     await sec("Smash Guys").getByRole("link", { name: /Enter kitchen/ }).nth(2).waitFor({ timeout: 15000 }); ok(true, "Add an outlet puts a third outlet inside the Smash Guys box (with the Smash Guys look and a kitchen)");
     // ---- Add a restaurant: a REQUEST to the admins. Nothing is listed until an admin approves; they can ask for more and the two chat.
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");

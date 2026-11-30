@@ -173,6 +173,25 @@ export async function executeRefund(out: Pick<CancelResult, "refundId" | "refund
   }
 }
 
+/**
+ * A payment that arrived after its checkout hold had lapsed is never turned into an order (confirmOnlinePayment books a "Refund Pending"); this is what pays the money back.
+ * Razorpay test mode: the gateway's refund API is called, then the refund is settled. The demo gateway refunds at once. A failed call leaves it "Refund Pending" for the admin to see.
+ */
+export async function refundLatePayment(out: { outcome: string; refundId?: string }) {
+  if (out.outcome !== "late_refund" || !out.refundId) return;
+  const { readDb } = await import("./store");
+  const db = await readDb();
+  const rf = db.refunds.find((x) => x.id === out.refundId);
+  const p = rf && db.payments.find((x) => x.id === rf.paymentId);
+  if (!rf || !p || rf.status === "Refunded") return;
+  const { settleRefund } = await import("./services");
+  if (p.gateway === "razorpay_test") {
+    if (!p.gatewayPaymentId || !razorpayConfigured()) return;
+    try { await refundRazorpayPayment(p.gatewayPaymentId, rf.amount); await settleRefund(rf.id); }
+    catch (e) { console.error("late-payment refund failed; left as Refund Pending", e); }
+  } else await settleRefund(rf.id);
+}
+
 // ---------------------------------------------------------------- reports
 export const REPORT_REASONS: ReportReason[] = ["food_safety", "wrong_item", "rude_behaviour", "other"];
 

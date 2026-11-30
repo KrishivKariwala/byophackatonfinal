@@ -1,8 +1,7 @@
 import { requirePage } from "@/lib/guard";
 import { readDb } from "@/lib/store";
 import { impactSummary } from "@/lib/services";
-import { StatusPill } from "@/components/bits";
-import { ApprovalActions } from "./ApprovalActions";
+import { flaggedLists } from "@/lib/admin";
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 
@@ -17,11 +16,17 @@ export default async function Admin() {
   const { t, fmt } = await getT();
   const s = await impactSummary();
   const db = await readDb();
-  const queue = [
-    ...db.vendors.filter((v) => v.status !== "Approved").map((v) => ({ kind: "vendor" as const, id: v.id, name: v.businessName, status: v.status, detail: t("admin.queueVendor", { fssai: v.fssaiNumber, docs: v.documents.join(", ") || t("admin.noDocs") }), reason: v.rejectionReason })),
-    ...db.ngos.filter((n) => n.status !== "Approved").map((n) => ({ kind: "ngo" as const, id: n.id, name: n.orgName, status: n.status, detail: t("admin.queueNgo", { n: n.capacityMeals, docs: n.registrationDocs.join(", ") }), reason: n.rejectionReason })),
-  ];
+  const apps = [...db.vendors.filter((v) => v.status === "Pending").map((v) => v.needsInfo), ...db.ngos.filter((n) => n.status === "Pending").map((n) => n.needsInfo)];
+  const appsWaiting = apps.filter((x) => !x).length, appsAsked = apps.filter(Boolean).length;
+  const reportsOpen = db.reports.filter((r) => r.status === "Open").length;
+  const flagged = await flaggedLists(db);
   const requestsWaiting = (db.restaurantRequests ?? []).filter((r) => r.status === "Submitted").length, requestsAsked = (db.restaurantRequests ?? []).filter((r) => r.status === "Needs info").length;
+  const attention: { href: string; title: string; n: number; sub: string }[] = [
+    { href: "/admin/approvals", title: t("admin.att.apps"), n: appsWaiting, sub: t("admin.att.appsSub", { asked: appsAsked }) },
+    { href: "/admin/reports", title: t("admin.att.reports"), n: reportsOpen, sub: t("admin.att.reportsSub") },
+    { href: "/admin/restaurants", title: t("rr.admin.title"), n: requestsWaiting, sub: t("admin.att.requestsSub", { asked: requestsAsked }) },
+    { href: "/admin/flagged", title: t("admin.att.flagged"), n: flagged.vendors.length + flagged.customers.length, sub: t("admin.att.flaggedSub") },
+  ];
   const max = Math.max(1, ...s.byHood.map(([, v]) => v));
   const tiles: [string, number | string][] = [
     [t("admin.tile.customerUnits"), s.customerUnits], [t("admin.tile.ngoUnits"), s.ngoUnits], [t("admin.tile.activeListings"), s.activeListings],
@@ -38,10 +43,20 @@ export default async function Admin() {
         <span className="chip bg-peach text-burgundy">{t("admin.demoChip")}</span>
       </div>
 
-      <Link href="/admin/restaurants" className={`card flex flex-wrap items-center justify-between gap-3 p-4 hover:shadow-md ${requestsWaiting > 0 ? "border-tomato" : ""}`}>
-        <span><b className="block text-lg">{t("rr.admin.title")}</b><span className="text-sm text-muted">{t("rr.admin.counts", { waiting: requestsWaiting, asked: requestsAsked })}</span></span>
-        <span className="btn-primary !min-h-[44px] !py-2">{t("rr.admin.open")}</span>
-      </Link>
+      <section aria-labelledby="att-h">
+        <h2 id="att-h" className="editorial mb-2 text-2xl">{t("admin.att.title")}</h2>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {attention.map((a) => (
+            <li key={a.href}>
+              <Link href={a.href} className={`card flex h-full min-h-[44px] flex-col gap-1 p-4 hover:shadow-md ${a.n > 0 ? "border-tomato" : ""}`}>
+                <span className="text-sm font-semibold text-muted">{a.title}</span>
+                <span className="page-title" data-testid={`att-${a.href.split("/").pop()}`}>{a.n}</span>
+                <span className="text-xs text-muted">{a.sub}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="grid gap-4 lg:grid-cols-[1.1fr_2fr]" aria-label={t("admin.counters")}>
         <div className="flex flex-col justify-between rounded-xl bg-tomato p-6 text-white">
@@ -81,25 +96,6 @@ export default async function Admin() {
           </ul>
         </section>
       </div>
-
-      <section className="card p-5" aria-labelledby="q-h">
-        <h2 id="q-h" className="editorial mb-1 text-2xl">{t("admin.applications")}</h2>
-        <p className="mb-3 text-xs text-muted">{t("admin.appsHelp")}</p>
-        {queue.length === 0 ? <p className="text-sm text-muted">{t("admin.queueEmpty")}</p> : (
-          <ul className="flex flex-col gap-3">
-            {queue.map((q) => (
-              <li key={q.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-canvas p-3">
-                <div className="min-w-[220px] flex-1">
-                  <p className="font-bold">{q.name} <span className="text-xs font-semibold uppercase text-muted">· {t(`admin.kind.${q.kind}`)}</span></p>
-                  <p className="text-xs text-muted">{q.detail}{q.reason ? ` · ${t("admin.rejected", { reason: q.reason })}` : ""}</p>
-                </div>
-                <StatusPill status={q.status} />
-                <ApprovalActions kind={q.kind} id={q.id} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

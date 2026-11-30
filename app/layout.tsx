@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#CB0001", width: "device-width", initialScale: 1 };
 
 // Official fonts (The Seasons, Chunko Bold) are linked only when their licensed files are present,
-// so the app never requests missing files. See reference/font-assets-manifest.md.
+// so the app never requests missing files. See docs/reference/font-assets-manifest.md.
 const OFFICIAL_FONTS = ["the-seasons-regular.otf", "chunko-bold.otf"];
 const hasOfficialFonts = OFFICIAL_FONTS.some((f) => fs.existsSync(path.join(process.cwd(), "public", "fonts", f)));
 

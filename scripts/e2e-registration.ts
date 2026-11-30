@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import { chromium, type Page } from "playwright-core";
+import http from "node:http";
 import { startServer } from "./lib/browser-harness";
 
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log("PASS ", m); };
@@ -18,8 +19,16 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const RUN = String(Math.floor(Math.random() * 9000) + 1000); // (a running dev server keeps its database between runs)
 const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10);
 
+// a stand-in for the address search (Nominatim's answer format): one known street, nothing for anything else
+const geo = http.createServer((req, res) => {
+  const q = new URL(req.url!, "http://x").searchParams.get("q") ?? "";
+  res.setHeader("content-type", "application/json");
+  res.end(JSON.stringify(/church street/i.test(q) ? [{ display_name: "12, Church Street, Ashok Nagar, Bengaluru, Karnataka, India", lat: "12.975300", lon: "77.606800" }, { display_name: "Church Street, Shivajinagar, Bengaluru, India", lat: "12.9790", lon: "77.6030" }] : []));
+});
+
 (async () => {
-  const srv = process.env.BASE ? { base: process.env.BASE, stop: async () => undefined } : await startServer(3304, "e2e-registration", { VERCEL_ENV: "preview" });
+  await new Promise<void>((r) => geo.listen(3395, "127.0.0.1", r));
+  const srv = process.env.BASE ? { base: process.env.BASE, stop: async () => undefined } : await startServer(3304, "e2e-registration", { VERCEL_ENV: "preview", GEOCODE_URL: "http://127.0.0.1:3395/search" });
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"] });
   const ctx = (w = 1200, h = 900) => browser.newContext({ viewport: { width: w, height: h }, locale: "en-IN" });
   const alertOf = (p: Page) => p.locator("[role=alert]:not(#__next-route-announcer__)").filter({ hasText: /\S/ }).first(); // (Next adds an empty route announcer with role=alert)
@@ -32,23 +41,24 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     ok(await tabs.getByRole("button", { name: "Sign in" }).isVisible() && await tabs.getByRole("button", { name: "Register" }).isVisible(), "the vendor page has two options: Sign in and Register");
     ok(await v.getByRole("button", { name: /Skip, use demo vendor/ }).isVisible(), "the demo Skip account is still there");
     await shot(v, "01-signin");
-    // a new number typed on the Sign in tab carries straight on into registering (no error, no starting again): the code, then the name, then the questions
-    await v.getByLabel(/Mobile number/).fill(`+91 9${RUN}0 77001`); await v.getByRole("button", { name: "Send code" }).click();
-    await v.getByLabel(/code/i).first().fill("123456"); await v.getByRole("button", { name: /Verify|Sign in/ }).last().click();
-    await v.getByRole("button", { name: /Continue to the questions/ }).waitFor({ timeout: 10000 });
-    ok(/No account with this number yet/i.test(await v.locator("main").innerText()), "an unknown vendor number on Sign in is told it has no account and asked for a name, not turned away");
+    // a new number typed on the Sign in tab is told there is no account (nothing is sent) and offered Register instead; then the code, the name and the questions
+    await v.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77001`.replace(/\s/g, "").slice(0, 13)); await v.getByRole("button", { name: "Send code" }).click();
+    await alertOf(v).waitFor({ timeout: 10000 });
+    ok(/no account/i.test(await alertOf(v).innerText()), "an unknown vendor number on Sign in is told it has no account yet");
     await shot(v, "02-no-account");
-    await v.getByLabel(/Your name/).fill("Rahul Menon"); await v.getByRole("button", { name: /Continue to the questions/ }).click();
-    await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(await v.getByText("Staff").count() >= 0 && await v.getByLabel(/Kind of FSSAI licence/).isVisible(), "...and the registration questions follow straight after the code");
+    await v.getByRole("button", { name: "Register instead" }).click();
+    await v.getByLabel(/Your name/).fill("Rahul Menon"); await v.getByRole("button", { name: "Send code" }).click();
+    await v.getByLabel(/code/i).first().fill("123456"); // (six digits submit by themselves)
+    await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(await v.getByText("Staff").count() >= 0 && await v.getByLabel(/Kind of FSSAI licence/).isVisible(), "...Register instead, a name and the code lead straight to the registration questions");
     await v.context().clearCookies();
 
     // ---- register as a vendor
     await v.goto(srv.base + "/signin?role=vendor", { waitUntil: "networkidle" });
     await tabs.getByRole("button", { name: "Register" }).click();
-    await v.getByLabel(/Your name/).fill("Sara Khan"); await v.getByLabel(/Mobile number/).fill(`+91 9${RUN}0 77002`);
+    await v.getByLabel(/Your name/).fill("Sara Khan"); await v.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77002`);
     await shot(v, "03-register-tab");
     await v.getByRole("button", { name: "Send code" }).click();
-    await v.getByLabel(/code/i).first().fill("123456"); await v.getByRole("button", { name: /Verify and create account/ }).click();
+    await v.getByLabel(/code/i).first().fill("123456"); // (six digits submit by themselves)
     await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(true, "registering lands on the vendor registration page");
     ok(await v.getByText("Business name").first().isVisible(), "the registration questions are shown");
     await shot(v, "04-vendor-form");
@@ -58,6 +68,16 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     await v.getByLabel(/Type of business/).selectOption("bakery"); await fill(v, /Years in business/, "6"); await fill(v, /Number of outlets/, "2"); await fill(v, /People who work there/, "14"); await fill(v, /Customers or orders a day/, "220"); await v.getByLabel(/Sales in a month/).selectOption("5to20");
     await fill(v, /Address/, "12 Church Street, Indiranagar"); await v.getByLabel(/Kind of FSSAI licence/).selectOption("state"); await fill(v, /FSSAI licence \/ registration/, "12345678901234"); await fill(v, /Licence valid until/, "2020-01-01");
     await fill(v, /Opening hours/, "08:00-21:00"); await fill(v, /Payout UPI/, "sara@okbank"); await fill(v, /What you usually have left over/, "bread and cakes at closing"); await fill(v, /Portions left per day/, "25");
+    // where it is on the map: nothing is confirmed yet; an address nobody knows finds nothing; the real one finds places; picking one shows the map
+    ok(await v.getByTestId("loc-unconfirmed").isVisible(), "the form says no map spot is confirmed yet (directions will use the typed address)");
+    await fill(v, /Address/, "Nowhere Lane 99"); await v.getByTestId("loc-find").click(); await alertOf(v).waitFor({ timeout: 10000 });
+    ok(/could not find that address/i.test(await alertOf(v).innerText()), "an address the search does not know says so and suggests what to add");
+    await fill(v, /Address/, "12 Church Street, Indiranagar"); await v.getByTestId("loc-find").click();
+    await v.getByTestId("loc-hit").first().waitFor({ timeout: 10000 }); ok(await v.getByTestId("loc-hit").count() === 2, "searching a real address lists the places it could be");
+    await v.getByTestId("loc-hit").first().click(); await v.getByTestId("loc-confirmed").waitFor({ timeout: 5000 });
+    ok(/Spot confirmed: 12, Church Street/.test(await v.getByTestId("loc-confirmed").innerText()) && await v.getByTestId("loc-confirmed").locator("iframe").isVisible(), "picking one confirms the spot and shows it on a map");
+    await fill(v, /Address/, "12 Church Street, Indiranagar 560001"); ok(await v.getByTestId("loc-unconfirmed").isVisible() && /changed the address/i.test(await v.getByTestId("loc-unconfirmed").innerText()), "changing the address afterwards drops the confirmation (it must be found again)");
+    await fill(v, /Address/, "12 Church Street, Indiranagar"); await v.getByTestId("loc-find").click(); await v.getByTestId("loc-hit").first().click();
     // the licence certificate
     await v.locator('input[type=file]').first().setInputFiles({ name: "licence.png", mimeType: "image/png", buffer: png });
     await v.getByRole("link", { name: /File 1/ }).waitFor({ timeout: 15000 }); ok(true, "the licence certificate uploads");
@@ -81,6 +101,13 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     const reviewUrl = a.url();
     const body = await a.locator("main").innerText();
     ok(/bakery/i.test(body) && /12345678901234/.test(body) && /bread and cakes/.test(body), "the review page shows the answers: type, licence number, surplus");
+    const checks = a.getByTestId("app-checks"); await checks.waitFor({ timeout: 10000 });
+    const ct = await checks.innerText();
+    ok(/FSSAI number has 14 digits/.test(ct) && /Food licence valid until/.test(ct) && /1 document|document\(s\) attached/.test(ct) && /No other registration shares/.test(ct), "the admin's review page lists automatic checks: FSSAI, licence date, documents, duplicates");
+    ok(/demo code/i.test(ct), "...and warns that the phone was confirmed with the demo code, not a real text message");
+    ok(await checks.locator('[data-check="place"][data-level="ok"]').count() === 1, "...and that the owner confirmed the spot on a map");
+    const mapHref = decodeURIComponent((await a.getByTestId("admin-maps-link").getAttribute("href")) ?? "");
+    ok(/query=12\.9753,77\.6068/.test(mapHref), `the admin's Google Maps link goes to the confirmed coordinates (${mapHref.slice(-40)})`);
     await shot(a, "07-admin-review");
     await a.getByLabel(/Message to the applicant/).fill("Please add your GSTIN and a clearer licence photo.");
     await a.getByRole("button", { name: /Ask for more details/ }).click();
@@ -122,8 +149,8 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     const nc = await ctx(); const n = await nc.newPage(); n.on("dialog", (d) => d.accept());
     await n.goto(srv.base + "/signin?role=ngo", { waitUntil: "networkidle" });
     await n.getByRole("group", { name: /Sign in or register/ }).getByRole("button", { name: "Register" }).click();
-    await n.getByLabel(/Your name/).fill("Joy Mathew"); await n.getByLabel(/Mobile number/).fill(`+91 9${RUN}0 77003`);
-    await n.getByRole("button", { name: "Send code" }).click(); await n.getByLabel(/code/i).first().fill("123456"); await n.getByRole("button", { name: /Verify and create account/ }).click();
+    await n.getByLabel(/Your name/).fill("Joy Mathew"); await n.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77003`);
+    await n.getByRole("button", { name: "Send code" }).click(); await n.getByLabel(/code/i).first().fill("123456");
     await n.waitForURL(/\/n\/onboarding$/, { timeout: 20000 }); ok(true, "an NGO registers and lands on its registration page");
     await shot(n, "11-ngo-form");
     await fill(n, /Organisation name/, "Hope Home"); await fill(n, /Contact person/, "Joy Mathew");
@@ -136,6 +163,12 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     await a.goto(srv.base + "/admin/approvals", { waitUntil: "networkidle" });
     await a.getByText("Hope Home").first().waitFor({ timeout: 10000 });
     await a.getByRole("link", { name: /Review and chat/ }).first().click(); await a.waitForURL(/\/admin\/approvals\/ngo\//, { timeout: 15000 });
+    const nct = await a.getByTestId("app-checks").innerText();
+    ok(await a.getByTestId("app-checks").locator('[data-check="place"][data-level="warn"]').count() === 1 && /never confirmed on a map/.test(nct), "an NGO that did not confirm its spot gets a warning for the admin");
+    const nHref = decodeURIComponent((await a.getByTestId("admin-maps-link").getAttribute("href")) ?? "");
+    ok(/query=Hope Home, 5 Lake Road, Jayanagar, Bengaluru/.test(nHref.replace(/\+/g, " ")), `...and its Maps link searches the typed address, not a guessed point (${nHref.slice(-60)})`);
+    ok(/PAN or an NGO Darpan ID was given/.test(nct) && /Registration number S\/2014\/123/.test(nct) && /No 80G certificate/.test(nct), "the NGO's review page lists its checks: registration number, PAN, no 80G");
+    await shot(a, "10b-admin-ngo-review");
     await a.getByRole("button", { name: /Verify and approve/ }).click(); await a.getByText(/Verified and approved/i).first().waitFor({ timeout: 15000 });
     await n.goto(srv.base + "/n/onboarding", { waitUntil: "networkidle" });
     ok(await n.getByRole("link", { name: /Go to your dashboard/ }).isVisible(), "the NGO is verified and can go to its dashboard");
@@ -175,5 +208,6 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
     ok(peek.status() === 404 || peek.status() === 403 || peek.status() === 405, `a customer cannot read the application chat (HTTP ${peek.status()})`);
 
     console.log("\nAll registration checks passed. Screenshots:", SHOTS);
-  } finally { await browser.close(); await srv.stop(); }
+  } finally {
+    geo.close(); await browser.close(); await srv.stop(); }
 })().catch((e) => { console.error("FAIL", e); process.exit(1); });

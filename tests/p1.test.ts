@@ -503,7 +503,8 @@ describe("admin console", () => {
     const v = store.read().vendors.find((x) => x.id === "v_13")!;
     await expect(admin.decideApproval(P("u_admin"), `vendor:${v.id}`, "Rejected", "")).rejects.toMatchObject({ code: "reason_required" });
     await expect(admin.decideApproval(P("u_ravi"), `vendor:${v.id}`, "Approved")).rejects.toMatchObject({ code: "forbidden" });
-    await admin.decideApproval(P("u_admin"), `vendor:${v.id}`, "Approved");
+    await expect(admin.decideApproval(P("u_admin"), `vendor:${v.id}`, "Approved")).rejects.toMatchObject({ code: "approval_blocked" });
+    await admin.decideApproval(P("u_admin"), `vendor:${v.id}`, "Approved", "Called and confirmed the licence.", true);
     expect(store.read().notifications.some((n) => n.userId === v.ownerId && n.type === "approval_decision")).toBe(true);
     expect((await admin.approvalsQueue()).some((a) => a.id === v.id)).toBe(false);
     expect((await admin.approvalsQueue()).filter((a) => a.status === "Pending").length).toBeGreaterThanOrEqual(2);

@@ -31,7 +31,7 @@ export default async function VendorOnboarding() {
       locked={v?.status === "Approved"}
       init={{
         businessName: v?.businessName ?? "", contactName: v?.contactName ?? me.name, phone: v?.phone ?? me.phone ?? "", email: v?.email ?? "",
-        address: o?.address ?? "", neighbourhood: o?.neighbourhood ?? "Koramangala", fssaiNumber: v?.fssaiNumber ?? "", operatingHours: v?.operatingHours ?? "", payoutUpi: v?.payoutUpi ?? "",
+        address: o?.address ?? "", lat: o?.lat, lng: o?.lng, geo: o?.geo, neighbourhood: o?.neighbourhood ?? "", fssaiNumber: v?.fssaiNumber ?? "", operatingHours: v?.operatingHours ?? "", payoutUpi: v?.payoutUpi ?? "",
         documents: v?.documents ?? [], payAtPickup: o?.payAtPickup ?? true, logoUrl: v?.logoUrl,
         businessType: String(d.businessType ?? ""), yearsOperating: d.yearsOperating as number | undefined, outletCount: d.outletCount as number | undefined, staffCount: d.staffCount as number | undefined, dailyCustomers: d.dailyCustomers as number | undefined, monthlySales: String(d.monthlySales ?? ""), fssaiType: String(d.fssaiType ?? ""), tradeLicence: String(d.tradeLicence ?? ""), fssaiExpiry: String(d.fssaiExpiry ?? ""), gstin: String(d.gstin ?? ""), website: String(d.website ?? ""),
         surplusKind: String(d.surplusKind ?? ""), surplusPerDay: d.surplusPerDay as number | undefined, declaration: d.declaration === true,

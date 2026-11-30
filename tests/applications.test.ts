@@ -5,6 +5,14 @@ import fs from "node:fs";
 
 const tmp = path.join(os.tmpdir(), `sap-app-test-${process.pid}.json`);
 process.env.DEMO_DB_PATH = tmp;
+const files = path.join(os.tmpdir(), `sap-app-files-${process.pid}`);
+process.env.UPLOAD_DIR = files;
+/** the files an application points at really exist (approval is blocked when one does not) */
+const keep = <T extends Record<string, unknown>>(input: T): T => {
+  fs.mkdirSync(files, { recursive: true });
+  for (const k of ["documents", "registrationDocs"]) for (const u of (Array.isArray(input[k]) ? input[k] : []) as string[]) fs.writeFileSync(path.join(files, u.slice("/api/uploads/".length)), "x");
+  return input;
+};
 
 const store = await import("@/lib/store");
 const auth = await import("@/lib/auth");
@@ -22,13 +30,13 @@ const ADMIN = () => store.read().profiles.find((p) => p.role === "admin")!;
 const inFuture = () => new Date(Date.now() + 400 * 86_400_000).toISOString().slice(0, 10);
 
 const vendorDetails = (over: Record<string, unknown> = {}) => ({ businessType: "bakery", yearsOperating: 6, outletCount: 2, staffCount: 14, dailyCustomers: 220, monthlySales: "5to20", fssaiType: "state", fssaiExpiry: inFuture(), surplusKind: "bread and cakes at closing", surplusPerDay: 25, declaration: true, ...over });
-const vendorInput = (ownerId: string, over: Record<string, unknown> = {}) => ({
+const vendorInput = (ownerId: string, over: Record<string, unknown> = {}) => keep({
   businessName: "Hot Crust", contactName: "Sara", phone: "+91 90000 55555", email: "sara@example.com", address: "12 Church St, Bengaluru", neighbourhood: "Indiranagar",
   lat: 12.97, lng: 77.64, fssaiNumber: "12345678901234", operatingHours: "08:00-21:00", payoutUpi: "sara@okbank", documents: [`/api/uploads/${ownerId}-licence.jpg`], payAtPickup: true,
   details: vendorDetails(), ...over,
 });
 const ngoDetails = (over: Record<string, unknown> = {}) => ({ orgType: "trust", yearEstablished: 2014, beneficiaries: "120 children at a shelter home", peopleServedPerDay: 120, headName: "Fr. Thomas", headPhone: "+91 98450 12345", volunteers: 12, hasVehicle: true, hasColdStorage: false, declaration: true, ...over });
-const ngoInput = (ownerId: string, over: Record<string, unknown> = {}) => ({
+const ngoInput = (ownerId: string, over: Record<string, unknown> = {}) => keep({
   orgName: "Hope Home", contactPerson: "Joy", phone: "+91 90000 66666", address: "5 Lake Rd, Bengaluru", neighbourhood: "Jayanagar", lat: 12.93, lng: 77.58,
   serviceAreaKm: 8, capacityMeals: 60, handlingArrangements: "Insulated boxes, van pickup, served the same evening.", registrationNumber: "S/2014/123",
   registrationDocs: [`/api/uploads/${ownerId}-reg.pdf`], details: ngoDetails(), ...over,
@@ -41,6 +49,30 @@ beforeEach(async () => {
   if (fs.existsSync(tmp)) fs.rmSync(tmp);
   resetRateLimits();
   await store.resetStore(buildSeed(Date.now()));
+});
+
+describe("a document that can no longer be opened", () => {
+  it("is a problem: approval needs a written reason", async () => {
+    const me = await newVendor();
+    const v = await svc.submitVendorApplication(me, vendorInput(me.id));
+    for (const f of fs.readdirSync(files)) fs.rmSync(path.join(files, f));
+    const queued = (await admin.approvalsQueue()).find((a) => a.id === v.id)!;
+    expect(queued.missing).toHaveLength(1);
+    expect(queued.check.checks.find((c) => c.id === "docsMissing")).toMatchObject({ level: "bad", vars: { n: 1 } });
+    expect(await code(admin.decideApproval(ADMIN(), `vendor:${v.id}`, "Approved"))).toBe("approval_blocked");
+    await admin.decideApproval(ADMIN(), `vendor:${v.id}`, "Approved", "Saw the licence on paper.", true);
+    expect(store.read().vendors.find((x) => x.id === v.id)!.status).toBe("Approved");
+  });
+});
+
+describe("the area is chosen, never assumed", () => {
+  it("refuses a registration with no area or an area the app does not serve", async () => {
+    const v = await newVendor(), n = await newNgo();
+    for (const neighbourhood of ["", "Atlantis", undefined]) {
+      expect(await code(svc.submitVendorApplication(v, vendorInput(v.id, { neighbourhood }) as never))).toBe("area_required");
+      expect(await code(svc.submitNgoApplication(n, { ...ngoInput(n.id), neighbourhood } as never))).toBe("area_required");
+    }
+  });
 });
 
 describe("registration answers are checked", () => {

@@ -5,7 +5,8 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
 import { hoodLabel } from "@/components/i18n-helpers";
-import { NEIGHBOURHOODS, type Neighbourhood } from "@/lib/geo";
+import { NEIGHBOURHOODS, areasIn, inIndia, isArea } from "@/lib/geo";
+import { LocationPicker, type PickedPlace } from "./LocationPicker";
 import { FSSAI_TYPES, MONTHLY_SALES, NGO_TYPES, VENDOR_TYPES } from "@/lib/application-fields";
 
 export type ApplicationInit = Record<string, string | number | boolean | string[] | undefined>;
@@ -25,9 +26,14 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
   const [uploading, setUploading] = useState(false);
   const docsKey = kind === "vendor" ? "documents" : "registrationDocs";
   const docs = (f[docsKey] as string[]) ?? [];
-  const hood = ((f.neighbourhood as string) || "Koramangala") as Neighbourhood;
+  // the area is never assumed: it is picked, or filled from the address when the address names exactly one area
+  const hood = isArea(f.neighbourhood) ? f.neighbourhood : "";
+  const [areaPicked, setAreaPicked] = useState(isArea(init.neighbourhood));
+  const initGeo = init.geo === "pin" || init.geo === "gps" ? init.geo : null;
+  const [place, setPlace] = useState<PickedPlace | null>(initGeo && inIndia(Number(init.lat), Number(init.lng)) ? { lat: Number(init.lat), lng: Number(init.lng), geo: initGeo, forAddress: String(init.address ?? "").trim() } : null);
   const set = (k: string, v: ApplicationInit[string]) => setF((x) => ({ ...x, [k]: v }));
   const str = (k: string) => String(f[k] ?? "");
+  const setAddress = (v: string) => setF((x) => { const named = areasIn(v); return { ...x, address: v, ...(areaPicked ? {} : { neighbourhood: named.length === 1 ? named[0] : "" }) }; });
 
   const upload = async (file: File): Promise<string> => {
     const fd = new FormData(); fd.set("file", file);
@@ -45,10 +51,14 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
   const addLogo = async (file?: File) => { if (!file) return; setUpErr(null); try { set("logoUrl", await upload(file)); } catch (e) { setUpErr((e as Error).message); } };
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setMsg(null);
+    e.preventDefault(); setMsg(null);
+    if (!hood) { setMsg({ ok: false, text: t("reg.chooseArea") }); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    setBusy(true);
     const c = NEIGHBOURHOODS[hood];
     const num = (k: string) => (str(k).trim() === "" ? undefined : Number(str(k)));
-    const core = { phone: str("phone"), email: str("email"), address: str("address"), neighbourhood: hood, lat: c.lat, lng: c.lng };
+    // a confirmed spot (still matching the address as typed) is sent as it is; otherwise only the area's centre, with no claim that it is the shop
+    const pinned = place && place.forAddress === str("address").trim() ? place : null;
+    const core = { phone: str("phone"), email: str("email"), address: str("address"), neighbourhood: hood, lat: pinned ? pinned.lat : c.lat, lng: pinned ? pinned.lng : c.lng, ...(pinned ? { geo: pinned.geo } : {}) };
     const body = kind === "vendor"
       ? { ...core, businessName: str("businessName"), contactName: str("contactName"), fssaiNumber: str("fssaiNumber").replace(/\s/g, ""), operatingHours: str("operatingHours"), payoutUpi: str("payoutUpi"), documents: docs, payAtPickup: !!f.payAtPickup, logoUrl: (f.logoUrl as string) || undefined,
           details: { businessType: str("businessType"), yearsOperating: num("yearsOperating"), outletCount: num("outletCount"), staffCount: num("staffCount"), dailyCustomers: num("dailyCustomers"), monthlySales: str("monthlySales"), fssaiType: str("fssaiType"), tradeLicence: str("tradeLicence"), fssaiExpiry: str("fssaiExpiry"), gstin: str("gstin"), website: str("website"), surplusKind: str("surplusKind"), surplusPerDay: num("surplusPerDay"), declaration: !!f.declaration } }
@@ -66,7 +76,7 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
     </section>
   );
   const field = (label: string, input: React.ReactNode, hint?: string, wide = false) => <label className={`label ${wide ? "sm:col-span-2" : ""}`}>{label}{input}{hint && <span className="font-normal">{hint}</span>}</label>;
-  const text = (k: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => <input className="input" value={str(k)} onChange={(e) => set(k, e.target.value)} {...extra} />;
+  const text = (k: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => <input className="input" value={str(k)} onChange={(e) => set(k, e.target.value)} {...extra} />; // (extra may replace onChange)
   const numeric = (k: string, max = 6) => <input className="input" inputMode="numeric" value={str(k)} onChange={(e) => set(k, e.target.value.replace(/\D/g, "").slice(0, max))} />;
   const check = (k: string, label: string) => <label className="flex min-h-[44px] items-center gap-3 text-sm font-semibold"><input type="checkbox" className="h-5 w-5 accent-tomato" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} />{label}</label>;
   const files = (label: string, hint: string, urls: string[], remove: (u: string) => void, add: (l: FileList | null) => void, accept: string, many: boolean) => (
@@ -76,7 +86,8 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
       {!locked && <label className="btn-quiet mt-2 !min-h-[48px] w-fit cursor-pointer"><ImagePlus size={18} aria-hidden="true" />{uploading ? t("rr.uploading") : t("reg.addFile")}<input type="file" accept={accept} multiple={many} className="sr-only" disabled={uploading} onChange={(e) => { add(e.target.files); e.target.value = ""; }} /></label>}
     </div>
   );
-  const areaField = field(t("rr.f.area"), <select className="input" value={hood} onChange={(e) => set("neighbourhood", e.target.value)}>{Object.keys(NEIGHBOURHOODS).map((h) => <option key={h} value={h}>{hoodLabel(t, h)}</option>)}</select>);
+  const areaField = field(t("rr.f.area"), <select className="input" required value={hood} onChange={(e) => { setAreaPicked(e.target.value !== ""); set("neighbourhood", e.target.value); }}><option value="">{t("reg.choose")}</option>{Object.keys(NEIGHBOURHOODS).map((h) => <option key={h} value={h}>{hoodLabel(t, h)}</option>)}</select>);
+  const placeField = <LocationPicker address={str("address")} area={hood ? hoodLabel(t, hood) : ""} value={place} disabled={locked} onChange={setPlace} />;
   const declaration = section("declare", kind === "vendor" ? 6 : 5, t("reg.sec.declare"), t("reg.sec.declareHelp"), check("declaration", t(kind === "vendor" ? "reg.declareVendor" : "reg.declareNgo")));
 
   return (
@@ -100,8 +111,9 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
           ))}
           {section("loc", 2, t("reg.sec.location"), t("reg.sec.locationHelp"), (
             <div className="grid gap-3 sm:grid-cols-2">
-              {field(t("rr.f.address"), text("address", { maxLength: 200, autoComplete: "street-address" }), undefined, true)}
+              {field(t("rr.f.address"), text("address", { maxLength: 200, autoComplete: "street-address", onChange: (e) => setAddress(e.target.value) }), undefined, true)}
               {areaField}
+              {placeField}
               {field(t("rr.f.hours"), text("operatingHours", { maxLength: 80, placeholder: "10:00-23:00" }))}
               <div className="sm:col-span-2">{check("payAtPickup", t("onb.acceptPap"))}</div>
             </div>
@@ -145,8 +157,9 @@ export function ApplicationForm({ kind, init, locked }: { kind: "vendor" | "ngo"
           ))}
           {section("reach", 2, t("reg.sec.reach"), t("reg.sec.reachHelp"), (
             <div className="grid gap-3 sm:grid-cols-2">
-              {field(t("onb.f.collectionAddress"), text("address", { maxLength: 200, autoComplete: "street-address" }), undefined, true)}
+              {field(t("onb.f.collectionAddress"), text("address", { maxLength: 200, autoComplete: "street-address", onChange: (e) => setAddress(e.target.value) }), undefined, true)}
               {areaField}
+              {placeField}
               {field(t("onb.f.serviceAreaKm"), numeric("serviceAreaKm", 3))}
               {field(t("reg.f.beneficiaries"), text("beneficiaries", { maxLength: 200 }), t("reg.f.beneficiariesHint"), true)}
               {field(t("reg.f.peopleServedPerDay"), numeric("peopleServedPerDay", 6))}

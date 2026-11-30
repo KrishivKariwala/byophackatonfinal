@@ -56,14 +56,14 @@ describe("impact certificate (feature 5)", () => {
   });
 
   it("the monthly job issues last month's certificate and notifies the owner, once", async () => {
-    // a pickup 40 days ago guarantees activity in a past month
+    // a pickup in the middle of LAST month (not "N days ago", which can land two months back in the first days of a month)
+    const at = cert.monthRange(cert.previousMonth(store.now())).from + 14 * 24 * 3600_000;
     await store.transaction((tx) => {
-      const at = tx.now - 40 * 24 * 3600_000;
       tx.db.reservations.push({ id: "old_1", ref: "OLD-1", listingId: "l_3", vendorId: "v_1", outletId: "o_1", customerId: "u_priya", qty: 4, unitPrice: 50, amount: 200, method: "online", status: "Picked up", qrToken: "x", code: "1111", qrTokenHash: "oh1", codeHash: "oc1", createdAt: new Date(at).toISOString(), pickedUpAt: new Date(at).toISOString() });
       tx.db.settings.lastCertificateRun = undefined;
     });
     await ff(1); // any write sweeps and runs the job
-    const month = cert.monthOf(store.now() - 40 * 24 * 3600_000);
+    const month = cert.monthOf(at);
     const mine = store.read().certificates.filter((c) => c.vendorId === "v_1" && c.month === month);
     expect(mine).toHaveLength(1);
     expect(mine[0].partial).toBeFalsy();

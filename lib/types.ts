@@ -23,9 +23,14 @@ export interface Profile {
   name: string;
   phone?: string;
   email?: string;
+  /** a Google account that signed in as this person (one Google account = one account) */
+  googleSub?: string;
   role: Role;
   createdAt: string;
-  demo: true;
+  /** a demo persona or an account made while sign-in codes are simulated; accounts made with a real text-message code or Google are not demo accounts */
+  demo: boolean;
+  /** the person closed the account: their details are gone and it can never be signed into again */
+  deletedAt?: string;
   /** P1: reservations suspended until this ISO time (3 no-shows in 30 days, or admin action). */
   suspendedUntil?: string;
   suspendReason?: string;
@@ -71,6 +76,8 @@ export interface Outlet {
   lat: number;
   lng: number;
   payAtPickup: boolean;
+  /** where lat/lng came from: "pin" (picked on a map) or "gps" (measured on the spot); empty = only the area's centre, not the shop */
+  geo?: "pin" | "gps";
   /** P2 */
   name?: string;
   hours?: string;
@@ -88,6 +95,8 @@ export interface Ngo {
   neighbourhood: string;
   lat: number;
   lng: number;
+  /** see Outlet.geo */
+  geo?: "pin" | "gps";
   serviceAreaKm: number;
   capacityMeals: number;
   handlingArrangements: string;

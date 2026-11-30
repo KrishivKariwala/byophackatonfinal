@@ -5,7 +5,7 @@ import { RuleError } from "./rules";
 import { randomToken } from "./crypto";
 import { write } from "./services";
 import { audit, iso, ngoOf, notifyOutletT, outletOf, requireRole, t } from "./core";
-import { directionsUrl } from "./geo";
+import { canNavigate, directionsUrl } from "./geo";
 import type { Profile } from "./types";
 
 /** P1 charity portal: pickup scheduling with volunteer details, tokenised public volunteer link. */
@@ -54,6 +54,6 @@ export async function volunteerView(token: string): Promise<VolunteerView> {
   const outlet = outletOf(db, b.outletId);
   return {
     state: "ok", ref: b.ref, qty: b.qty, title: b.title, vendorName: shownName(vendor, outlet), vendorPhone: vendor.phone, address: outlet.address,
-    directions: directionsUrl(outlet), slot: b.pickupSlot, collectBy: b.collectBy, code: b.collectionCode ?? "", volunteerName: b.volunteerName,
+    directions: canNavigate(outlet) ? directionsUrl({ ...outlet, name: shownName(vendor, outlet) }) : "", slot: b.pickupSlot, collectBy: b.collectBy, code: b.collectionCode ?? "", volunteerName: b.volunteerName,
   };
 }

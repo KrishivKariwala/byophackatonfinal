@@ -5,6 +5,7 @@ import { Building2, Copy, Trash2, UserPlus } from "lucide-react";
 import { api } from "./client";
 import { useT } from "./I18n";
 import { modReasonLabel, modTitleLabel, tOr } from "./i18n-helpers";
+import { OutletPlaceFields, emptyPlace, placeFrom, placePayload, type OutletPlaceValue } from "./registration/OutletPlace";
 
 /** Cookie the server reads to know which outlet the dashboard is scoped to ("all" = every outlet the person may see). */
 export function OutletSwitcher({ outlets, selected }: { outlets: { id: string; label: string }[]; selected: string }) {
@@ -27,7 +28,7 @@ export function OutletSwitcher({ outlets, selected }: { outlets: { id: string; l
 
 export interface TeamData {
   canManage: boolean; canManageOutlets: boolean; role: string; flagOn: boolean;
-  outlets: { id: string; label: string }[];
+  outlets: TeamOutlet[];
   members: { id: string; name: string; phone?: string; role: string; outlet: string | null; isMe: boolean }[];
   invites: { id: string; contact: string; role: string; outlet: string | null; expired: boolean; expiresAt: string }[];
 }
@@ -127,32 +128,54 @@ export function TeamClient({ data }: { data: TeamData }) {
   );
 }
 
-function OutletsAdmin({ outlets, flagOn }: { outlets: { id: string; label: string }[]; flagOn: boolean }) {
+export interface TeamOutlet { id: string; label: string; address: string; neighbourhood: string; lat: number; lng: number; geo?: string }
+
+function OutletsAdmin({ outlets, flagOn }: { outlets: TeamOutlet[]; flagOn: boolean }) {
   const router = useRouter();
   const { t } = useT();
-  const [f, setF] = useState({ name: "", address: "", neighbourhood: "Koramangala", lat: "12.9352", lng: "77.6245", hours: "" });
+  const [f, setF] = useState({ name: "", hours: "" });
+  const [spot, setSpot] = useState<OutletPlaceValue>(emptyPlace);
+  const [editing, setEditing] = useState<{ id: string; value: OutletPlaceValue } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const add = async () => {
+  const send = async (value: OutletPlaceValue, go: (body: NonNullable<ReturnType<typeof placePayload>>) => Promise<unknown>, done: () => void) => {
+    const body = placePayload(value);
+    if (!body) { setErr(t("reg.chooseArea")); return; }
     setBusy(true); setErr(null);
-    try { await api("/api/vendor/outlets", { ...f, lat: Number(f.lat), lng: Number(f.lng) }); setF({ ...f, name: "", address: "", hours: "" }); router.refresh(); }
+    try { await go(body); done(); router.refresh(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
+  const add = () => send(spot, (body) => api("/api/vendor/outlets", { ...f, ...body }), () => { setF({ name: "", hours: "" }); setSpot(emptyPlace); });
+  const save = () => editing && send(editing.value, (body) => api(`/api/vendor/outlets/${editing.id}`, body, "PATCH"), () => setEditing(null));
   return (
     <section className="card flex flex-col gap-3 p-5" aria-labelledby="out-h">
       <h2 id="out-h" className="editorial text-2xl">{t("org.outlets")}</h2>
-      <ul className="text-sm">{outlets.map((o) => <li key={o.id} className="py-1">• {o.label}</li>)}</ul>
+      <ul className="divide-y divide-line text-sm">{outlets.map((o) => {
+        const open = editing?.id === o.id, exact = o.geo === "pin" || o.geo === "gps";
+        return (
+          <li key={o.id} className="flex flex-col gap-2 py-3" data-testid="team-outlet">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0"><b>{o.label}</b><p className="break-words text-xs text-muted">{o.address}</p>
+                <span className={`chip mt-1 ${exact ? "bg-cream text-veg" : "bg-peach text-burgundy"}`}>{t(exact ? "org.spotExact" : "org.spotNone")}</span></div>
+              <button type="button" className="btn-quiet !min-h-[44px]" aria-expanded={open} onClick={() => { setErr(null); setEditing(open ? null : { id: o.id, value: placeFrom(o) }); }}>{t(open ? "common.back" : "org.setSpot")}</button>
+            </div>
+            {open && editing && (
+              <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (!busy) save(); }}>
+                <OutletPlaceFields value={editing.value} onChange={(value) => setEditing({ id: o.id, value })} />
+                <button className="btn-primary !min-h-[44px] w-fit" disabled={busy || !editing.value.address.trim()}>{t("org.saveSpot")}</button>
+              </form>
+            )}
+          </li>
+        );
+      })}</ul>
       {flagOn ? (
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (!busy) add(); }}>
-          <label className="label">{t("org.outletName")}<input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={60} /></label>
-          <label className="label">{t("org.outletHours")}<input className="input" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} maxLength={80} placeholder="10:00–22:00" /></label>
-          <label className="label sm:col-span-2">{t("org.outletAddress")}<input className="input" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} required maxLength={200} /></label>
-          <label className="label">{t("org.neighbourhood")}<input className="input" value={f.neighbourhood} onChange={(e) => setF({ ...f, neighbourhood: e.target.value })} required /></label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="label">{t("org.lat")}<input className="input" inputMode="decimal" value={f.lat} onChange={(e) => setF({ ...f, lat: e.target.value })} /></label>
-            <label className="label">{t("org.lng")}<input className="input" inputMode="decimal" value={f.lng} onChange={(e) => setF({ ...f, lng: e.target.value })} /></label>
+        <form className="flex flex-col gap-3 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); if (!busy) add(); }}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="label">{t("org.outletName")}<input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={60} /></label>
+            <label className="label">{t("org.outletHours")}<input className="input" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} maxLength={80} placeholder="10:00–22:00" /></label>
           </div>
-          <div className="sm:col-span-2"><button className="btn-primary" disabled={busy || !f.address.trim()}>{t("org.addOutlet")}</button></div>
+          {editing === null && <OutletPlaceFields value={spot} onChange={setSpot} />}
+          <div><button className="btn-primary" disabled={busy || editing !== null || !spot.address.trim()}>{t("org.addOutlet")}</button></div>
         </form>
       ) : <p className="text-sm text-muted">{t("org.flagOff")}</p>}
       {err && <p role="alert" className="text-sm font-semibold text-tomato">{err}</p>}

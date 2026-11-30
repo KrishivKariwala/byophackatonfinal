@@ -33,7 +33,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   ok((await p.getByText("Representative image").count()) === 0 && (await p.getByText("Representative · contents vary").count()) === 0, tag("no striped 'representative image' placeholders"));
   const nav = p.getByRole("navigation", { name: "Main sections" });
   if (phone) {
-    ok(await nav.isVisible() && (await nav.getByRole("link").count()) === 4, tag("the phone has a bottom bar with 4 labelled tabs (Explore, Street, Orders, You)"));
+    ok(await nav.isVisible() && (await nav.getByRole("link").count()) === 5, tag("the phone has a bottom bar with 5 labelled tabs (Explore, Live, Street, Orders, You)"));
     ok((await nav.getByRole("link", { name: "Explore" }).getAttribute("aria-current")) === "page", tag("...and the current tab is marked"));
     const box = await nav.boundingBox(); const ribbon = await p.getByRole("note").boundingBox();
     ok(!ribbon || !box || ribbon.y + ribbon.height <= box.y + 1, tag("the test-version label sits above the bar, not on top of it"));
@@ -60,11 +60,11 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   // ---- the header's menus (account, language, notifications, the top menu) open ON TOP of the sticky search bar, also when the page is scrolled
   for (const scrolled of [false, true]) {
     if (scrolled) { await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(300); }
-    const menus = p.locator("header button[aria-haspopup=menu]:visible"); const nMenus = await menus.count();
+    const menus = p.locator("header button[aria-haspopup=menu]:visible, header button[aria-haspopup=dialog]:visible"); const nMenus = await menus.count();
     ok(nMenus >= 3, tag(`the header has ${nMenus} menus${scrolled ? " (page scrolled)" : ""}`));
     for (let i = 0; i < nMenus; i++) {
       const b = menus.nth(i); const name = (await b.getAttribute("aria-label")) ?? `menu ${i}`; await b.click();
-      const menu = p.getByRole("menu"); await menu.waitFor({ timeout: 5000 });
+      const menu = p.getByRole("menu").or(p.getByRole("dialog")); await menu.waitFor({ timeout: 5000 });
       const onTop = await menu.evaluate((m) => { const r = m.getBoundingClientRect(); const pts = [[r.left + 14, r.top + 14], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 14, r.bottom - 14], [r.right - 14, r.top + 14]]; return pts.every(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && m.contains(e); }); });
       ok(onTop, tag(`the "${name}" menu opens on top of the search bar${scrolled ? " (page scrolled)" : ""}`));
       ok(await menu.evaluate((m) => { const r = m.getBoundingClientRect(); return r.left >= -0.5 && r.right <= document.documentElement.clientWidth + 0.5; }), tag(`...and sits fully inside the screen (not cut off at an edge)`));

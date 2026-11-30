@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { Check } from "lucide-react";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
-import { directionsUrl, NEIGHBOURHOODS } from "@/lib/geo";
+import { canNavigate, directionsUrl } from "@/lib/geo";
 import { StatusPill } from "@/components/bits";
 import { Countdown } from "@/components/client";
 import { ReviewForm } from "@/components/p1";
@@ -101,8 +101,10 @@ export default async function OrderPass({ params }: { params: Promise<{ id: stri
           </p>
         )}
         <p className="text-muted">{o.address}</p>
-        <a className="btn-primary mt-2" href={directionsUrl(o, NEIGHBOURHOODS.Koramangala)} target="_blank" rel="noreferrer">{t("order.directions")}</a>
-        <p className="text-[11px] text-muted">{t("order.directionsNote")}</p>
+        {canNavigate(o) ? <>
+          <a className="btn-primary mt-2" href={directionsUrl({ ...o, name: shownName(v, o) })} target="_blank" rel="noreferrer">{t("order.directions")}</a>
+          <p className="text-[11px] text-muted">{t("order.directionsNote")}</p>
+        </> : <p className="text-[11px] text-muted" data-testid="no-directions">{t("loc.demoPlace")}</p>}
       </div>
       {active && qr && <PassTools refNo={r.ref} code={r.code} shop={shownName(v, o)} address={o.address} lat={o.lat} lng={o.lng} startMs={Date.parse(l.windowStart)} endMs={Date.parse(l.windowEnd)} windowText={fmt.window(l.windowStart, l.windowEnd)} qr={qr} open={started && n <= Date.parse(l.windowEnd)} />}
       {r.status === "Picked up" && l.surpriseBag && <p className="rounded-2xl bg-peach p-4 text-sm text-burgundy"><b>{t("order.surprise")}</b> {l.description.startsWith("Surprise Bag") ? t("order.surpriseVaried") : l.description}</p>}

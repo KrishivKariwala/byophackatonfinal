@@ -214,3 +214,25 @@ describe("outlets and notifications", () => {
     await expect(freshListing({ extra: { outletId: "o_2" } })).rejects.toMatchObject({ code: "not_found" });
   });
 });
+
+describe("an outlet's exact spot", () => {
+  const spot = { address: "100 Feet Road, Indiranagar", neighbourhood: "Indiranagar", lat: 12.9784, lng: 77.6408 };
+  it("is kept only when confirmed on a map, and is dropped when the place changes without one", async () => {
+    const A = store.read().outlets.find((o) => o.vendorId === "v_1")!;
+    const read = () => store.read().outlets.find((o) => o.id === A.id)!;
+    await team.updateOutlet(owner(), A.id, { ...spot, geo: "pin" });
+    expect(read()).toMatchObject({ geo: "pin", lat: 12.9784 });
+    await team.updateOutlet(owner(), A.id, { name: "Renamed" });
+    expect(read().geo).toBe("pin"); // a rename leaves the spot alone
+    await team.updateOutlet(owner(), A.id, { address: "Somewhere else, Indiranagar" });
+    expect(read().geo).toBeUndefined();
+    await team.updateOutlet(owner(), A.id, { ...spot, geo: "gps" });
+    await team.updateOutlet(owner(), A.id, spot);
+    expect(read().geo).toBeUndefined(); // new coordinates with no confirmation are not an exact spot
+  });
+  it("refuses a made-up area or a pin outside India", async () => {
+    const A = store.read().outlets.find((o) => o.vendorId === "v_1")!;
+    await expect(team.updateOutlet(owner(), A.id, { neighbourhood: "Atlantis" })).rejects.toMatchObject({ code: "area_required" });
+    await expect(team.updateOutlet(owner(), A.id, { ...spot, lat: 0, lng: 0, geo: "pin" })).rejects.toMatchObject({ code: "pin_invalid" });
+  });
+});

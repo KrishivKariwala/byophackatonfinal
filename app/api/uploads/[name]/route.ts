@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
   const a = await getActor();
   const listed = await isListingPhoto(name);           // the picture of a listing is shown to customers, so it is not private
   if (!listed && (!a || (a.role !== "admin" && !name.startsWith(`${a.id}-`) && !await canReadLogPhoto(a, name) && !await canReadRequestFile(a, name) && !await canReadApplicationFile(a, name)))) return new Response("Not found", { status: 404 });
-  const f = readUpload(name);
+  const f = await readUpload(name);
   if (!f) return new Response("Not found", { status: 404 });
-  return new Response(new Uint8Array(f.data), { headers: { "Content-Type": f.type, "Cache-Control": listed ? "public, max-age=300" : "private, max-age=300", "X-Content-Type-Options": "nosniff" } });
+  return new Response(new Uint8Array(f.data), { headers: { "Content-Type": f.type, "Cache-Control": listed ? "public, max-age=86400" : "private, max-age=300", "X-Content-Type-Options": "nosniff" } });
 }

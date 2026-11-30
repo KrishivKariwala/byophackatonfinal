@@ -45,9 +45,12 @@ describe("phone sign-in: find or create", () => {
     await expect(auth.loginOrSignup({ name: "A", phone: "+91 91111 22222", role: "customer" })).rejects.toMatchObject({ code: "name_required" });
   });
 
-  it("one number = one account: another side is refused with a clear message", async () => {
-    // Priya (seed) is a customer
-    await expect(auth.loginOrSignup({ name: "Priya", phone: "+91 90000 00010", role: "vendor" })).rejects.toMatchObject({ code: "role_mismatch" });
+  it("one number can have an account on each side, and each side finds only its own", async () => {
+    // Priya (seed) is a customer; the same number has no vendor account yet, and may register one
+    await expect(auth.loginOrSignup({ name: "Priya", phone: "+91 90000 00010", role: "vendor" })).rejects.toMatchObject({ code: "no_account" });
+    const seller = await auth.registerApplicantAccount({ name: "Priya Sells", phone: "+91 90000 00010", role: "vendor" });
+    expect(seller.profile.id).not.toBe("u_priya");
+    expect((await auth.loginOrSignup({ phone: "+91 90000 00010", role: "vendor" })).profile.id).toBe(seller.profile.id);
     const ok = await auth.loginOrSignup({ phone: "+91 90000 00010", role: "customer" });
     expect(ok.profile.id).toBe("u_priya");
     expect(ok.existing).toBe(true);
@@ -77,7 +80,7 @@ describe("phone sign-in: find or create", () => {
     expect(again.profile.id).toBe(v.profile.id);
     expect(again.home).toBe("/v/onboarding");
     await expect(auth.registerApplicantAccount({ name: "New Vendor", phone: "+91 97000 11111", role: "vendor" })).rejects.toMatchObject({ code: "already_registered" });
-    await expect(auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 11111", role: "ngo" })).rejects.toMatchObject({ code: "role_mismatch" });
+    expect((await auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 11111", role: "ngo" })).profile.id).not.toBe(v.profile.id); // another side, another account
     await expect(auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 33333", role: "customer" })).rejects.toMatchObject({ code: "role_invalid" });
     await expect(auth.registerApplicantAccount({ name: "X Y", phone: "+91 97000 33333", role: "admin" })).rejects.toMatchObject({ code: "forbidden" });
     await expect(auth.registerApplicantAccount({ name: "X", phone: "+91 97000 33333", role: "vendor" })).rejects.toMatchObject({ code: "name_required" });

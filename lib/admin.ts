@@ -8,6 +8,8 @@ import { issueRefundTx, isLowRated, vendorFlags } from "./p1";
 import { noShowCount } from "./jobs";
 import { restoreCreditTx } from "./p2/credits";
 import type { DB, Profile, Report, Reservation, Vendor } from "./types";
+import { applicationChecks } from "./application-checks";
+import { missingUploads } from "./uploads";
 import type { Vars } from "./i18n/locales";
 
 /** P1 admin console: approvals queue, reports & disputes queue, flagged vendors/customers. */
@@ -16,6 +18,8 @@ import type { Vars } from "./i18n/locales";
 export interface ApprovalRow { key: string; value: string; valueKey?: string; vars?: Vars }
 export async function approvalsQueue(db?: DB) {
   db ??= await readDb();
+  // files that can no longer be opened, for every application in the queue (one look-up)
+  const missing = new Set(await missingUploads([...db.vendors.filter((v) => v.status !== "Approved").flatMap((v) => [...v.documents, ...(v.logoUrl ? [v.logoUrl] : [])]), ...db.ngos.filter((n) => n.status !== "Approved").flatMap((n) => n.registrationDocs)]));
   const vendors = db.vendors.filter((v) => v.status !== "Approved").map((v) => {
     const o = db.outlets.find((x) => x.vendorId === v.id);
     return { key: `vendor:${v.id}`, kind: "vendor" as const, id: v.id, name: v.businessName, status: v.status, needsInfo: !!v.needsInfo, reason: v.rejectionReason, submittedAt: v.createdAt,
@@ -25,7 +29,7 @@ export async function approvalsQueue(db?: DB) {
         { key: "contact", value: `${v.contactName} · ${v.phone}` }, { key: "fssai", value: v.fssaiNumber }, { key: "address", value: o?.address ?? "—" },
         { key: "hours", value: v.operatingHours }, { key: "payoutUpi", value: v.payoutUpi },
       ] as ApprovalRow[],
-      documents: [...v.documents, ...(v.logoUrl ? [v.logoUrl] : [])] };
+      documents: [...v.documents, ...(v.logoUrl ? [v.logoUrl] : [])], missing: [...v.documents, ...(v.logoUrl ? [v.logoUrl] : [])].filter((d) => missing.has(d)), check: applicationChecks(db!, "vendor", v, clockNow(db!), missing) };
   });
   const ngos = db.ngos.filter((n) => n.status !== "Approved").map((n) => ({
     key: `ngo:${n.id}`, kind: "ngo" as const, id: n.id, name: n.orgName, status: n.status, needsInfo: !!n.needsInfo, reason: n.rejectionReason, submittedAt: n.createdAt,
@@ -39,16 +43,16 @@ export async function approvalsQueue(db?: DB) {
         ? { key: "eightyG", value: `${n.eightyG.number} (valid until ${n.eightyG.validUntil}), verify before approving`, valueKey: "adm.v.eightyG", vars: { number: n.eightyG.number, until: n.eightyG.validUntil } }
         : { key: "eightyG", value: "none", valueKey: "adm.v.none" },
     ] as ApprovalRow[],
-    documents: n.registrationDocs,
+    documents: n.registrationDocs, missing: n.registrationDocs.filter((d) => missing.has(d)), check: applicationChecks(db!, "ngo", n, clockNow(db!), missing),
   }));
   const order = { Pending: 0, Rejected: 1, Approved: 2 } as const;
   return [...vendors, ...ngos].sort((a, b) => order[a.status] - order[b.status] || (a.submittedAt < b.submittedAt ? 1 : -1));
 }
 
-export function decideApproval(actor: Profile | null, key: string, decision: "Approved" | "Rejected", reason?: string) {
+export function decideApproval(actor: Profile | null, key: string, decision: "Approved" | "Rejected", reason?: string, override?: boolean) {
   const [kind, id] = key.split(":");
   if ((kind !== "vendor" && kind !== "ngo") || !id) throw new RuleError("not_found", "Application not found.", 404, undefined, "not_found_application_not_found");
-  return setApproval(actor, kind, id, decision, reason);
+  return setApproval(actor, kind, id, decision, reason, override);
 }
 
 // ---------------------------------------------------------------- reports & disputes (E2)

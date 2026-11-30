@@ -17,10 +17,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ChevronRight, Plus, Store } from "lucide-react";
-import { NEIGHBOURHOODS } from "@/lib/geo";
 import { KITCHEN_THEMES, SEP, themeVars } from "@/lib/kitchen-themes";
 import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
+import { OutletPlaceFields, emptyPlace, placePayload, type OutletPlaceValue } from "@/components/registration/OutletPlace";
 import { RequestStatusChip } from "@/components/restaurant-requests/RequestStatusChip";
 import type { RestaurantRequestStatus } from "@/lib/types";
 
@@ -28,8 +28,6 @@ export interface OutletCard { id: string; area: string; address: string; live: n
 export interface RestaurantGroup { name: string; themeId: string | null; outlets: OutletCard[] }
 export interface RequestCard { id: string; ref: string; name: string; branch: string; status: RestaurantRequestStatus; updatedAt: string }
 
-type Hood = keyof typeof NEIGHBOURHOODS;
-const blank = { name: "", address: "", hood: "Indiranagar" as Hood };
 const clean = (s: string) => s.replace(new RegExp(SEP.trim(), "g"), " ").replace(/\s+/g, " ").trim();
 
 /** The page a restaurant owner lands on: their name, the live orders, then each restaurant as its own box with its outlets. Only a restaurant's own box wears its look. */
@@ -37,16 +35,19 @@ export function RestaurantHub({ owner, waiting, groups, canAdd, requests = [] }:
   const { t, fmt } = useT();
   const router = useRouter();
   const [adding, setAdding] = useState<string | null>(null); // which restaurant is getting an outlet ("" = a new restaurant)
-  const [f, setF] = useState(blank);
+  const [name, setName] = useState("");
+  const [spot, setSpot] = useState<OutletPlaceValue>(emptyPlace);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const open = (restaurant: string) => { setAdding(restaurant); setF(blank); setErr(null); };
+  const open = (restaurant: string) => { setAdding(restaurant); setName(""); setSpot(emptyPlace); setErr(null); };
   const save = async (e: React.FormEvent, restaurant: string) => {
-    e.preventDefault(); setBusy(true); setErr(null);
+    e.preventDefault();
+    const body = placePayload(spot);
+    if (!body) { setErr(t("reg.chooseArea")); return; }
+    setBusy(true); setErr(null);
     try {
-      const c = NEIGHBOURHOODS[f.hood];
-      await api("/api/vendor/outlets", { name: `${restaurant}${SEP}${clean(f.name)}`, address: f.address.trim(), neighbourhood: f.hood, lat: c.lat, lng: c.lng, hours: "10:00-23:00" });
+      await api("/api/vendor/outlets", { name: `${restaurant}${SEP}${clean(name)}`, ...body, hours: "10:00-23:00" });
       setAdding(null); router.refresh();
     } catch (er) { setErr((er as Error).message); } finally { setBusy(false); }
   };
@@ -56,10 +57,8 @@ export function RestaurantHub({ owner, waiting, groups, canAdd, requests = [] }:
   const form = (restaurant: string) => (
     <form onSubmit={(e) => save(e, restaurant)} className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-line bg-white p-4 text-ink">
       <h3 className="text-lg font-extrabold">{t("kitchen.out.add")}</h3>
-      <label className="text-sm font-bold">{t("kitchen.out.name")}<input required maxLength={40} className={field} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label className="text-sm font-bold">{t("kitchen.out.address")}<input required maxLength={120} className={field} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
-      <label className="text-sm font-bold">{t("kitchen.out.hood")}
-        <select className={field} value={f.hood} onChange={(e) => setF({ ...f, hood: e.target.value as Hood })}>{Object.keys(NEIGHBOURHOODS).map((h) => <option key={h} value={h}>{h}</option>)}</select></label>
+      <label className="text-sm font-bold">{t("kitchen.out.name")}<input required maxLength={40} className={field} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <OutletPlaceFields value={spot} onChange={setSpot} />
       {err && <p role="alert" className="text-sm font-semibold text-tomato">{err}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => setAdding(null)} className="btn-outline">{t("kitchen.out.cancel")}</button>
