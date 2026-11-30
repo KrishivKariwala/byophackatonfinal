@@ -155,11 +155,12 @@ export function KitchenExperience({ theme, outlets, outletId, serverNow, showDoo
 
   // ---- the cart
   const setQty = useCallback((id: string, n: number) => {
-    setCart((c) => { const next = { ...c }; if (n <= 0) delete next[id]; else next[id] = { qty: n, allergens: c[id]?.allergens ?? [...(theme.dishes.find((d) => d.id === id)?.allergens ?? [])] }; return next; });
+    setCart((c) => { const next = { ...c }; if (n <= 0) delete next[id]; else next[id] = { ...c[id], qty: n, allergens: c[id]?.allergens ?? [...(theme.dishes.find((d) => d.id === id)?.allergens ?? [])] }; return next; });
   }, [theme.dishes]);
+  const setNgo = useCallback((id: string, ngo: boolean) => setCart((c) => (c[id] ? { ...c, [id]: { ...c[id], ngo } } : c)), []);
   const add = () => {
     if (sheet == null) return; const d = theme.dishes[sheet];
-    setCart((c) => ({ ...c, [d.id]: draft })); setToast(t("kitchen.added")); setTimeout(() => setToast(null), 1800); closeSheet(true);
+    setCart((c) => ({ ...c, [d.id]: { ...draft, ngo: c[d.id]?.ngo } })); setToast(t("kitchen.added")); setTimeout(() => setToast(null), 1800); closeSheet(true);
   };
   const remove = () => { if (sheet == null) return; setQty(theme.dishes[sheet].id, 0); closeSheet(true); };
   const portions = Object.values(cart).reduce((a, b) => a + b.qty, 0);
@@ -270,7 +271,7 @@ export function KitchenExperience({ theme, outlets, outletId, serverNow, showDoo
       {toast && <p role="status" className="k-pop absolute left-1/2 top-20 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold text-white shadow-xl" style={{ background: "#15803d" }}><Check size={16} aria-hidden="true" />{toast}</p>}
 
       {viewer != null && <PhotoViewer dish={theme.dishes[viewer]} name={t(theme.dishes[viewer].nameKey)} onClose={() => setViewer(null)} />}
-      {cartOpen && <CartSheet theme={theme} cart={cart} outlet={{ id: outlet.id, name: outletName }} serverNow={serverNow} t0={t0} onQty={setQty} onRemove={(id) => setQty(id, 0)} onClose={() => setCartOpen(false)} onPublished={() => setCart({})} />}
+      {cartOpen && <CartSheet theme={theme} cart={cart} outlet={{ id: outlet.id, name: outletName }} serverNow={serverNow} t0={t0} onQty={setQty} onNgo={setNgo} onRemove={(id) => setQty(id, 0)} onClose={() => setCartOpen(false)} onPublished={() => setCart({})} />}
       {credits && (
         <div data-k-ui className="fixed inset-0 z-[85] grid place-items-center bg-black/55 p-4 k-pop" role="dialog" aria-modal="true" aria-label={t("kitchen.credits")}>
           <section className="max-h-[88svh] w-full max-w-lg overflow-auto rounded-3xl border-[3px] p-5" style={{ background: "var(--k-cream)", borderColor: "var(--k-brass)" }}>

@@ -118,7 +118,6 @@ describe("the core flow on the real database (through the same functions the app
     const [c12, c13, c14] = await idle(3);
     await expect(pgReserve(c12, { listingId: listing, qty: 6, method: "online" })).rejects.toMatchObject({ code: "qty_cap" });
     await expect(pgReserve(c12, { listingId: listing, qty: 0, method: "online" })).rejects.toMatchObject({ code: "qty_invalid" });
-    await expect(pgReserve(c12, { listingId: listing, qty: 1, method: "pay_at_pickup" })).rejects.toMatchObject({ code: "pay_at_pickup_locked" });
     for (let i = 0; i < 3; i++) await pgReserve(c12, { listingId: listing, qty: 1, method: "online" });
     await expect(pgReserve(c12, { listingId: listing, qty: 1, method: "online" })).rejects.toMatchObject({ code: "active_cap" });
     await q("update profiles set suspended_until = now() + interval '3 days', suspend_reason = 'Paused after no-shows.' where id = $1", [c13]);

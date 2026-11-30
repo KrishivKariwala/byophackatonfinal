@@ -54,7 +54,6 @@ export const S = {
   },
   suspended: (until: string) => `Reservations are paused until ${until} after repeated no-shows. You can still browse.`,
   payAtPickup: {
-    locked: (done: number, need: number) => `Pay at pickup unlocks after ${need} completed pickups (you have ${done}).`,
     off: "Not offered by this vendor.",
   },
   states: { loading: "Loading…", error: "Something went wrong. Please try again.", retry: "Try again" },

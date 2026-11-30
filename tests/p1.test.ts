@@ -32,7 +32,7 @@ async function freshListing(o: Partial<{ qty: number; startMin: number; endMin: 
     donateRest: o.donateRest ?? false, safetyDeclaration: true, surpriseBag: o.surprise, donationOnly: o.donationOnly, riskTag: o.riskTag,
   });
 }
-/** Fresh customer with the 3 completed pickups that unlock pay-at-pickup (fixture only). */
+/** Fresh customer with some completed pickups behind them (fixture only). */
 async function customer(i = 0, history = 3) {
   const c = await svc.createAccount({ name: `Tester ${i} Last`, phone: `+91911100${String(i).padStart(4, "0")}`, role: "customer" });
   await store.transaction((tx) => {
@@ -298,12 +298,10 @@ describe("integration: concurrency, cancellation, access control", () => {
 });
 
 describe("customer features", () => {
-  it("pay at pickup needs 3 completed pickups and a vendor that allows it", async () => {
+  it("pay at pickup is open to a brand-new customer, and only the vendor can switch it off", async () => {
     const l = await freshListing();
     const newbie = await customer(11, 0);
-    await expect(svc.reserve(newbie, { listingId: l.id, qty: 1, method: "pay_at_pickup" })).rejects.toMatchObject({ code: "pay_at_pickup_locked" });
-    const regular = await customer(12, 3);
-    await expect(svc.reserve(regular, { listingId: l.id, qty: 1, method: "pay_at_pickup" })).resolves.toMatchObject({ kind: "reservation" });
+    await expect(svc.reserve(newbie, { listingId: l.id, qty: 1, method: "pay_at_pickup" })).resolves.toMatchObject({ kind: "reservation" });
     await vend.updateVendorSettings(P("u_ravi"), { payAtPickup: false });
     await expect(svc.reserve(await customer(13, 3), { listingId: l.id, qty: 1, method: "pay_at_pickup" })).rejects.toMatchObject({ code: "pay_at_pickup_off" });
   });

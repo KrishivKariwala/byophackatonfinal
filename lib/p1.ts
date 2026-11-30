@@ -2,7 +2,7 @@ import "server-only";
 import { readDb, now as clockNow } from "./store";
 import { RULES, RuleError } from "./rules";
 import { newId } from "./crypto";
-import { write, completedPickups } from "./services";
+import { write } from "./services";
 import { audit, emitRes, iso, listingIn, move, notifyT, notifyOutletT, requireRole, setResStatus, t } from "./core";
 import { cancellationOutcome } from "./cancel";
 import { cfg } from "./p2/settings";
@@ -258,7 +258,6 @@ export async function customerImpact(customerId: string) {
     streakWeeks: streak.current, bestStreakWeeks: streak.best,
     badges: BADGES.map((b) => ({ id: b.id, label: b.label, hint: b.hint, earned: b.test(stats) })),
     constants: { kgPerMeal: IMPACT.KG_PER_MEAL, co2ePerKg: IMPACT.CO2E_PER_KG_FOOD },
-    payAtPickup: { completed: completedPickups(db, customerId), needed: RULES.PAY_AT_PICKUP_MIN_PICKUPS },
   };
 }
 

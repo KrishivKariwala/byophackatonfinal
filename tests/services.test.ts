@@ -24,7 +24,7 @@ async function freshListing(opts: Partial<{ qty: number; startMin: number; endMi
     donateRest: opts.donateRest ?? false, safetyDeclaration: true,
   });
 }
-/** P1 (A8): pay-at-pickup needs 3 completed pickups. Fixture customers get that history so P0 scenarios run unchanged. */
+/** Fixture customers get a little order history (completed pickups). */
 async function withPickupHistory(c: Profile) {
   await store.transaction((tx) => {
     for (let k = 0; k < 3; k++)

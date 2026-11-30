@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePage } from "@/lib/guard";
 import { readDb, now } from "@/lib/store";
-import { completedPickups, enrichListing, isCustomerVisible } from "@/lib/services";
+import { enrichListing, isCustomerVisible } from "@/lib/services";
 import { isFollowing, vendorReviews } from "@/lib/p1";
 import { FollowButton, Rating, ReportButton, SurpriseBadge, VerifiedBadge } from "@/components/p1";
 import { canNavigate, directionsUrl } from "@/lib/geo";
@@ -34,8 +34,6 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const n = now(db);
   const visible = isCustomerVisible(db, raw, n);
   const suspended = me.suspendedUntil && Date.parse(me.suspendedUntil) > n ? me.suspendedUntil.slice(0, 10) : null;
-  const picks = completedPickups(db, me.id);
-  const payOk = l.outlet.payAtPickup && picks >= RULES.PAY_AT_PICKUP_MIN_PICKUPS;
   const vendorRow = db.vendors.find((v) => v.id === raw.vendorId)!;
   const unitCap = Math.max(RULES.MAX_UNITS_PER_ORDER, vendorRow.maxUnitsPerOrder ?? 0);
   const reviews = (await vendorReviews(raw.vendorId)).slice(0, 3);
@@ -99,8 +97,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               listingId={l.id}
               unitPrice={l.rescuePrice}
               maxQty={Math.min(unitCap, l.qtyAvailable)}
-              payAtPickup={payOk}
-              payAtPickupNote={!l.outlet.payAtPickup ? t("listing.payOff") : t("listing.payLocked", { need: RULES.PAY_AT_PICKUP_MIN_PICKUPS, done: picks })}
+              payAtPickup={l.outlet.payAtPickup}
+              payAtPickupNote={t("listing.payOff")}
               activeCount={active}
               policy={t("cancel.policy", { minutes: cfg(db).freeCancelMinutes })}
               creditBalance={creditQuote(db, me.id, 0, n).balance}

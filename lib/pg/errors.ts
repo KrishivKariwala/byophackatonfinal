@@ -11,7 +11,6 @@ const MAP: Record<string, Entry> = {
   not_found: [404, "Not found.", "not_found_order_not_found2"],
   qty_cap: [400, `Maximum ${RULES.MAX_UNITS_PER_ORDER} units per order.`, "qty_cap"],
   suspended: [403, "Reservations are paused on your account.", ""],
-  pay_at_pickup_locked: [403, `Pay at pickup unlocks after ${RULES.PAY_AT_PICKUP_MIN_PICKUPS} completed pickups. Pay online for now.`],
   pay_at_pickup_off: [400, "This vendor only accepts online payment."],
   vendor_unavailable: [409, "This vendor is not accepting orders."],
   not_available: [409, "This listing is not available.", "not_available_listing_not_available"],

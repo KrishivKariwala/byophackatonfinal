@@ -55,7 +55,6 @@ export default async function Impact() {
           ))}
         </ul>
       </section>
-      <p className="text-xs text-muted">{t("listing.payLocked", { need: m.payAtPickup.needed, done: m.payAtPickup.completed })}</p>
     </div>
   );
 }

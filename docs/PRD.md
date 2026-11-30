@@ -16,7 +16,7 @@ SAVE A PLATE is a hyperlocal surplus-food marketplace with a charity channel. Re
 
 **Design principles (as built)**
 1. Two listing styles: **Itemised** and **Surprise Bag** (contents hidden until pickup; allergens and diet always shown).
-2. **Pay at reservation** with a 5-minute stock hold. Pay-at-pickup unlocks only after 3 completed pickups.
+2. **Pay at reservation** with a 5-minute stock hold. Pay at pickup is open to every customer where the outlet accepts it.
 3. Unsold food can go **free to charities**; customers never see charity-only offers.
 4. **Pickup** is the default. Delivery exists only as an optional hand-off for charity collections.
 5. **The server clock and server rules decide everything.** The browser is never trusted for time, price, stock or role.
@@ -122,7 +122,7 @@ Roles: `customer`, `vendor` (organization roles owner / manager / staff), `ngo`,
 | Live availability | "N left" updates over SSE after each committed change; sold-out cards grey out. |
 | Listing detail | Price, % off, window, quantity, category, diet, allergens, safety declaration, prepared and eat-by time, outlet, ratings, directions link, cancellation policy. |
 | Reserve and pay | Quantity stepper, line items, 5-minute hold for online payment, optional referral credit, simulated payment (or Razorpay TEST mode if keys are set). |
-| Pay at pickup | Open after 3 completed pickups; otherwise greyed with an explanation. |
+| Pay at pickup | Open to every customer; greyed only when the outlet takes online payment only. |
 | Pickup pass | Unique QR + 4-digit code, reference, window, directions. |
 | Orders | Reserved → Ready → Picked up, countdown, past orders. |
 | "I'm on my way" | Available when pickup opens within 90 minutes. The phone works out minutes; only minutes are sent. |
@@ -199,7 +199,7 @@ All rules are enforced **server-side**.
 - **FR-R2** At most **3 active reservations** per customer (admin range 1–10; unexpired holds count) and **5 units per order**. Reserve calls are limited to 8 per minute per customer.
 - **FR-R3** Payment callbacks are idempotent. A late callback after the hold expired is refunded and does not revive the order. Razorpay TEST mode code (server order, signature check, webhook, refunds) exists but has not been exercised; the demo adapter settles immediately.
 - **FR-R4** A customer may cancel free until **30 minutes** before pickup starts (admin range 0–240). Later cancellation is **not refunded**. Vendor or admin cancellation always refunds.
-- **FR-R5** Pay at pickup requires 3 completed pickups.
+- **FR-R5** Pay at pickup is available to every customer at outlets that accept it.
 - **FR-R6** **No-show:** not collected 15 minutes after the pickup window ends. No refund; units can go to charity. 3 no-shows in 30 days pause reservations for 7 days.
 
 ### 6.4 Pickup and handover
@@ -251,7 +251,7 @@ All rules are enforced **server-side**.
 | Free cancellation | until 30 min before pickup starts |
 | No-show grace | 15 min after window end |
 | No-show pause | 3 in 30 days → 7 days |
-| Pay at pickup | after 3 completed pickups |
+| Pay at pickup | every customer, where the outlet accepts it |
 | High-risk food window | ≤ 2 h |
 | Platform fee | 10% |
 | Charity collect-by | window end + 2 h (capped by eat-by) |

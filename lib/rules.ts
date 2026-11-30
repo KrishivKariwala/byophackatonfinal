@@ -29,7 +29,6 @@ export const RULES = {
   REVIEW_WINDOW_HOURS: 48,
   FLAG_RATING_BELOW: 3.0, // flagged for admin review: average below 3.0 ...
   FLAG_MIN_RATINGS: 20, // ... with at least 20 ratings
-  PAY_AT_PICKUP_MIN_PICKUPS: 3, // pay at pickup only for customers with 3+ completed pickups
   HIGH_RISK_MAX_WINDOW_MINUTES: 120, // raw / seafood / dairy dessert
   MAX_DISCOUNT_SUGGESTION: 0.8, // suggestion cap; the enforced minimum is still 30% off
   RESERVE_RATE_LIMIT: { max: 8, windowMs: 60_000 }, // per customer, per minute

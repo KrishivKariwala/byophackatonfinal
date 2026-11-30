@@ -12,7 +12,7 @@ Personas: **Sana** and **Arjun** (customers with 3+ pickups, so pay-at-pickup is
 5. **Impact** (A5). `/c/impact` as Sana: meals, ₹ saved, kg, CO₂e, streak, badges. The city dashboard (`/admin`) has kg and CO₂e tiles.
 6. **Cancel & refund** (A6). The policy shows before payment (listing page) and on the order page. Cancel before pickup start − 30 min: free, stock returns, online payment refunded. Use **+15 min** until inside 30 min of pickup: cancelling shows "not refunded". Vendor cancelling a listing always refunds.
 7. **Report a problem** (A7). Order page or listing page → **Report a problem** (reason, photo, text). It appears in Admin → **Reports**.
-8. **Pay at pickup** (A8). As Kiran (no pickups) the option is greyed with "unlocks after 3 completed pickups". As Sana it's open. Vendor toggle: `/v` → **Settings**.
+8. **Pay at pickup** (A8). Open to every customer, including one with no completed pickups. Vendor toggle: `/v` → **Settings**.
 
 ## B. Vendor (sign in as Ravi)
 1. **Templates** (B1). `/v` → listing row **Save as template**; **Templates** section → **Repost** (fresh times, confirms the safety declaration).

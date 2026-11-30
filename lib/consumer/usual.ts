@@ -1,7 +1,6 @@
 import "server-only";
 import { now as clockNow } from "../store";
 import { creditQuote } from "../p2/credits";
-import { completedPickups } from "../services";
 import { RULES } from "../rules";
 import { buildItems, type ExploreItem } from "./explore";
 import { normalize } from "./taxonomy";
@@ -16,10 +15,10 @@ const key = (outletId: string, title: string) => `${outletId}|${normalize(title)
 
 export interface UsualView { title: string; restaurant: string; picks: number; item: ExploreItem | null; method: "online" | "pay_at_pickup"; credit: boolean }
 
-/** how a one-tap reserve pays: pay-at-pickup only when this customer has earned it and the outlet takes it AND they chose it last time; otherwise online (the test checkout) */
+/** how a one-tap reserve pays: pay-at-pickup only when the outlet takes it AND this customer chose it last time; otherwise online (the test checkout) */
 export function oneTapMethod(db: DB, me: Profile, outletId: string): "online" | "pay_at_pickup" {
   const outlet = db.outlets.find((o) => o.id === outletId);
-  if (!outlet?.payAtPickup || completedPickups(db, me.id) < RULES.PAY_AT_PICKUP_MIN_PICKUPS) return "online";
+  if (!outlet?.payAtPickup) return "online";
   const last = [...db.reservations].filter((r) => r.customerId === me.id && ["Reserved", "Ready", "Picked up"].includes(r.status)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
   return last?.method === "pay_at_pickup" ? "pay_at_pickup" : "online";
 }

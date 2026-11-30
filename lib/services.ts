@@ -131,10 +131,6 @@ export async function write<T>(fn: (tx: TxContext) => T): Promise<T> {
 /** Upper bound used for the cheap early check; the per-vendor cap is applied once the listing is known. */
 const MAX_ANY_ORDER = 50;
 
-export function completedPickups(db: DB, customerId: string): number {
-  return db.reservations.filter((r) => r.customerId === customerId && r.status === "Picked up").length;
-}
-
 export type ReserveResult =
   | { kind: "hold"; holdId: string; expiresAt: string; amount: number; gatewayOrderId: string; creditApplied: number }
   | { kind: "reservation"; reservationId: string };
@@ -163,8 +159,6 @@ export function reserve(actor: Profile | null, input: { listingId: string; qty: 
     const outlet = outletOf(db, l.outletId);
     if (input.method === "pay_at_pickup" && !outlet.payAtPickup)
       throw new RuleError("pay_at_pickup_off", "This vendor only accepts online payment.");
-    if (input.method === "pay_at_pickup" && completedPickups(db, me.id) < RULES.PAY_AT_PICKUP_MIN_PICKUPS)
-      throw new RuleError("pay_at_pickup_locked", `Pay at pickup unlocks after ${RULES.PAY_AT_PICKUP_MIN_PICKUPS} completed pickups. Pay online for now.`, 403, { count: RULES.PAY_AT_PICKUP_MIN_PICKUPS });
     if (activeCount(db, me.id) >= cfg(db).maxActiveReservations)
       throw new RuleError("active_cap", `You can have at most ${cfg(db).maxActiveReservations} active reservations.`, 409, { max: cfg(db).maxActiveReservations });
     if (l.qtyAvailable < qty) throw new RuleError("insufficient_stock", l.qtyAvailable === 0 ? "Sold out." : `Only ${l.qtyAvailable} left.`, 409, { left: l.qtyAvailable }, l.qtyAvailable === 0 ? "insufficient_stock_sold_out" : "insufficient_stock_left");
