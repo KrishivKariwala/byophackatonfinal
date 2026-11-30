@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SCREENS, startHarness } from "./lib/browser-harness";
 
-const ALLOW = new Set(["save", "plate", "http", "https", "signin", "role", "mock", "sap", "don", "upi", "otp", "sms", "pdf", "ngo", "fssai", "gstin", "pan", "ist", "qr", "csv", "zip", "kg", "demo", "razorpay", "test", "google", "maps", "openstreetmap", "inr", "ref", "dr", "gst", "us", "eta", "id", "ok", "pcs", "reg", "registration"]);
+const ALLOW = new Set(["save", "plate", "http", "https", "signin", "role", "mock", "sap", "don", "upi", "otp", "sms", "pdf", "ngo", "fssai", "gstin", "pan", "ist", "qr", "csv", "zip", "kg", "demo", "razorpay", "test", "google", "maps", "openstreetmap", "fcra", "inr", "ref", "dr", "gst", "us", "eta", "id", "ok", "pcs", "reg", "registration"]);
 const DATA_KEYS = new Set(["email", "fssaiInfo", "handlingArrangements", "name", "businessName", "orgName", "title", "description", "storageNote", "address", "text", "centreName", "notes", "riderName", "contactName", "volunteerName", "contact", "allergens", "neighbourhood", "rejectionReason", "handlingArrangements", "documents", "docs", "files", "code", "registrationDocs", "fssaiDocs", "idDocs"]);
 
 function dataWords(db: unknown): Set<string> {
@@ -40,7 +40,7 @@ async function main() {
           const text = await page.locator("body").innerText();
           const data = dataWords(JSON.parse(fs.readFileSync(h.db, "utf8"))); // refreshed per page: sign-ups and writes add names
           // (certificate verification numbers are random letters, not words anybody translates)
-          const words = [...new Set((text.replace(/SAP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/g, " ").match(/[A-Za-z][A-Za-z']{2,}/g) || []).map((w) => w.toLowerCase()))].filter((w) => !ALLOW.has(w) && !data.has(w));
+          const words = [...new Set((text.replace(/SAP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|REG-(?:NGO|VEN)-[A-Z0-9]+/g, " ").match(/[A-Za-z][A-Za-z']{2,}/g) || []).map((w) => w.toLowerCase()))].filter((w) => !ALLOW.has(w) && !data.has(w));
           if (words.length) { results[locale][`${group}:${url}`] = words; leftovers += words.length; }
         }
         await ctx.close();
