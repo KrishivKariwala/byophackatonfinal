@@ -44,7 +44,7 @@ Form with licence or registration and documents → automatic checks (licence nu
 | Choice | Why |
 |---|---|
 | Mobile number + password | Real protection at no cost; text-message codes cost money for every user |
-| Demo accounts behind a judge code | Easy to try, not open to the whole internet |
+| Demo accounts behind an access code | Easy to try, not open to the whole internet |
 | Pay at pickup open to everyone | No hurdle for a first order; the 3-active-orders limit still applies |
 | Automatic no-show pause switched off | Testers should not get locked out; the admin can still pause an account |
 | "NGO only" dishes | A restaurant can give a specific dish straight to charity |
@@ -57,7 +57,7 @@ Form with licence or registration and documents → automatic checks (licence nu
 - **People's part:** deciding the product (sides, flows, rules, look), choosing between options when the assistant asked, trying the app and reporting what was wrong.
 - **What keeps AI work honest:** unit tests, browser tests, a 50-people-for-10-units race test, a sweep of every API route for missing permission checks, and a rehearsal of each database change on a throw-away copy.
 
-## Likely questions
+## Common questions
 **Where are the API keys?** In environment variables on the server (Vercel and a local `.env.local` that git ignores). The browser never receives them.
 
 **What stops someone reading the database directly?** The public database roles have no privileges, and row-level security is on for every table. Only the server connects.

@@ -23,7 +23,7 @@ const THEME: Record<Role, { panel: string; Icon: typeof MapPin; chip: string }> 
 
 export interface SignInConfig {
   /** the demo accounts exist (demo mode) */ demo: boolean;
-  /** this browser may use them (no judge code needed, or it was given) */ demoOpen: boolean;
+  /** this browser may use them (no access code needed, or it was given) */ demoOpen: boolean;
   mode: "signin" | "register";
 }
 const PASSWORD_MIN = 8; // the same rule the server applies (lib/passwords.ts)
@@ -153,7 +153,7 @@ export function RoleSignIn({ role, actor, skipName, next, refCode, cfg }: { role
                   <p className="text-center text-[11px] text-muted">{t("rs.skipNote", { name: skipName })}</p>
                 </div>
               ) : null}
-              <Link href="/signin?all=1" className="flex min-h-[44px] items-center justify-center text-center text-xs font-semibold text-muted underline">{t(cfg.demoOpen ? "rs.moreAccounts" : "auth.judgeLink")}</Link>
+              <Link href="/signin?all=1" className="flex min-h-[44px] items-center justify-center text-center text-xs font-semibold text-muted underline">{t(cfg.demoOpen ? "rs.moreAccounts" : "auth.demoLink")}</Link>
             </>
           )}
         </div>

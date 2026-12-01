@@ -48,7 +48,7 @@ export async function endSession(sessionId: string, expiresAt: number) {
   await sql("delete from revoked_sessions where expires_at < now()", []);
 }
 
-// ---------------------------------------------------------------- failed attempts (passwords, judge code)
+// ---------------------------------------------------------------- failed attempts (passwords, demo access code)
 const memory = () => ((globalThis as unknown as { __sapAttempts?: Map<string, number[]> }).__sapAttempts ??= new Map<string, number[]>());
 export const resetAttempts = () => memory().clear();
 

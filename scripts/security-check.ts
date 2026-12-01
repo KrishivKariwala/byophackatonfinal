@@ -11,9 +11,9 @@ import { startServer } from "./lib/browser-harness";
 
 /** Public on purpose, with the protection each one relies on instead of a session. */
 const PUBLIC: Record<string, string> = {
-  "auth/demo": "demo sign-in (refused outside demo mode; behind the judge code on the live site; checked separately)",
-  "auth/skip": "demo skip (refused outside demo mode; behind the judge code on the live site)",
-  "auth/judge": "the judge code itself: wrong codes are limited",
+  "auth/demo": "demo sign-in (refused outside demo mode; behind the access code on the live site; checked separately)",
+  "auth/skip": "demo skip (refused outside demo mode; behind the access code on the live site)",
+  "auth/demo-access": "the demo access code itself: wrong codes are limited",
   "auth/signup": "mobile number and password: scrypt hashes, wrong attempts limited",
   "auth/register": "first step of registering as a vendor or NGO: an account with a password, rate limited; the application is then checked by an admin",
   "auth/signout": "clears the caller's own cookie",

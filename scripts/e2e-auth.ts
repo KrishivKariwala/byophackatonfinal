@@ -1,9 +1,9 @@
 /**
- * End-to-end check of sign-up, sign-in and sign-out, in real Chrome, against a production build set up like the live site (judge code and admin passcode on):
+ * End-to-end check of sign-up, sign-in and sign-out, in real Chrome, against a production build set up like the live site (demo access code and admin passcode on):
  *   - register with a mobile number and a password; short and weak passwords are refused; the same number again says "already have an account";
  *   - the old demo code opens nothing; a wrong password and an unknown number get the same answer; five wrong tries lock the number for a while;
  *   - "Sign out" ends the session on the server: a copy of the cookie stops working; changing the password signs other browsers out;
- *   - the demo accounts are closed without the judge code, the admin without the admin passcode; only the admin may move the demo clock.
+ *   - the demo accounts are closed without the access code, the admin without the admin passcode; only the admin may move the demo clock.
  * Usage: npm run build && npx tsx scripts/e2e-auth.ts          Screenshots go to $SHOTS (default /tmp/sap-auth-shots).
  */
 import fs from "node:fs";
@@ -12,10 +12,10 @@ import { startServer } from "./lib/browser-harness";
 
 const ok = (c: unknown, m: string) => { if (!c) throw new Error("FAIL " + m); console.log("PASS ", m); };
 const SHOTS = process.env.SHOTS || "/tmp/sap-auth-shots"; fs.mkdirSync(SHOTS, { recursive: true });
-const JUDGE = "judge-test-code", ADMIN = "local-test-passcode", PASS = "Mango-tree-42", NEXT = "River-stone-81"; // test values for the server this script starts
+const CODE = "demo-test-code", ADMIN = "local-test-passcode", PASS = "Mango-tree-42", NEXT = "River-stone-81"; // test values for the server this script starts
 
 (async () => {
-  const srv = await startServer(3392, "e2e-auth", { JUDGE_CODE: JUDGE, ADMIN_PASSCODE: ADMIN, WEATHER_DISABLE: "1" });
+  const srv = await startServer(3392, "e2e-auth", { DEMO_ACCESS_CODE: CODE, ADMIN_PASSCODE: ADMIN, WEATHER_DISABLE: "1" });
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome", headless: true });
   const base = srv.base;
   const fresh = async (w = 1200, h = 900) => { const c = await browser.newContext({ viewport: { width: w, height: h }, locale: "en-IN" }); return { c, p: await c.newPage() }; };
@@ -78,14 +78,14 @@ const JUDGE = "judge-test-code", ADMIN = "local-test-passcode", PASS = "Mango-tr
     ok(last === "too_many_attempts", "after five wrong passwords the number is locked for a while");
     ok((await post(G.c, "/api/auth/signup", { mode: "signin", role: "customer", phone, password: NEXT })).code === "too_many_attempts", "...even for the right password");
 
-    // ================================================================ the demo accounts need the judge code
+    // ================================================================ the demo accounts need the access code
     const J = await fresh(); const j = J.p;
-    ok((await post(J.c, "/api/auth/demo", { userId: "u_priya" })).code === "judge_code" && (await post(J.c, "/api/auth/skip", { role: "vendor" })).code === "judge_code", "without the judge code no demo account opens");
+    ok((await post(J.c, "/api/auth/demo", { userId: "u_priya" })).code === "demo_code" && (await post(J.c, "/api/auth/skip", { role: "vendor" })).code === "demo_code", "without the access code no demo account opens");
     await j.goto(base + "/signin?all=1", { waitUntil: "networkidle" });
-    ok((await j.getByRole("button", { name: /Priya/ }).count()) === 0 && (await j.getByLabel("Judge code").isVisible()), "the sign-in page asks for the judge code and lists no accounts");
-    await shot(j, "04-judge-code");
-    await j.getByLabel("Judge code").fill("not-the-code"); await j.getByRole("button", { name: "Open demo accounts" }).click(); ok(/That code is not right/.test(await alertText(j)), "a wrong code is refused");
-    await j.getByLabel("Judge code").fill(JUDGE); await j.getByRole("button", { name: "Open demo accounts" }).click();
+    ok((await j.getByRole("button", { name: /Priya/ }).count()) === 0 && (await j.getByLabel("Access code").isVisible()), "the sign-in page asks for the access code and lists no accounts");
+    await shot(j, "04-access-code");
+    await j.getByLabel("Access code").fill("not-the-code"); await j.getByRole("button", { name: "Open demo account" }).click(); ok(/That code is not right/.test(await alertText(j)), "a wrong code is refused");
+    await j.getByLabel("Access code").fill(CODE); await j.getByRole("button", { name: "Open demo account" }).click();
     await j.getByRole("button", { name: /Priya/ }).waitFor({ timeout: 15000 }); ok(true, "the right code shows the demo accounts"); await shot(j, "05-demo-open");
     await j.getByRole("button", { name: /Priya/ }).click(); await j.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "one click then signs in as the demo customer");
     ok((await post(J.c, "/api/demo", { action: "clock", minutes: 60 })).status === 403, "a demo customer cannot move the demo clock");
@@ -95,7 +95,7 @@ const JUDGE = "judge-test-code", ADMIN = "local-test-passcode", PASS = "Mango-tr
 
     // ================================================================ the admin
     const M = await fresh(); const m = M.p;
-    ok((await post(M.c, "/api/auth/demo", { userId: "u_admin" })).code === "admin_passcode", "the admin needs the admin passcode, not the judge code");
+    ok((await post(M.c, "/api/auth/demo", { userId: "u_admin" })).code === "admin_passcode", "the admin needs the admin passcode, not the access code");
     await m.goto(base + "/signin?all=1", { waitUntil: "networkidle" }); await m.getByRole("button", { name: "Admin sign-in" }).click();
     await m.getByLabel("Admin passcode").fill(ADMIN); await m.getByRole("button", { name: "Sign in as admin" }).click(); await m.waitForURL(/\/admin$/, { timeout: 20000 }); ok(true, "the passcode opens the admin");
     ok((await post(M.c, "/api/demo", { action: "clock", minutes: 0 })).ok, "the admin keeps the clock controls");

@@ -2,7 +2,7 @@
 
 Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the build assistant as a **first pass**. They have **not** been reviewed by a native speaker. Nothing here should be treated as final copy until someone fluent signs it off.
 
-2732 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
+2733 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
 
 ## How to review
 1. Read each row in context if you can (the screen is named by the key prefix; `docs/P2_DEMO.md` says how to reach it).
@@ -199,12 +199,13 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `auth.adminLink` | Admin sign-in | एडमिन साइन इन | ಅಡ್ಮಿನ್ ಸೈನ್ ಇನ್ | ☐ |
 | `auth.chooseSide` | Choose your side | अपनी तरफ़ चुनें | ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ | ☐ |
 | `auth.create` | Create account | खाता बनाएँ | ಖಾತೆ ರಚಿಸಿ | ☐ |
-| `auth.demoLocked` | For judges and testers. Enter the code you were given to try the app with ready-made accounts. | जज और टेस्टर के लिए। तैयार खातों से ऐप आज़माने के लिए आपको दिया गया कोड डालें। | ತೀರ್ಪುಗಾರರು ಮತ್ತು ಪರೀಕ್ಷಕರಿಗೆ. ಸಿದ್ಧ ಖಾತೆಗಳಿಂದ ಆ್ಯಪ್ ಪ್ರಯತ್ನಿಸಲು ನಿಮಗೆ ನೀಡಿದ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
-| `auth.demoTitle` | Demo access | डेमो एक्सेस | ಡೆಮೊ ಪ್ರವೇಶ | ☐ |
+| `auth.demoAbout` | Ready-made accounts for trying every side of the app, provided for the hackathon judges. | ऐप के हर हिस्से को आज़माने के लिए तैयार खाते, जो हैकाथॉन के जजों के लिए दिए गए हैं। | ಆ್ಯಪ್‌ನ ಪ್ರತಿ ಭಾಗವನ್ನು ಪ್ರಯತ್ನಿಸಲು ಸಿದ್ಧ ಖಾತೆಗಳು, ಹ್ಯಾಕಥಾನ್ ತೀರ್ಪುಗಾರರಿಗಾಗಿ ನೀಡಲಾಗಿದೆ. | ☐ |
+| `auth.demoCode` | Access code | एक्सेस कोड | ಪ್ರವೇಶ ಕೋಡ್ | ☐ |
+| `auth.demoGo` | Open demo account | डेमो खाता खोलें | ಡೆಮೊ ಖಾತೆ ತೆರೆಯಿರಿ | ☐ |
+| `auth.demoLink` | Demo account | डेमो खाता | ಡೆಮೊ ಖಾತೆ | ☐ |
+| `auth.demoLocked` | Enter the access code to open it. | इसे खोलने के लिए एक्सेस कोड डालें। | ಅದನ್ನು ತೆರೆಯಲು ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `auth.demoTitle` | Demo account | डेमो खाता | ಡೆಮೊ ಖಾತೆ | ☐ |
 | `auth.intro` | Choose your side to sign in or create an account. | साइन इन करने या खाता बनाने के लिए अपनी तरफ़ चुनें। | ಸೈನ್ ಇನ್ ಮಾಡಲು ಅಥವಾ ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ. | ☐ |
-| `auth.judgeCode` | Judge code | जज कोड | ತೀರ್ಪುಗಾರರ ಕೋಡ್ | ☐ |
-| `auth.judgeGo` | Open demo accounts | डेमो खाते खोलें | ಡೆಮೊ ಖಾತೆಗಳನ್ನು ತೆರೆಯಿರಿ | ☐ |
-| `auth.judgeLink` | Judges: open the demo accounts | जज: डेमो खाते खोलें | ತೀರ್ಪುಗಾರರು: ಡೆಮೊ ಖಾತೆಗಳನ್ನು ತೆರೆಯಿರಿ | ☐ |
 | `auth.password` | Password | पासवर्ड | ಪಾಸ್‌ವರ್ಡ್ | ☐ |
 | `auth.passwordCurrent` | Current password | मौजूदा पासवर्ड | ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್ | ☐ |
 | `auth.passwordHint` | At least {min} characters. | कम से कम {min} अक्षर। | ಕನಿಷ್ಠ {min} ಅಕ್ಷರಗಳು. | ☐ |
@@ -1227,7 +1228,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `legal.agree` | By creating an account you agree to these: | खाता बनाकर आप इनसे सहमत होते हैं: | ಖಾತೆ ರಚಿಸುವ ಮೂಲಕ ನೀವು ಇವುಗಳಿಗೆ ಒಪ್ಪುತ್ತೀರಿ: | ☐ |
 | `legal.draft` | This is a plain-language draft for the pilot. It has not yet been reviewed by a lawyer. | यह पायलट के लिए सरल भाषा का मसौदा है। किसी वकील ने अभी इसकी जाँच नहीं की है। | ಇದು ಪ್ರಾಯೋಗಿಕ ಹಂತಕ್ಕಾಗಿ ಸರಳ ಭಾಷೆಯ ಕರಡು. ಇದನ್ನು ಇನ್ನೂ ವಕೀಲರು ಪರಿಶೀಲಿಸಿಲ್ಲ. | ☐ |
 | `legal.privacy` | Privacy | निजता | ಗೌಪ್ಯತೆ | ☐ |
-| `legal.privacy.1.b` | Your name, mobile number and password. The password is never stored: only a scrambled, one-way version (a salted hash). Restaurants and charities also give business details, licence or registration numbers, documents and, for restaurants, a payout ID. | आपका नाम, मोबाइल नंबर और पासवर्ड। पासवर्ड कभी सहेजा नहीं जाता: सिर्फ़ उसका एकतरफ़ा बदला हुआ रूप (salted hash)। रेस्टोरेंट और चैरिटी व्यवसाय का विवरण, लाइसेंस या पंजीकरण नंबर, दस्तावेज़ और (रेस्टोरेंट) भुगतान ID भी देते हैं। | ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್. ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಎಂದಿಗೂ ಉಳಿಸುವುದಿಲ್ಲ: ಅದರ ಹಿಂತಿರುಗಿಸಲಾಗದ ರೂಪವನ್ನು (salted hash) ಮಾತ್ರ. ರೆಸ್ಟೋರೆಂಟ್ ಮತ್ತು ದತ್ತಿ ಸಂಸ್ಥೆಗಳು ವ್ಯವಹಾರದ ವಿವರ, ಪರವಾನಗಿ ಅಥವಾ ನೋಂದಣಿ ಸಂಖ್ಯೆ, ದಾಖಲೆಗಳು ಮತ್ತು (ರೆಸ್ಟೋರೆಂಟ್) ಪಾವತಿ ID ಯನ್ನೂ ನೀಡುತ್ತವೆ. | ☐ |
+| `legal.privacy.1.b` | Your name, mobile number and password. The password is never stored: only a scrambled, one-way version (a salted hash). Restaurants and charities also give business details, licence or registration numbers, documents and, for restaurants, a payout ID. | आपका नाम, मोबाइल नंबर और पासवर्ड। पासवर्ड कभी सहेजा नहीं जाता: सिर्फ़ उसका एकतरफ़ा बदला हुआ रूप। रेस्टोरेंट और चैरिटी व्यवसाय का विवरण, लाइसेंस या पंजीकरण नंबर, दस्तावेज़ और (रेस्टोरेंट) भुगतान ID भी देते हैं। | ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್. ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಎಂದಿಗೂ ಉಳಿಸುವುದಿಲ್ಲ: ಅದರ ಹಿಂತಿರುಗಿಸಲಾಗದ ರೂಪವನ್ನು ಮಾತ್ರ. ರೆಸ್ಟೋರೆಂಟ್ ಮತ್ತು ದತ್ತಿ ಸಂಸ್ಥೆಗಳು ವ್ಯವಹಾರದ ವಿವರ, ಪರವಾನಗಿ ಅಥವಾ ನೋಂದಣಿ ಸಂಖ್ಯೆ, ದಾಖಲೆಗಳು ಮತ್ತು (ರೆಸ್ಟೋರೆಂಟ್) ಪಾವತಿ ID ಯನ್ನೂ ನೀಡುತ್ತವೆ. | ☐ |
 | `legal.privacy.1.h` | What we collect | हम क्या जानकारी लेते हैं | ನಾವು ಏನನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ | ☐ |
 | `legal.privacy.2.b` | Orders, pickups, donations, ratings, reports, messages with the admin and the restaurants you follow. We use them to run the service and to count the food rescued. | ऑर्डर, पिकअप, दान, रेटिंग, शिकायतें, एडमिन से संदेश और जिन रेस्तराँ को आप फ़ॉलो करते हैं। इनका उपयोग सेवा चलाने और बचाए गए भोजन की गिनती के लिए होता है। | ಆರ್ಡರ್‌ಗಳು, ಪಿಕಪ್‌ಗಳು, ದೇಣಿಗೆಗಳು, ರೇಟಿಂಗ್‌ಗಳು, ದೂರುಗಳು, ನಿರ್ವಾಹಕರೊಂದಿಗಿನ ಸಂದೇಶಗಳು ಮತ್ತು ನೀವು ಅನುಸರಿಸುವ ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು. ಸೇವೆಯನ್ನು ನಡೆಸಲು ಮತ್ತು ಉಳಿಸಿದ ಆಹಾರವನ್ನು ಎಣಿಸಲು ಇವನ್ನು ಬಳಸುತ್ತೇವೆ. | ☐ |
 | `legal.privacy.2.h` | What you do on the app | ऐप पर आपकी गतिविधि | ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಚಟುವಟಿಕೆ | ☐ |
@@ -2193,6 +2194,9 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.declaration_required_re_confirm_food` | Re-confirm the food-safety declaration to save changes. | बदलाव सहेजने के लिए खाद्य सुरक्षा घोषणा की फिर से पुष्टि करें। | ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲು ಆಹಾರ ಸುರಕ್ಷತಾ ಘೋಷಣೆಯನ್ನು ಮತ್ತೆ ದೃಢೀಕರಿಸಿ. | ☐ |
 | `rerr.declare_required` | Tick the declaration to send the request. | अनुरोध भेजने के लिए घोषणा पर निशान लगाएँ। | ವಿನಂತಿ ಕಳುಹಿಸಲು ಘೋಷಣೆಗೆ ಗುರುತು ಹಾಕಿ. | ☐ |
 | `rerr.delivery_active` | A delivery is already in progress for this donation. | इस दान की डिलीवरी पहले से चल रही है। | ಈ ದಾನಕ್ಕೆ ಡೆಲಿವರಿ ಈಗಾಗಲೇ ಪ್ರಗತಿಯಲ್ಲಿದೆ. | ☐ |
+| `rerr.demo_code` | Enter the access code to use the demo account. | डेमो खाता इस्तेमाल करने के लिए एक्सेस कोड डालें। | ಡೆಮೊ ಖಾತೆ ಬಳಸಲು ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `rerr.demo_code_wrong` | That code is not right. | यह कोड सही नहीं है। | ಆ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. | ☐ |
+| `rerr.demo_off` | The demo account is switched off on this site. | इस साइट पर डेमो खाता बंद है। | ಈ ಸೈಟ್‌ನಲ್ಲಿ ಡೆಮೊ ಖಾತೆ ಆಫ್ ಆಗಿದೆ. | ☐ |
 | `rerr.details_required` | Say what details you need. | बताएँ कि आपको कौन-सी जानकारी चाहिए। | ನಿಮಗೆ ಯಾವ ವಿವರ ಬೇಕೆಂದು ತಿಳಿಸಿ. | ☐ |
 | `rerr.device_required` | Device id required. | डिवाइस आईडी ज़रूरी है। | ಸಾಧನ ಐಡಿ ಅಗತ್ಯ. | ☐ |
 | `rerr.device_used` | This device has already redeemed a referral. | इस डिवाइस से रेफ़रल पहले ही इस्तेमाल हो चुका है। | ಈ ಸಾಧನದಿಂದ ರೆಫರಲ್ ಈಗಾಗಲೇ ಬಳಕೆಯಾಗಿದೆ. | ☐ |
@@ -2279,9 +2283,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.invite_used` | This invite was already used. | यह आमंत्रण पहले ही इस्तेमाल हो चुका है। | ಈ ಆಹ್ವಾನ ಈಗಾಗಲೇ ಬಳಕೆಯಾಗಿದೆ. | ☐ |
 | `rerr.invite_used_already_accepted_remove` | Already accepted; remove the member instead. | पहले ही स्वीकार हो चुका है; इसके बजाय सदस्य को हटाएँ। | ಈಗಾಗಲೇ ಸ್ವೀಕರಿಸಲಾಗಿದೆ; ಬದಲಿಗೆ ಸದಸ್ಯರನ್ನು ತೆಗೆದುಹಾಕಿ. | ☐ |
 | `rerr.invite_wrong_number` | This invite was sent to a different mobile number. Sign in with that number. | यह आमंत्रण किसी दूसरे मोबाइल नंबर पर भेजा गया था। उसी नंबर से साइन इन करें। | ಈ ಆಹ್ವಾನವನ್ನು ಬೇರೆ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಗೆ ಕಳುಹಿಸಲಾಗಿತ್ತು. ಆ ಸಂಖ್ಯೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
-| `rerr.judge_code` | Enter the judge code to use the demo accounts. | डेमो खाते इस्तेमाल करने के लिए जज कोड डालें। | ಡೆಮೊ ಖಾತೆಗಳನ್ನು ಬಳಸಲು ತೀರ್ಪುಗಾರರ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
-| `rerr.judge_off` | Demo access is switched off on this site. | इस साइट पर डेमो एक्सेस बंद है। | ಈ ಸೈಟ್‌ನಲ್ಲಿ ಡೆಮೊ ಪ್ರವೇಶ ಆಫ್ ಆಗಿದೆ. | ☐ |
-| `rerr.judge_wrong` | That code is not right. | यह कोड सही नहीं है। | ಆ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. | ☐ |
 | `rerr.lead_invalid` | Publish between {min} and {max} minutes before the window opens. | विंडो खुलने से {min} से {max} मिनट पहले प्रकाशित करें। | ವಿಂಡೋ ತೆರೆಯುವ {min} ರಿಂದ {max} ನಿಮಿಷ ಮುಂಚೆ ಪ್ರಕಟಿಸಿ. | ☐ |
 | `rerr.licence_expired` | The food licence has expired. Renew it before registering. | फ़ूड लाइसेंस की अवधि खत्म हो गई है। रजिस्टर करने से पहले उसका नवीनीकरण करें। | ಆಹಾರ ಪರವಾನಗಿ ಅವಧಿ ಮುಗಿದಿದೆ. ನೋಂದಣಿಗೆ ಮೊದಲು ನವೀಕರಿಸಿ. | ☐ |
 | `rerr.licence_file` | Attach your food licence certificate (a photo or PDF). | अपना फ़ूड लाइसेंस प्रमाणपत्र (फ़ोटो या PDF) जोड़ें। | ನಿಮ್ಮ ಆಹಾರ ಪರವಾನಗಿ ಪ್ರಮಾಣಪತ್ರ (ಫೋಟೋ ಅಥವಾ PDF) ಲಗತ್ತಿಸಿ. | ☐ |

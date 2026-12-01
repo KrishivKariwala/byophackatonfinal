@@ -13,7 +13,7 @@ type Persona = { id: string; name: string; role: string; org?: string; status?: 
 const HOME: Record<string, string> = { customer: "/c", vendor: "/v", ngo: "/n", admin: "/admin" };
 const SIDES = [{ role: "customer", Icon: MapPin, key: "auth.sideCustomer" }, { role: "vendor", Icon: Store, key: "auth.sideVendor" }, { role: "ngo", Icon: HeartHandshake, key: "auth.sideNgo" }] as const;
 
-/** Choose a side (the real way in), or open the demo accounts with the judge code. `adminId`: the admin signs in with the admin passcode, on its own. */
+/** Choose a side (the real way in), or open the demo account with the access code. `adminId`: the admin signs in with the admin passcode, on its own. */
 export function SignInClient({ personas, demo, demoOpen, adminId }: { personas: Persona[]; demo: boolean; demoOpen: boolean; adminId?: string }) {
   const router = useRouter();
   const { t } = useT();
@@ -38,7 +38,7 @@ export function SignInClient({ personas, demo, demoOpen, adminId }: { personas: 
 
   const unlock = async () => {
     setBusy(true); setErr(null);
-    try { await api("/api/auth/judge", { code }); setCode(""); router.refresh(); }
+    try { await api("/api/auth/demo-access", { code }); setCode(""); router.refresh(); }
     catch (e) { setErr({ at: "demo", text: (e as Error).message }); }
     finally { setBusy(false); }
   };
@@ -63,11 +63,12 @@ export function SignInClient({ personas, demo, demoOpen, adminId }: { personas: 
       {demo && (
         <section id="demo" className="card flex flex-col gap-3 p-5" aria-labelledby="demo-h">
           <h2 id="demo-h" className="editorial flex items-center gap-2 text-2xl"><KeyRound size={20} className="text-tomato" aria-hidden="true" />{t("auth.demoTitle")}</h2>
+          <p className="text-sm text-muted">{t("auth.demoAbout")}</p>
           {!demoOpen ? (
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); unlock(); }}>
               <p className="text-sm text-muted">{t("auth.demoLocked")}</p>
-              <PasswordInput label={t("auth.judgeCode")} value={code} onChange={setCode} autoComplete="current-password" />
-              <button type="submit" className="btn-primary !min-h-[44px] w-fit" disabled={busy || !code}>{t("auth.judgeGo")}</button>
+              <PasswordInput label={t("auth.demoCode")} value={code} onChange={setCode} autoComplete="current-password" />
+              <button type="submit" className="btn-primary !min-h-[44px] w-fit" disabled={busy || !code}>{t("auth.demoGo")}</button>
             </form>
           ) : (
             <>
