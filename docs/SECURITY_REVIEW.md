@@ -5,10 +5,10 @@
 |---|---|
 | Anyone who knew a phone number could sign in with the fixed code 123456 | **Fixed**: mobile number + password, scrypt hashes; the code and the one-time-code routes are removed |
 | A copied session cookie kept working after sign-out | **Fixed**: sessions expire after 7 days, sign-out ends them on the server, a password change ends all earlier ones |
-| Demo accounts were open to anyone | **Fixed**: behind an access code on the live site; the admin keeps its own passcode |
+| Demo accounts were open to anyone | **Accepted for the pilot**: one click, made-up data only, can be limited to approved Google accounts; the admin keeps its own passcode |
 | Any signed-in user could move the server clock; reset was available on the database | **Fixed**: admin only; reset refused on the database |
 | Some privileged database functions could be called with the public key without signing in | **Fixed** (migration 0022): the public database roles have no privileges on tables, sequences or functions |
-| Sign-in limits were kept per server | **Fixed** for passwords and the demo access code: counted in the database |
+| Sign-in limits were kept per server | **Fixed** for passwords: counted in the database |
 | No Content-Security-Policy | Open |
 | Phone numbers are not verified by text message; no password reset | Open (known limit) |
 | `npm audit`: PostCSS inside Next.js | Open, not exploitable here |

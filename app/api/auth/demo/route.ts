@@ -10,7 +10,7 @@ import { adminLocked, checkAdminPasscode } from "@/lib/admin-lock";
 import { clientKey } from "@/lib/signin";
 import { requireDemoAccess } from "@/lib/demo-gate";
 
-// Demo sign-in / role switching. Only in demo mode, only for demo-labelled profiles. On the live site they need the access code; the admin needs the admin passcode.
+// Demo sign-in / role switching. Only in demo mode, only for demo-labelled profiles. The admin needs the admin passcode.
 export async function POST(req: Request) {
   return handle(async () => {
     if (process.env.DATA_MODE && process.env.DATA_MODE !== "demo") throw new RuleError("forbidden", "Demo sign-in is disabled.", 403, undefined, "forbidden_demo_sign_disabled");
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const p = db.profiles.find((x) => x.id === wanted && x.demo && !x.deletedAt);
     if (!p) throw new RuleError("not_found", "Demo user not found.", 404, undefined, "not_found_demo_user_not");
     if (p.role === "admin" && adminLocked()) { checkAdminPasscode(passcode, clientKey(req.headers)); await setAdminProof(p.id); } // the passcode is the admin's own key
-    else await requireDemoAccess(); // every other demo account: the access code first (lib/demo-gate.ts)
+    else await requireDemoAccess(); // every other demo account: open, unless limited to approved Google accounts (lib/demo-gate.ts)
     await setSession(p.id);
     // TEST VERSION ONLY: vendors land at their restaurant's door. On the live site the answer stays as it always was.
     return { id: p.id, role: p.role, ...(kitchenEnabled() ? { home: homeFor(db, p) } : {}) };

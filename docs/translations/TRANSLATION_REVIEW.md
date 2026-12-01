@@ -2,7 +2,7 @@
 
 Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the build assistant as a **first pass**. They have **not** been reviewed by a native speaker. Nothing here should be treated as final copy until someone fluent signs it off.
 
-2740 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
+2734 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
 
 ## How to review
 1. Read each row in context if you can (the screen is named by the key prefix; `docs/P2_DEMO.md` says how to reach it).
@@ -200,15 +200,12 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `auth.chooseSide` | Choose your side | अपनी तरफ़ चुनें | ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ | ☐ |
 | `auth.create` | Create account | खाता बनाएँ | ಖಾತೆ ರಚಿಸಿ | ☐ |
 | `auth.demoAbout` | Ready-made accounts for trying every side of the app, provided for the hackathon judges. | ऐप के हर हिस्से को आज़माने के लिए तैयार खाते, जो हैकाथॉन के जजों के लिए दिए गए हैं। | ಆ್ಯಪ್‌ನ ಪ್ರತಿ ಭಾಗವನ್ನು ಪ್ರಯತ್ನಿಸಲು ಸಿದ್ಧ ಖಾತೆಗಳು, ಹ್ಯಾಕಥಾನ್ ತೀರ್ಪುಗಾರರಿಗಾಗಿ ನೀಡಲಾಗಿದೆ. | ☐ |
-| `auth.demoCode` | Access code | एक्सेस कोड | ಪ್ರವೇಶ ಕೋಡ್ | ☐ |
-| `auth.demoGo` | Open demo account | डेमो खाता खोलें | ಡೆಮೊ ಖಾತೆ ತೆರೆಯಿರಿ | ☐ |
 | `auth.demoGoogle` | Continue with Google | Google से जारी रखें | Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ | ☐ |
 | `auth.demoGoogle.cancelled` | Google sign-in was cancelled. | Google साइन इन रद्द किया गया। | Google ಸೈನ್ ಇನ್ ರದ್ದಾಗಿದೆ. | ☐ |
 | `auth.demoGoogle.denied` | That Google account is not approved for the demo account. | यह Google खाता डेमो खाते के लिए मंज़ूर नहीं है। | ಆ Google ಖಾತೆಗೆ ಡೆಮೊ ಖಾತೆಯ ಅನುಮತಿ ಇಲ್ಲ. | ☐ |
 | `auth.demoGoogle.failed` | Google sign-in did not work. Please try again. | Google साइन इन नहीं हुआ। फिर से कोशिश करें। | Google ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
 | `auth.demoGoogleOnly` | Only approved Google accounts can open it. Nobody else gets in, even with this page. | इसे सिर्फ़ मंज़ूर किए गए Google खाते खोल सकते हैं। यह पेज होने पर भी कोई और अंदर नहीं आ सकता। | ಅನುಮೋದಿತ Google ಖಾತೆಗಳು ಮಾತ್ರ ಇದನ್ನು ತೆರೆಯಬಹುದು. ಈ ಪುಟ ಇದ್ದರೂ ಬೇರೆ ಯಾರೂ ಒಳಗೆ ಬರಲಾರರು. | ☐ |
 | `auth.demoLink` | Demo account | डेमो खाता | ಡೆಮೊ ಖಾತೆ | ☐ |
-| `auth.demoLocked` | Enter the access code to open it. | इसे खोलने के लिए एक्सेस कोड डालें। | ಅದನ್ನು ತೆರೆಯಲು ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
 | `auth.demoOpenedBy` | Opened with Google as {email}. | Google से {email} के रूप में खोला गया। | Google ಮೂಲಕ {email} ಆಗಿ ತೆರೆಯಲಾಗಿದೆ. | ☐ |
 | `auth.demoTitle` | Demo account | डेमो खाता | ಡೆಮೊ ಖಾತೆ | ☐ |
 | `auth.intro` | Choose your side to sign in or create an account. | साइन इन करने या खाता बनाने के लिए अपनी तरफ़ चुनें। | ಸೈನ್ ಇನ್ ಮಾಡಲು ಅಥವಾ ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ. | ☐ |
@@ -2200,10 +2197,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.declaration_required_re_confirm_food` | Re-confirm the food-safety declaration to save changes. | बदलाव सहेजने के लिए खाद्य सुरक्षा घोषणा की फिर से पुष्टि करें। | ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲು ಆಹಾರ ಸುರಕ್ಷತಾ ಘೋಷಣೆಯನ್ನು ಮತ್ತೆ ದೃಢೀಕರಿಸಿ. | ☐ |
 | `rerr.declare_required` | Tick the declaration to send the request. | अनुरोध भेजने के लिए घोषणा पर निशान लगाएँ। | ವಿನಂತಿ ಕಳುಹಿಸಲು ಘೋಷಣೆಗೆ ಗುರುತು ಹಾಕಿ. | ☐ |
 | `rerr.delivery_active` | A delivery is already in progress for this donation. | इस दान की डिलीवरी पहले से चल रही है। | ಈ ದಾನಕ್ಕೆ ಡೆಲಿವರಿ ಈಗಾಗಲೇ ಪ್ರಗತಿಯಲ್ಲಿದೆ. | ☐ |
-| `rerr.demo_code` | Enter the access code to use the demo account. | डेमो खाता इस्तेमाल करने के लिए एक्सेस कोड डालें। | ಡೆಮೊ ಖಾತೆ ಬಳಸಲು ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
-| `rerr.demo_code_wrong` | That code is not right. | यह कोड सही नहीं है। | ಆ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. | ☐ |
 | `rerr.demo_google` | Sign in with an approved Google account to use the demo account. | डेमो खाता इस्तेमाल करने के लिए मंज़ूर Google खाते से साइन इन करें। | ಡೆಮೊ ಖಾತೆ ಬಳಸಲು ಅನುಮೋದಿತ Google ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
-| `rerr.demo_off` | The demo account is switched off on this site. | इस साइट पर डेमो खाता बंद है। | ಈ ಸೈಟ್‌ನಲ್ಲಿ ಡೆಮೊ ಖಾತೆ ಆಫ್ ಆಗಿದೆ. | ☐ |
 | `rerr.details_required` | Say what details you need. | बताएँ कि आपको कौन-सी जानकारी चाहिए। | ನಿಮಗೆ ಯಾವ ವಿವರ ಬೇಕೆಂದು ತಿಳಿಸಿ. | ☐ |
 | `rerr.device_required` | Device id required. | डिवाइस आईडी ज़रूरी है। | ಸಾಧನ ಐಡಿ ಅಗತ್ಯ. | ☐ |
 | `rerr.device_used` | This device has already redeemed a referral. | इस डिवाइस से रेफ़रल पहले ही इस्तेमाल हो चुका है। | ಈ ಸಾಧನದಿಂದ ರೆಫರಲ್ ಈಗಾಗಲೇ ಬಳಕೆಯಾಗಿದೆ. | ☐ |

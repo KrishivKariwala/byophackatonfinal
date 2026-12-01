@@ -12,7 +12,7 @@ import { appSecret } from "./session";
  *      its RSA signature against Google's published keys, issuer, audience (our client id), expiry, our nonce, and that Google verified the e-mail address.
  *
  * Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (Google Cloud Console > APIs & Services > Credentials > OAuth client ID, type "Web application", with the redirect URI
- * https://YOUR-DOMAIN/api/auth/google/callback). Without them the demo account uses its access code instead. The four endpoint settings below exist so tests can point at a stand-in.
+ * https://YOUR-DOMAIN/api/auth/google/callback). Without them the demo accounts open with one click. The four endpoint settings below exist so tests can point at a stand-in.
  */
 export const GOOGLE_COOKIE = "sap_google";
 export const googleConfigured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);

@@ -1,6 +1,6 @@
 /**
  * End-to-end check, in real Chrome against a production build, that the demo account is protected by Google: a stand-in Google (login page, token endpoint, signing keys)
- * checks the client secret and the PKCE verifier the way Google does. Only an approved, verified address gets in; the access code and forged answers do not.
+ * checks the client secret and the PKCE verifier the way Google does. Only an approved, verified address gets in; forged answers do not.
  * Usage: npm run build && npx tsx scripts/e2e-google.ts          Screenshots go to $SHOTS (default /tmp/sap-google-shots).
  */
 import fs from "node:fs";
@@ -42,7 +42,7 @@ const mock = http.createServer((req, res) => {
 (async () => {
   await new Promise<void>((r) => mock.listen(MOCK, "127.0.0.1", r));
   const srv = await startServer(3394, "e2e-google", {
-    DEMO_ACCESS_CODE: "demo-test-code", ADMIN_PASSCODE: "local-test-passcode", WEATHER_DISABLE: "1",
+    ADMIN_PASSCODE: "local-test-passcode", WEATHER_DISABLE: "1",
     GOOGLE_CLIENT_ID: "mock-client", GOOGLE_CLIENT_SECRET: "mock-secret", DEMO_GOOGLE_EMAILS: "Owner@Example.com, second@example.com",
     GOOGLE_AUTH_URL: `http://127.0.0.1:${MOCK}/auth`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${MOCK}/token`, GOOGLE_CERTS_URL: `http://127.0.0.1:${MOCK}/certs`, GOOGLE_ISSUER: "https://mock.google.test",
   });
@@ -56,7 +56,6 @@ const mock = http.createServer((req, res) => {
     ok((await p.getByTestId("google-button").isVisible()) && (await p.getByLabel("Access code").count()) === 0 && (await p.getByRole("button", { name: /Priya/ }).count()) === 0, "the demo account asks for Google: no code box, no accounts listed");
     await p.screenshot({ path: `${SHOTS}/01-locked.png`, fullPage: true });
     ok((await post(S.c, "/api/auth/demo", { userId: "u_priya" })).code === "demo_google" && (await post(S.c, "/api/auth/skip", { role: "vendor" })).code === "demo_google", "without Google no demo account opens");
-    ok((await post(S.c, "/api/auth/demo-access", { code: "demo-test-code" })).code === "demo_google" && (await post(S.c, "/api/auth/demo-access", { code: "local-test-passcode" })).code === "demo_google", "the shared access code no longer works, nor the admin passcode");
 
     user = { email: "stranger@example.com", verified: true };
     await p.getByTestId("google-button").click(); await p.waitForURL(/demo=denied/, { timeout: 20000 });

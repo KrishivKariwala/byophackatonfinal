@@ -17,13 +17,12 @@ const GoogleMark = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z" /><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.900-6.100a24 24 0 0 0 0 21.600l7.900-6.100z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.300 0-11.6-4.100-13.5-9.8l-7.9 6.100C6.500 42.600 14.6 48 24 48z" /></svg>
 );
 
-/** Choose a side (the real way in), or open the demo account with the access code. `adminId`: the admin signs in with the admin passcode, on its own. */
+/** Choose a side (the real way in), or use a demo account with one click. `adminId`: the admin signs in with the admin passcode, on its own. */
 export function SignInClient({ personas, demo, demoOpen, adminId, google }: { personas: Persona[]; demo: boolean; demoOpen: boolean; adminId?: string; /** set when Google protects the demo account */ google?: { email: string | null; problem?: "denied" | "cancelled" | "failed" } }) {
   const router = useRouter();
   const { t } = useT();
   const [err, setErr] = useState<{ at: "demo" | "admin"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
   const [passcode, setPasscode] = useState("");
 
@@ -38,13 +37,6 @@ export function SignInClient({ personas, demo, demoOpen, adminId, google }: { pe
       if (role === "admin" && c?.startsWith("admin_passcode")) setAdminOpen(true);
       if (c !== "admin_passcode") setErr({ at: role === "admin" ? "admin" : "demo", text: (e as Error).message }); // (the passcode box says what is wanted)
     } finally { setBusy(false); }
-  };
-
-  const unlock = async () => {
-    setBusy(true); setErr(null);
-    try { await api("/api/auth/demo-access", { code }); setCode(""); router.refresh(); }
-    catch (e) { setErr({ at: "demo", text: (e as Error).message }); }
-    finally { setBusy(false); }
   };
 
   return (
@@ -75,12 +67,6 @@ export function SignInClient({ personas, demo, demoOpen, adminId, google }: { pe
               <a href="/api/auth/google/start" className="btn-outline !min-h-[48px] w-fit justify-center gap-3" data-testid="google-button"><GoogleMark />{t("auth.demoGoogle")}</a>
               {google.problem && <p role="alert" className="text-sm font-semibold text-tomato">{t(`auth.demoGoogle.${google.problem}`)}</p>}
             </div>
-          ) : !demoOpen ? (
-            <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); unlock(); }}>
-              <p className="text-sm text-muted">{t("auth.demoLocked")}</p>
-              <PasswordInput label={t("auth.demoCode")} value={code} onChange={setCode} autoComplete="current-password" />
-              <button type="submit" className="btn-primary !min-h-[44px] w-fit" disabled={busy || !code}>{t("auth.demoGo")}</button>
-            </form>
           ) : (
             <>
               {google?.email && <p role="status" className="rounded-xl bg-cream p-3 text-xs font-semibold text-burgundy">{t("auth.demoOpenedBy", { email: google.email })}</p>}

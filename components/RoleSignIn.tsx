@@ -23,7 +23,7 @@ const THEME: Record<Role, { panel: string; Icon: typeof MapPin; chip: string }> 
 
 export interface SignInConfig {
   /** the demo accounts exist (demo mode) */ demo: boolean;
-  /** this browser may use them (no access code needed, or it was given) */ demoOpen: boolean;
+  /** this browser may use them (always, unless Google limits them and nobody approved has signed in) */ demoOpen: boolean;
   mode: "signin" | "register";
 }
 const PASSWORD_MIN = 8; // the same rule the server applies (lib/passwords.ts)

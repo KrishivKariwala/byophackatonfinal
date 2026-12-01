@@ -11,9 +11,8 @@ import { startServer } from "./lib/browser-harness";
 
 /** Public on purpose, with the protection each one relies on instead of a session. */
 const PUBLIC: Record<string, string> = {
-  "auth/demo": "demo sign-in (refused outside demo mode; behind the access code on the live site; checked separately)",
-  "auth/skip": "demo skip (refused outside demo mode; behind the access code on the live site)",
-  "auth/demo-access": "the demo access code itself: wrong codes are limited",
+  "auth/demo": "demo sign-in (refused outside demo mode; never the admin without its passcode; checked separately)",
+  "auth/skip": "demo skip (refused outside demo mode; demo accounts only)",
   "auth/google/start": "sends the browser to Google to open the demo account; only an approved address gets in",
   "auth/google/callback": "Google's answer: state, PKCE and the token signature are checked, then the address against the approved list",
   "auth/signup": "mobile number and password: scrypt hashes, wrong attempts limited",

@@ -44,7 +44,7 @@ Form with licence or registration and documents → automatic checks (licence nu
 | Choice | Why |
 |---|---|
 | Mobile number + password | Real protection at no cost; text-message codes cost money for every user |
-| Demo accounts behind Google sign-in | Only approved Google accounts get in; nothing shared that could leak |
+| One-click demo accounts | Anyone can try every side quickly; they hold made-up data, and the admin stays behind a passcode |
 | Pay at pickup open to everyone | No hurdle for a first order; the 3-active-orders limit still applies |
 | Automatic no-show pause switched off | Testers should not get locked out; the admin can still pause an account |
 | "NGO only" dishes | A restaurant can give a specific dish straight to charity |

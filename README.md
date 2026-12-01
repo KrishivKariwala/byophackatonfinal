@@ -13,7 +13,7 @@ A surplus-food marketplace for Bengaluru. Restaurants list the day's leftover fo
 | To do this | Go here |
 |---|---|
 | Create a real account (customer, restaurant or NGO) | Landing page → pick a side → **Register** with name, mobile number and password |
-| Use a ready-made demo account | **Sign in** → **Demo account** → approved Google account (or the access code) |
+| Use a ready-made demo account | **Sign in** → **Demo account** → one click |
 | Open the admin | **Sign in** → **Admin sign-in** → admin passcode |
 | Sign out | Account menu (top right) → **Sign out** |
 
@@ -52,7 +52,7 @@ A plain-language tour, with common questions: [docs/HOW_IT_WORKS.md](docs/HOW_IT
 - Mobile number and password. Passwords are stored only as salted **scrypt** hashes.
 - Sessions are signed, `HttpOnly`, `Secure`, `SameSite=Lax` cookies that expire after 7 days. **Sign out ends the session on the server**; changing the password signs out other devices.
 - Wrong passwords are limited (5 per number, then a 15-minute wait), counted in the database.
-- Demo accounts open only with an approved Google account (OAuth with PKCE), or with an access code when Google is not set up; the admin needs its own passcode.
+- Demo accounts (made-up data only) open with one click and can optionally be limited to approved Google accounts; the admin always needs its own passcode.
 - Roles come from the stored account, never from the request. Every protected API route is checked by an automated sweep.
 - Row-level security on every table, and the database's public API roles have no access at all: only the app's server talks to it.
 - Secrets live in server environment variables; none are in the code or sent to the browser.
@@ -84,8 +84,7 @@ Set `SESSION_SECRET` in `.env.local`. With `STORE` unset the app uses a local JS
 | `SESSION_SECRET` | signing session cookies (required) |
 | `STORE=supabase`, `SUPABASE_DB_URL` | use the Postgres database |
 | `ADMIN_PASSCODE` | admin sign-in on the live site (8+ characters) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DEMO_GOOGLE_EMAILS` | demo accounts open only for these Google addresses |
-| `DEMO_ACCESS_CODE` | without Google: opens the demo accounts (6+ characters; the admin passcode also works) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DEMO_GOOGLE_EMAILS` | optional: limit the demo accounts to these Google addresses |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Razorpay test payments (optional) |
 | `KITCHEN_ENABLED`, `SHOWCASE_ONLY` | 3D kitchens and the featured restaurants |
 
