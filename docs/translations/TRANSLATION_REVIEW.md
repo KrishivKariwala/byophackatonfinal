@@ -2,7 +2,7 @@
 
 Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the build assistant as a **first pass**. They have **not** been reviewed by a native speaker. Nothing here should be treated as final copy until someone fluent signs it off.
 
-2733 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
+2740 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
 
 ## How to review
 1. Read each row in context if you can (the screen is named by the key prefix; `docs/P2_DEMO.md` says how to reach it).
@@ -202,8 +202,14 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `auth.demoAbout` | Ready-made accounts for trying every side of the app, provided for the hackathon judges. | ऐप के हर हिस्से को आज़माने के लिए तैयार खाते, जो हैकाथॉन के जजों के लिए दिए गए हैं। | ಆ್ಯಪ್‌ನ ಪ್ರತಿ ಭಾಗವನ್ನು ಪ್ರಯತ್ನಿಸಲು ಸಿದ್ಧ ಖಾತೆಗಳು, ಹ್ಯಾಕಥಾನ್ ತೀರ್ಪುಗಾರರಿಗಾಗಿ ನೀಡಲಾಗಿದೆ. | ☐ |
 | `auth.demoCode` | Access code | एक्सेस कोड | ಪ್ರವೇಶ ಕೋಡ್ | ☐ |
 | `auth.demoGo` | Open demo account | डेमो खाता खोलें | ಡೆಮೊ ಖಾತೆ ತೆರೆಯಿರಿ | ☐ |
+| `auth.demoGoogle` | Continue with Google | Google से जारी रखें | Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ | ☐ |
+| `auth.demoGoogle.cancelled` | Google sign-in was cancelled. | Google साइन इन रद्द किया गया। | Google ಸೈನ್ ಇನ್ ರದ್ದಾಗಿದೆ. | ☐ |
+| `auth.demoGoogle.denied` | That Google account is not approved for the demo account. | यह Google खाता डेमो खाते के लिए मंज़ूर नहीं है। | ಆ Google ಖಾತೆಗೆ ಡೆಮೊ ಖಾತೆಯ ಅನುಮತಿ ಇಲ್ಲ. | ☐ |
+| `auth.demoGoogle.failed` | Google sign-in did not work. Please try again. | Google साइन इन नहीं हुआ। फिर से कोशिश करें। | Google ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
+| `auth.demoGoogleOnly` | Only approved Google accounts can open it. Nobody else gets in, even with this page. | इसे सिर्फ़ मंज़ूर किए गए Google खाते खोल सकते हैं। यह पेज होने पर भी कोई और अंदर नहीं आ सकता। | ಅನುಮೋದಿತ Google ಖಾತೆಗಳು ಮಾತ್ರ ಇದನ್ನು ತೆರೆಯಬಹುದು. ಈ ಪುಟ ಇದ್ದರೂ ಬೇರೆ ಯಾರೂ ಒಳಗೆ ಬರಲಾರರು. | ☐ |
 | `auth.demoLink` | Demo account | डेमो खाता | ಡೆಮೊ ಖಾತೆ | ☐ |
 | `auth.demoLocked` | Enter the access code to open it. | इसे खोलने के लिए एक्सेस कोड डालें। | ಅದನ್ನು ತೆರೆಯಲು ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `auth.demoOpenedBy` | Opened with Google as {email}. | Google से {email} के रूप में खोला गया। | Google ಮೂಲಕ {email} ಆಗಿ ತೆರೆಯಲಾಗಿದೆ. | ☐ |
 | `auth.demoTitle` | Demo account | डेमो खाता | ಡೆಮೊ ಖಾತೆ | ☐ |
 | `auth.intro` | Choose your side to sign in or create an account. | साइन इन करने या खाता बनाने के लिए अपनी तरफ़ चुनें। | ಸೈನ್ ಇನ್ ಮಾಡಲು ಅಥವಾ ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ. | ☐ |
 | `auth.password` | Password | पासवर्ड | ಪಾಸ್‌ವರ್ಡ್ | ☐ |
@@ -1236,7 +1242,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `legal.privacy.3.h` | Location | स्थान | ಸ್ಥಳ | ☐ |
 | `legal.privacy.4.b` | Cookies keep you signed in, remember your language and chosen outlet, and give this browser an anonymous ID so one device cannot claim referral rewards twice. Recent searches, saved filters and wishes stay on your device. We use no advertising trackers. | कुकी आपको साइन इन रखती हैं, भाषा और चुना आउटलेट याद रखती हैं, और इस ब्राउज़र को एक गुमनाम आईडी देती हैं ताकि एक डिवाइस रेफ़रल इनाम दो बार न ले सके। हाल की खोज, सहेजे फ़िल्टर और इच्छाएँ आपके डिवाइस पर रहती हैं। हम विज्ञापन ट्रैकर नहीं लगाते। | ಕುಕೀಗಳು ನಿಮ್ಮನ್ನು ಸೈನ್ ಇನ್ ಆಗಿರಿಸುತ್ತವೆ, ಭಾಷೆ ಮತ್ತು ಆಯ್ಕೆಮಾಡಿದ ಔಟ್‌ಲೆಟ್ ನೆನಪಿಡುತ್ತವೆ, ಹಾಗೂ ಒಂದೇ ಸಾಧನ ರೆಫರಲ್ ಬಹುಮಾನವನ್ನು ಎರಡು ಬಾರಿ ಪಡೆಯದಂತೆ ಈ ಬ್ರೌಸರ್‌ಗೆ ಅನಾಮಧೇಯ ಐಡಿ ನೀಡುತ್ತವೆ. ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು, ಉಳಿಸಿದ ಫಿಲ್ಟರ್‌ಗಳು ಮತ್ತು ಬಯಕೆಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ. ನಾವು ಜಾಹೀರಾತು ಟ್ರ್ಯಾಕರ್‌ಗಳನ್ನು ಬಳಸುವುದಿಲ್ಲ. | ☐ |
 | `legal.privacy.4.h` | Cookies and your device | कुकी और आपका डिवाइस | ಕುಕೀಗಳು ಮತ್ತು ನಿಮ್ಮ ಸಾಧನ | ☐ |
-| `legal.privacy.5.b` | The companies that host the app and its database. OpenStreetMap receives an address typed into the map search, and Google Maps opens when you ask for directions. When online payments are switched on, Razorpay handles them. | ऐप और उसका डेटाबेस होस्ट करने वाली कंपनियाँ। मानचित्र खोज में लिखा पता OpenStreetMap को मिलता है, और रास्ता पूछने पर Google Maps खुलता है। ऑनलाइन भुगतान चालू होने पर उसे Razorpay संभालता है। | ಆ್ಯಪ್ ಮತ್ತು ಅದರ ಡೇಟಾಬೇಸ್ ಹೋಸ್ಟ್ ಮಾಡುವ ಕಂಪನಿಗಳು. ನಕ್ಷೆ ಹುಡುಕಾಟದಲ್ಲಿ ಬರೆದ ವಿಳಾಸ OpenStreetMap ಗೆ ಸಿಗುತ್ತದೆ, ದಾರಿ ಕೇಳಿದಾಗ Google Maps ತೆರೆಯುತ್ತದೆ. ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆನ್ ಆದಾಗ ಅದನ್ನು Razorpay ನಿರ್ವಹಿಸುತ್ತದೆ. | ☐ |
+| `legal.privacy.5.b` | The companies that host the app and its database. OpenStreetMap receives an address typed into the map search, and Google Maps opens when you ask for directions. When online payments are switched on, Razorpay handles them. If you open the demo account with Google, Google tells us your e-mail address, used only to check that it is approved. | ऐप और उसका डेटाबेस होस्ट करने वाली कंपनियाँ। मानचित्र खोज में लिखा पता OpenStreetMap को मिलता है, और रास्ता पूछने पर Google Maps खुलता है। ऑनलाइन भुगतान चालू होने पर उसे Razorpay संभालता है। अगर आप डेमो खाता Google से खोलते हैं, तो Google हमें आपका ईमेल पता बताता है, जो सिर्फ़ यह जाँचने के लिए है कि वह मंज़ूर है। | ಆ್ಯಪ್ ಮತ್ತು ಅದರ ಡೇಟಾಬೇಸ್ ಹೋಸ್ಟ್ ಮಾಡುವ ಕಂಪನಿಗಳು. ನಕ್ಷೆ ಹುಡುಕಾಟದಲ್ಲಿ ಬರೆದ ವಿಳಾಸ OpenStreetMap ಗೆ ಸಿಗುತ್ತದೆ, ದಾರಿ ಕೇಳಿದಾಗ Google Maps ತೆರೆಯುತ್ತದೆ. ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆನ್ ಆದಾಗ ಅದನ್ನು Razorpay ನಿರ್ವಹಿಸುತ್ತದೆ. ನೀವು ಡೆಮೊ ಖಾತೆಯನ್ನು Google ಮೂಲಕ ತೆರೆದರೆ, Google ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮಗೆ ತಿಳಿಸುತ್ತದೆ; ಅದು ಅನುಮೋದಿತವೇ ಎಂದು ಪರಿಶೀಲಿಸಲು ಮಾತ್ರ. | ☐ |
 | `legal.privacy.5.h` | Who else receives data | और किसे जानकारी मिलती है | ಇನ್ನೂ ಯಾರಿಗೆ ಮಾಹಿತಿ ಸಿಗುತ್ತದೆ | ☐ |
 | `legal.privacy.6.b` | A restaurant sees your name on your order. A restaurant sees which charity claimed its food. The admin sees registrations, documents, reports and the activity record. | रेस्तराँ आपके ऑर्डर पर आपका नाम देखता है। रेस्तराँ देखता है कि किस संस्था ने उसका भोजन लिया। एडमिन पंजीकरण, दस्तावेज़, शिकायतें और गतिविधि रिकॉर्ड देखता है। | ರೆಸ್ಟೋರೆಂಟ್ ನಿಮ್ಮ ಆರ್ಡರ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರನ್ನು ನೋಡುತ್ತದೆ. ತನ್ನ ಆಹಾರವನ್ನು ಯಾವ ಸಂಸ್ಥೆ ಪಡೆಯಿತು ಎಂಬುದನ್ನು ರೆಸ್ಟೋರೆಂಟ್ ನೋಡುತ್ತದೆ. ನಿರ್ವಾಹಕರು ನೋಂದಣಿಗಳು, ದಾಖಲೆಗಳು, ದೂರುಗಳು ಮತ್ತು ಚಟುವಟಿಕೆ ದಾಖಲೆಯನ್ನು ನೋಡುತ್ತಾರೆ. | ☐ |
 | `legal.privacy.6.h` | Who sees it inside the app | ऐप के अंदर कौन देखता है | ಆ್ಯಪ್ ಒಳಗೆ ಯಾರು ನೋಡುತ್ತಾರೆ | ☐ |
@@ -2196,6 +2202,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.delivery_active` | A delivery is already in progress for this donation. | इस दान की डिलीवरी पहले से चल रही है। | ಈ ದಾನಕ್ಕೆ ಡೆಲಿವರಿ ಈಗಾಗಲೇ ಪ್ರಗತಿಯಲ್ಲಿದೆ. | ☐ |
 | `rerr.demo_code` | Enter the access code to use the demo account. | डेमो खाता इस्तेमाल करने के लिए एक्सेस कोड डालें। | ಡೆಮೊ ಖಾತೆ ಬಳಸಲು ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
 | `rerr.demo_code_wrong` | That code is not right. | यह कोड सही नहीं है। | ಆ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. | ☐ |
+| `rerr.demo_google` | Sign in with an approved Google account to use the demo account. | डेमो खाता इस्तेमाल करने के लिए मंज़ूर Google खाते से साइन इन करें। | ಡೆಮೊ ಖಾತೆ ಬಳಸಲು ಅನುಮೋದಿತ Google ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
 | `rerr.demo_off` | The demo account is switched off on this site. | इस साइट पर डेमो खाता बंद है। | ಈ ಸೈಟ್‌ನಲ್ಲಿ ಡೆಮೊ ಖಾತೆ ಆಫ್ ಆಗಿದೆ. | ☐ |
 | `rerr.details_required` | Say what details you need. | बताएँ कि आपको कौन-सी जानकारी चाहिए। | ನಿಮಗೆ ಯಾವ ವಿವರ ಬೇಕೆಂದು ತಿಳಿಸಿ. | ☐ |
 | `rerr.device_required` | Device id required. | डिवाइस आईडी ज़रूरी है। | ಸಾಧನ ಐಡಿ ಅಗತ್ಯ. | ☐ |

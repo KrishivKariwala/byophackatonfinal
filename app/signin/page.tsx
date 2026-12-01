@@ -7,7 +7,7 @@ import { RoleSignIn } from "@/components/RoleSignIn";
 import { SignInClient } from "./SignInClient";
 import { getT } from "@/lib/i18n/server";
 import { pgEnabled } from "@/lib/pg/db";
-import { demoModeOn, demoOpen } from "@/lib/demo-gate";
+import { demoByGoogle, demoGoogleEmail, demoModeOn, demoOpen } from "@/lib/demo-gate";
 import { adminLocked } from "@/lib/admin-lock";
 import { toUuid } from "@/lib/pg/uuid";
 import { kitchenEnabled } from "@/lib/kitchen-themes";
@@ -18,7 +18,7 @@ export async function generateMetadata() {
   return { title: t("title.signin") };
 }
 
-export default async function SignIn({ searchParams }: { searchParams: Promise<{ role?: string; all?: string; switch?: string; next?: string; ref?: string; mode?: string }> }) {
+export default async function SignIn({ searchParams }: { searchParams: Promise<{ role?: string; all?: string; switch?: string; next?: string; ref?: string; mode?: string; demo?: string }> }) {
   const sp = await searchParams;
   const { t } = await getT();
   const db = await readDb();
@@ -57,7 +57,8 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <h1 className="display text-5xl text-tomato">{t("signin.title")}</h1>
         <p className="text-sm text-muted">{t("auth.intro")}</p>
       </div>
-      <SignInClient personas={demo && open ? personas.filter((p) => !(admin && p.id === admin)) : []} demo={demo} demoOpen={open} adminId={admin} />
+      <SignInClient personas={demo && open ? personas.filter((p) => !(admin && p.id === admin)) : []} demo={demo} demoOpen={open} adminId={admin}
+        google={demoByGoogle() ? { email: await demoGoogleEmail(), problem: sp.demo === "denied" || sp.demo === "cancelled" || sp.demo === "failed" ? sp.demo : undefined } : undefined} />
     </div>
   );
 }

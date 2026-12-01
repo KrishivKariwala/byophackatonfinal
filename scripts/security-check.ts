@@ -14,6 +14,8 @@ const PUBLIC: Record<string, string> = {
   "auth/demo": "demo sign-in (refused outside demo mode; behind the access code on the live site; checked separately)",
   "auth/skip": "demo skip (refused outside demo mode; behind the access code on the live site)",
   "auth/demo-access": "the demo access code itself: wrong codes are limited",
+  "auth/google/start": "sends the browser to Google to open the demo account; only an approved address gets in",
+  "auth/google/callback": "Google's answer: state, PKCE and the token signature are checked, then the address against the approved list",
   "auth/signup": "mobile number and password: scrypt hashes, wrong attempts limited",
   "auth/register": "first step of registering as a vendor or NGO: an account with a password, rate limited; the application is then checked by an admin",
   "auth/signout": "clears the caller's own cookie",
