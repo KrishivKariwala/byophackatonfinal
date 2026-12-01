@@ -8,8 +8,8 @@ export const REQUEST_ROOMS = ["round", "diner", "hall", "garden", "open"] as con
 export const REQUEST_LIMITS = {
   nameMin: 2, nameMax: 60, taglineMax: 80, cuisineMax: 60, branchMin: 2, branchMax: 40, addressMin: 5, addressMax: 200, hoursMax: 80,
   contactMax: 60, bestTimeMax: 60, moodMax: 600, linkMax: 200, links: 3, colors: 3, styles: 4,
-  photosMin: 3, photosMax: 12,
-  menuMin: 3, menuMax: 40, itemNameMax: 60, itemDescMax: 200, priceMax: 5000,
+  photosMin: 0, photosMax: 12,   // photos and the menu are optional extras
+  menuMin: 0, menuMax: 40, documentsMax: 4, itemNameMax: 60, itemDescMax: 200, priceMax: 5000,
   messageMax: 2000, attachmentsMax: 4,
   openPerVendor: 5,
 } as const;

@@ -545,6 +545,9 @@ export interface DB {
   moderationActions: ModerationAction[];
   /** restaurant requests (optional so older persisted stores still load; see store.migrate) */
   restaurantRequests: RestaurantRequest[];
+  /** DEMO STORE ONLY: password hashes and signed-out sessions (on the database store they are separate tables, never loaded with the rest) */
+  credentials?: Record<string, { hash: string; changedAt: number }>;
+  revokedSessions?: Record<string, number>;
   restaurantRequestMessages: RestaurantRequestMessage[];
   /** the chat of every vendor / NGO registration (optional so older persisted stores still load) */
   applicationMessages: ApplicationMessage[];
@@ -580,6 +583,10 @@ export interface RestaurantRequest {
   theme: { styles: string[]; colors: string[]; fontFeel?: string; room?: string; mood?: string; links: string[]; logoUrl?: string };
   photos: string[];
   menu: RequestMenuItem[];
+  /** the food licence, its certificate(s) and the declaration, as on a registration */
+  licence: { fssaiNumber: string; fssaiExpiry?: string; gstin?: string };
+  documents: string[];
+  declared: boolean;
   status: RestaurantRequestStatus;
   /** how many times it was submitted (1 = first time; goes up each time the vendor resubmits after "Needs info") */
   revision: number;

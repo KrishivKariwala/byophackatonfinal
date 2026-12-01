@@ -80,7 +80,7 @@ describe("on the database store the demo restaurants have fixed uuid ids, and ev
     expect(plainPhoto(v1, "Garlic Loaf")).toContain("garlic-loaf");
     expect(plainLogo(toUuid("v_2"))).toContain("masala-lane");
     expect(plainLogo("v_1")).toBeUndefined(); // (the readable id is not what the database holds)
-    const v = { id: v1, businessName: "Crumb & Co. Bakery (Demo)" }, o = { name: "Crumb & Co. · Koramangala", address: "x" };
+    const v = { id: v1, businessName: "Crumb & Co. Bakery (Demo)" }, o = { id: toUuid("o_1"), name: "Crumb & Co. · Koramangala", address: "x" };
     expect(inShowcase(v, o)).toBe(true);
   });
 });

@@ -24,7 +24,7 @@ async function seed(browser: Browser, base: string) {
   await mk("Truffle fries box", "o_smash_1"); await mk("Chicken biryani", "o_paris_2", { diet: "Non-vegetarian" });
   await vc.close();
   // someone takes the last cake, so it shows as sold out
-  const cc = await browser.newContext(); const su = await (await cc.request.post(base + "/api/auth/signup", { data: { name: "Cake Buyer", phone: `+91 9${String(now).slice(-9)}`, otp: "123456", role: "customer" } })).json(); if (!su.ok) throw new Error("seed signup: " + su.error);
+  const cc = await browser.newContext(); const su = await (await cc.request.post(base + "/api/auth/signup", { data: { name: "Cake Buyer", phone: `+91 9${String(now).slice(-9)}`, password: "Test-pass-2026", mode: "register", role: "customer" } })).json(); if (!su.ok) throw new Error("seed signup: " + su.error);
   const r = await (await cc.request.post(base + "/api/reservations", { data: { listingId: last, qty: 1, method: "online", useCredit: false } })).json(); if (!r.ok) throw new Error("seed reserve: " + r.error);
   await cc.close();
 }
@@ -33,7 +33,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const phone = kind === "phone";
   const ctx = await browser.newContext({ viewport: phone ? { width: 375, height: 812 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: "en-IN" });
   // a fresh customer for each run (a customer may hold at most 3 reservations, and this test makes one)
-  const r = await ctx.request.post(base + "/api/auth/signup", { data: { name: `Test Customer ${kind}`, phone: `+91 8${String(Date.now()).slice(-8)}${phone ? "1" : "2"}`.slice(0, 16), otp: "123456", role: "customer" } }); if (!(await r.json()).ok) throw new Error("sign-up");
+  const r = await ctx.request.post(base + "/api/auth/signup", { data: { name: `Test Customer ${kind}`, phone: `+91 8${String(Date.now()).slice(-8)}${phone ? "1" : "2"}`.slice(0, 16), password: "Test-pass-2026", mode: "register", role: "customer" } }); if (!(await r.json()).ok) throw new Error("sign-up");
   const p = await ctx.newPage();
   const errs: string[] = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   const tag = (m: string) => `[${kind}] ${m}`;

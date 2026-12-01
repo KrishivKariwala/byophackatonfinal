@@ -28,6 +28,13 @@ export function RequestSummary({ r }: { r: RestaurantRequest }) {
           {row("rr.f.contactName", r.contact.name)}{row("rr.f.phone", r.contact.phone)}{row("rr.f.email", r.contact.email)}{row("rr.f.bestTime", r.contact.bestTime)}
         </dl>
       </section>
+      <section className="card p-5" aria-labelledby="rs-licence">
+        <h2 id="rs-licence" className="editorial text-2xl">{t("rdoc.sec.licence")}</h2>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          {row("onb.f.fssaiNumber", r.licence?.fssaiNumber)}{row("reg.f.fssaiExpiry", r.licence?.fssaiExpiry)}{row("reg.f.gstin", r.licence?.gstin)}
+        </dl>
+        {(r.documents?.length ?? 0) > 0 && <ul className="mt-3 flex flex-wrap gap-2">{r.documents.map((d, i) => <li key={d}><a href={d} target="_blank" rel="noopener noreferrer" className="btn-quiet !min-h-[44px] !py-2">{t("reg.file", { n: i + 1 })}</a></li>)}</ul>}
+      </section>
       <section className="card p-5" aria-labelledby="rs-theme">
         <h2 id="rs-theme" className="editorial text-2xl">{t("rr.sec.theme")}</h2>
         <dl className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

@@ -39,7 +39,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
   const clock = async (minutes: number) => { const r = await call("admin", "POST", "/api/demo", { action: "clock", minutes }); offsetMin += minutes; return r; };
   let nb = 0;
   const buyer = async (): Promise<string> => { // a fresh customer (the app allows 3 active reservations each)
-    const key = `buyer${++nb}`; const r = await fetch(base + "/api/auth/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: `Buyer ${nb}`, phone: `+9198000001${String(nb).padStart(2, "0")}`, otp: "123456", role: "customer" }) });
+    const key = `buyer${++nb}`; const r = await fetch(base + "/api/auth/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: `Buyer ${nb}`, phone: `+9198000001${String(nb).padStart(2, "0")}`, password: "Test-pass-2026", mode: "register", role: "customer" }) });
     if (!(await r.json()).ok) throw new Error("signup " + key); jars.set(key, r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ")); return key;
   };
   let n = 0;
@@ -57,7 +57,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
   try {
     await login("u_paris", "vendor"); await login("u_admin", "admin"); await login("u_priya", "priya"); await login("u_arjun" in {} ? "u_arjun" : "u_priya", "other");
     // a second customer: sign up one
-    const su = await fetch(base + "/api/auth/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Second Buyer", phone: "+919800000042", otp: "123456", role: "customer" }) });
+    const su = await fetch(base + "/api/auth/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Second Buyer", phone: "+919800000042", password: "Test-pass-2026", mode: "register", role: "customer" }) });
     if (!(await su.json()).ok) throw new Error("signup"); jars.set("other", su.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "));
 
     // ============================================================ 1. reserve -> pay -> pickup

@@ -46,7 +46,7 @@ const geo = http.createServer((_req, res) => {
     const ap = await anon.newPage();
     await ap.goto(base + "/admin"); ok(/\/signin/.test(ap.url()), "...and the admin pages stay closed");
     await ap.goto(base + "/signin?all=1", { waitUntil: "networkidle" });
-    await ap.getByRole("button", { name: /Meera/ }).click();
+    await ap.getByRole("button", { name: "Admin sign-in" }).click();
     await ap.getByLabel("Admin passcode").fill("wrong-again-here"); await ap.getByRole("button", { name: "Sign in as admin" }).click();
     ok(/Wrong admin passcode/.test(await alertText(ap)), "the sign-in page asks for the passcode and says when it is wrong");
     await shot(ap, "01-admin-passcode");
@@ -70,7 +70,7 @@ const geo = http.createServer((_req, res) => {
     await anyway.click(); await ap.getByText(/Verified and approved/i).first().waitFor({ timeout: 15000 }); ok(true, "with a reason the admin can approve anyway");
 
     // ---------------- uploaded registration documents
-    const vc = await ctx(); ok((await post(vc, "/api/auth/register", { name: "Sara Khan", phone: "+91 94333 44455", otp: "123456", role: "vendor" })).ok, "a new restaurant registers");
+    const vc = await ctx(); ok((await post(vc, "/api/auth/register", { name: "Sara Khan", phone: "+91 94333 44455", password: "Test-pass-2026", role: "vendor" })).ok, "a new restaurant registers");
     const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
     const up = (await (await vc.request.post(base + "/api/uploads", { multipart: { file: { name: "licence.pdf", mimeType: "application/pdf", buffer: pdf } } })).json()) as { ok: boolean; data: { url: string } };
     ok(up.ok, "it uploads its licence");
@@ -86,7 +86,7 @@ const geo = http.createServer((_req, res) => {
     await shot(ap, "08-missing-document");
 
     // ---------------- the area is never assumed
-    const nc = await ctx(); const reg = await post(nc, "/api/auth/register", { name: "Joy Mathew", phone: "+91 94000 11122", otp: "123456", role: "ngo" }); ok(reg.ok, "a new charity registers");
+    const nc = await ctx(); const reg = await post(nc, "/api/auth/register", { name: "Joy Mathew", phone: "+91 94000 11122", password: "Test-pass-2026", role: "ngo" }); ok(reg.ok, "a new charity registers");
     const np = await nc.newPage(); await np.goto(base + "/n/onboarding", { waitUntil: "networkidle" });
     const area = np.getByLabel(/^Area/);
     ok((await area.inputValue()) === "", "the area starts empty");
@@ -114,20 +114,21 @@ const geo = http.createServer((_req, res) => {
 
     // ---------------- my account
     await cp.goto(base + "/account", { waitUntil: "networkidle" }); ok(await cp.getByTestId("account-fixed").isVisible(), "a shared demo account cannot be changed");
-    const mc = await ctx(); ok((await post(mc, "/api/auth/signup", { name: "Nina Rao", phone: "+91 94111 22233", otp: "123456", role: "customer", mode: "register" })).ok, "a new customer signs up");
+    const mc = await ctx(); ok((await post(mc, "/api/auth/signup", { name: "Nina Rao", phone: "+91 94111 22233", password: "Test-pass-2026", role: "customer", mode: "register" })).ok, "a new customer signs up");
     const mp = await mc.newPage(); await mp.goto(base + "/c", { waitUntil: "networkidle" });
     await mp.getByRole("button", { name: /Account/ }).click(); await mp.getByRole("link", { name: "My account" }).click(); await mp.waitForURL(/\/account$/); ok(true, "My account is in the account menu");
     await mp.getByLabel("Your name").fill("Nina R"); await mp.getByRole("button", { name: "Save name" }).click(); await mp.getByText("Saved.").waitFor(); ok(true, "the name changes");
-    await mp.getByLabel("New mobile number").fill("+91 94111 99988"); await mp.getByRole("button", { name: "Send code" }).click();
-    await mp.getByLabel("6-digit code").fill("000000"); await mp.getByRole("button", { name: "Confirm new number" }).click(); ok(/Wrong OTP/.test(await alertText(mp)), "a wrong code does not change the number");
-    await mp.getByLabel("6-digit code").fill("123456"); await mp.getByRole("button", { name: "Confirm new number" }).click(); await mp.getByText("Your sign-in number is changed.").waitFor(); ok(true, "the right code changes the number");
+    const pf = mp.locator("form[aria-labelledby=acct-phone-h]");
+    await pf.getByLabel("New mobile number").fill("+91 94111 99988");
+    await pf.getByLabel("Current password").fill("not-my-password"); await pf.getByRole("button", { name: "Change number" }).click(); ok(/current password is not right/.test(await alertText(mp)), "a wrong password does not change the number");
+    await pf.getByLabel("Current password").fill("Test-pass-2026"); await pf.getByRole("button", { name: "Change number" }).click(); await mp.getByText("Your sign-in number is changed.").waitFor(); ok(true, "the right password changes the number");
     await shot(mp, "06-account");
     ok(await mp.getByRole("button", { name: "Close my account" }).isDisabled(), "closing waits for the confirmation word");
-    await mp.getByLabel(/Type DELETE/).fill("DELETE"); await mp.getByRole("button", { name: "Close my account" }).click(); await mp.waitForURL(/\/signin/, { timeout: 20000 }); ok(true, "closing the account signs out");
-    ok((await post(await ctx(), "/api/auth/signup", { phone: "+91 94111 99988", otp: "123456", role: "customer", mode: "signin" })).code === "no_account_customer", "...and that number no longer has an account");
+    await mp.getByLabel(/Type DELETE/).fill("DELETE"); await mp.locator("form[aria-labelledby=acct-close-h]").getByLabel("Current password").fill("Test-pass-2026"); await mp.getByRole("button", { name: "Close my account" }).click(); await mp.waitForURL(/\/signin/, { timeout: 20000 }); ok(true, "closing the account signs out");
+    ok((await post(await ctx(), "/api/auth/signup", { phone: "+91 94111 99988", password: "Test-pass-2026", role: "customer", mode: "signin" })).code === "wrong_credentials", "...and that number no longer has an account");
 
     // ---------------- the registration report
-    const gc = await ctx(); ok((await post(gc, "/api/auth/register", { name: "Anita Rao", phone: "+91 94555 66677", otp: "123456", role: "ngo" })).ok, "a charity registers for the report");
+    const gc = await ctx(); ok((await post(gc, "/api/auth/register", { name: "Anita Rao", phone: "+91 94555 66677", password: "Test-pass-2026", role: "ngo" })).ok, "a charity registers for the report");
     const gup = (await (await gc.request.post(base + "/api/uploads", { multipart: { file: { name: "reg.pdf", mimeType: "application/pdf", buffer: pdf } } })).json()) as { data: { url: string } };
     const gsent = await post(gc, "/api/ngo/onboarding", { orgName: "Report Test Foundation", contactPerson: "Anita Rao", phone: "+91 94555 66677", email: "hello@example.org", address: "14, 1st Main Road, Jayanagar, Bengaluru", neighbourhood: "Jayanagar", lat: 12.9308, lng: 77.5838, serviceAreaKm: 6, capacityMeals: 90, handlingArrangements: "Insulated boxes and a van; served the same evening.", registrationNumber: "S/2019/0421", registrationDocs: [gup.data.url], details: { orgType: "trust", yearEstablished: 2019, beneficiaries: "Night shelter residents", peopleServedPerDay: 110, volunteers: 9, headName: "R. Iyer", headPhone: "+91 94555 66678", hasVehicle: true, hasColdStorage: false, declaration: true } });
     ok(gsent.ok, `it sends its application (${gsent.code ?? "ok"})`);
@@ -151,7 +152,7 @@ const geo = http.createServer((_req, res) => {
     for (const [url, title] of [["/privacy", "Privacy"], ["/terms", "Terms of use"]]) { const r = await pp.goto(base + url, { waitUntil: "networkidle" }); ok(r!.status() === 200 && (await pp.locator("h1").innerText()).toLowerCase() === title.toLowerCase(), `${url} opens without signing in`); }
     await pp.goto(base + "/signin?role=customer&mode=register", { waitUntil: "networkidle" }); ok((await pp.locator('.rs-card a[href="/privacy"]').count()) === 1 && (await pp.locator('.rs-card a[href="/terms"]').count()) === 1, "sign-up links to the terms and privacy pages");
     const wide = async (p: Page, url: string) => { await p.goto(base + url, { waitUntil: "networkidle" }); await shot(p, `07-phone${url.replace(/\W+/g, "-")}`); return p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") as Promise<number>; };
-    const phoneOwner = await (await signIn("u_paris", 360, 780)).newPage(); const phoneNew = await ctx(360, 780); await post(phoneNew, "/api/auth/signup", { name: "Ravi K", phone: "+91 94222 33344", otp: "123456", role: "customer", mode: "register" }); const phoneC = await phoneNew.newPage();
+    const phoneOwner = await (await signIn("u_paris", 360, 780)).newPage(); const phoneNew = await ctx(360, 780); await post(phoneNew, "/api/auth/signup", { name: "Ravi K", phone: "+91 94222 33344", password: "Test-pass-2026", role: "customer", mode: "register" }); const phoneC = await phoneNew.newPage();
     for (const [p, url] of [[phoneOwner, "/v/team"], [phoneOwner, "/v/outlets"], [phoneC, "/account"], [phoneC, "/privacy"], [phoneC, "/terms"]] as const) ok((await wide(p, url)) <= 1, `no sideways scrolling on a phone: ${url}`);
     console.log("\nALL PASSED. Screenshots:", SHOTS);
   } finally { await browser.close().catch(() => undefined); await srv.stop(); geo.close(); fs.rmSync(FILES, { recursive: true, force: true }); }

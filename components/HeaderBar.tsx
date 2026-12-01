@@ -40,9 +40,18 @@ export interface MenuItem { href: string; label: string; desc: string }
 
 export function NavMenu({ items, label }: { items: MenuItem[]; label: string }) {
   const path = usePathname();
-  const current = items.filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+  // the home pages ("/c", "/v", ...) count only when you are on them, so "My account" or "You" is never labelled "Discover"
+  const current = items.filter((i) => path === i.href || (i.href.lastIndexOf("/") > 0 && path.startsWith(`${i.href}/`))).sort((a, b) => b.href.length - a.href.length)[0];
   return (
-    <Popover label={label} visibleText={current?.label ?? label} align="left" buttonClass="!bg-white border border-line" icon={<><LayoutGrid size={18} aria-hidden="true" /><span className="max-w-[3.6rem] truncate sm:max-w-none max-[359px]:hidden">{current?.label ?? label}</span><ChevronDown size={14} aria-hidden="true" /></>}>
+    <>
+    {/* wide screens show the main pages in the bar itself; the menu still has every page */}
+    <nav className="hidden items-center gap-1 xl:flex" data-testid="top-links" aria-label={label}>
+      {items.slice(0, 4).map((i) => (
+        <Link key={i.href} href={i.href} aria-current={current?.href === i.href ? "page" : undefined} className={`flex min-h-[44px] items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold text-burgundy transition hover:bg-white ${current?.href === i.href ? "bg-white shadow-sm" : ""}`}>{i.label}</Link>
+      ))}
+    </nav>
+    {/* a phone says "Menu" (a page name was cut short there); tablets name the page you are on */}
+    <Popover label={label} visibleText={current?.label ?? label} align="left" buttonClass="!bg-white border border-line" icon={<><LayoutGrid size={18} aria-hidden="true" /><span className="whitespace-nowrap max-[359px]:hidden sm:hidden xl:inline">{label}</span><span className="hidden whitespace-nowrap sm:inline xl:hidden">{current?.label ?? label}</span><ChevronDown size={14} aria-hidden="true" /></>}>
       {(close) => (
         <ul className="flex flex-col">
           {items.map((i) => (
@@ -57,10 +66,11 @@ export function NavMenu({ items, label }: { items: MenuItem[]; label: string }) 
         </ul>
       )}
     </Popover>
+    </>
   );
 }
 
-export function AccountMenu({ name, roleLabel, isAdmin, offsetMin, serverTime }: { name: string; roleLabel: string; isAdmin: boolean; offsetMin: number; serverTime: string }) {
+export function AccountMenu({ name, roleLabel, isAdmin, demoTools, canReset, offsetMin, serverTime }: { name: string; roleLabel: string; isAdmin: boolean; /** the clock buttons: on the live site only the admin has them */ demoTools: boolean; /** erasing the data is never offered on the live database */ canReset: boolean; offsetMin: number; serverTime: string }) {
   const router = useRouter();
   const { t } = useT();
   const [busy, setBusy] = useState(false);
@@ -73,22 +83,24 @@ export function AccountMenu({ name, roleLabel, isAdmin, offsetMin, serverTime }:
           <div className="px-3 py-2"><p className="text-sm font-bold text-ink">{name.split(" (")[0]}</p><p className="text-xs text-muted">{roleLabel}</p></div>
           <button type="button" className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-left text-sm font-semibold text-burgundy hover:bg-cream"
             onClick={async () => { close(); await api("/api/auth/signout"); router.push("/signin"); router.refresh(); }}>
-            <LogOut size={16} aria-hidden="true" />{t("header.switchRole")}
+            <LogOut size={16} aria-hidden="true" />{t("header.signOut")}
           </button>
           <Link href="/account" onClick={close} className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-semibold text-burgundy hover:bg-cream">
             <Settings2 size={16} aria-hidden="true" />{t("header.myAccount")}
           </Link>
-          <div className="mt-1 border-t border-line px-3 pb-2 pt-3">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted"><Clock size={12} aria-hidden="true" />{t("header.demoTools")}</p>
-            <p className="mb-2 text-[11px] text-muted">{t("header.demoBanner")}</p>
-            <p className="mb-2 text-xs text-muted">{t("header.serverTime", { time: serverTime })}{offsetMin !== 0 && ` (+${offsetMin} min)`}</p>
-            <div className="flex flex-wrap gap-1.5">
-              <button disabled={busy} className={small} onClick={() => run({ action: "clock", minutes: 15 })}>{t("header.plus15")}</button>
-              <button disabled={busy} className={small} onClick={() => run({ action: "clock", minutes: 60 })}>{t("header.plus1h")}</button>
-              {offsetMin !== 0 && <button disabled={busy} className={small} onClick={() => run({ action: "clock", minutes: 0 })}>{t("header.realTime")}</button>}
-              {isAdmin && <button disabled={busy} className={`${small} !border-tomato !text-tomato`} onClick={() => confirm(t("header.resetConfirm")) && run({ action: "reset" })}>{t("header.resetData")}</button>}
+          {demoTools && (
+            <div className="mt-1 border-t border-line px-3 pb-2 pt-3">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted"><Clock size={12} aria-hidden="true" />{t("header.demoTools")}</p>
+              <p className="mb-2 text-[11px] text-muted">{t("header.demoBanner")}</p>
+              <p className="mb-2 text-xs text-muted">{t("header.serverTime", { time: serverTime })}{offsetMin !== 0 && ` (+${offsetMin} min)`}</p>
+              <div className="flex flex-wrap gap-1.5">
+                <button disabled={busy} className={small} onClick={() => run({ action: "clock", minutes: 15 })}>{t("header.plus15")}</button>
+                <button disabled={busy} className={small} onClick={() => run({ action: "clock", minutes: 60 })}>{t("header.plus1h")}</button>
+                {offsetMin !== 0 && <button disabled={busy} className={small} onClick={() => run({ action: "clock", minutes: 0 })}>{t("header.realTime")}</button>}
+                {isAdmin && canReset && <button disabled={busy} className={`${small} !border-tomato !text-tomato`} onClick={() => confirm(t("header.resetConfirm")) && run({ action: "reset" })}>{t("header.resetData")}</button>}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </Popover>

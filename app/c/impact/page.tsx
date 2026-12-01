@@ -20,7 +20,7 @@ export default async function Impact() {
   );
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="page-title">{t("impact.title").toUpperCase()}</h1>
+      <h1 className="page-title">{t("impact.title")}</h1>
       {m.orders === 0 ? (
         <div className="card flex flex-col items-center gap-2 p-8 text-center">
           <Leaf size={32} className="text-tomato" aria-hidden="true" />

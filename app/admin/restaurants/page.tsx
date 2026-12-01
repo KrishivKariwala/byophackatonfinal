@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Store } from "lucide-react";
+import { FileText, Store } from "lucide-react";
 import { requirePage } from "@/lib/guard";
 import { getT } from "@/lib/i18n/server";
 import { readDb } from "@/lib/store";
@@ -27,12 +27,16 @@ export default async function AdminRestaurants() {
           {list.map((r) => {
             const vendor = db.vendors.find((v) => v.id === r.vendorId);
             return (
-              <li key={r.id}>
-                <Link href={`/admin/restaurants/${r.id}`} className="card flex flex-wrap items-center justify-between gap-3 p-4 hover:shadow-md">
+              <li key={r.id} className="card flex flex-col gap-3 p-4">
+                <Link href={`/admin/restaurants/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg hover:bg-cream">
                   <div className="min-w-0"><p className="text-lg font-bold">{r.restaurantName} <span className="text-sm font-semibold text-muted">· {r.branch.name}</span></p>
                     <p className="text-xs text-muted">{r.ref} · {vendor?.businessName ?? "—"} · {t("rr.admin.menuPhotos", { menu: r.menu.length, photos: r.photos.length })} · {t("rr.updated", { when: fmt.dateTime(r.updatedAt) })}</p></div>
                   <RequestStatusChip status={r.status} />
                 </Link>
+                <div className="flex flex-wrap gap-3">
+                  <Link href={`/admin/restaurants/${r.id}/report`} className="btn-outline !min-h-[44px] !py-2" data-testid="preview-report"><FileText size={16} aria-hidden="true" />{t("rdoc.preview")}</Link>
+                  <Link href={`/admin/restaurants/${r.id}`} className="btn-quiet !min-h-[44px] !py-2">{t("reg.admin.reviewChat")}</Link>
+                </div>
               </li>
             );
           })}

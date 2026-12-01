@@ -3,14 +3,13 @@ import { getActor } from "@/lib/session";
 import { sweep } from "@/lib/services";
 import { now, readDb } from "@/lib/store";
 import { closeBlockers, isSharedDemo } from "@/lib/account";
-import { otpMode } from "@/lib/otp";
 import { getT } from "@/lib/i18n/server";
 import { AccountForms } from "./AccountForms";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() { const { t } = await getT(); return { title: t("title.account") }; }
 
-/** My account: name, sign-in number, closing the account. */
+/** My account: name, sign-in number, password, closing the account. */
 export default async function AccountPage() {
   await sweep();
   const me = await getActor();
@@ -28,7 +27,7 @@ export default async function AccountPage() {
           <p role="status" className="font-semibold text-burgundy">{fixed}</p>
         </div>
       ) : (
-        <AccountForms name={me.name} phone={me.phone ?? ""} email={me.email} role={me.role} demoCode={otpMode() === "demo"} blockers={closeBlockers(db, me, now(db))} />
+        <AccountForms name={me.name} phone={me.phone ?? ""} email={me.email} role={me.role} blockers={closeBlockers(db, me, now(db))} />
       )}
       <p className="text-xs text-muted"><a className="underline" href="/privacy">{t("legal.privacy")}</a> · <a className="underline" href="/terms">{t("legal.terms")}</a></p>
     </div>

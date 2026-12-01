@@ -3,21 +3,25 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/components/client";
 import { useT } from "@/components/I18n";
+import { PasswordInput } from "@/components/PasswordInput";
 
 type Note = { ok: boolean; text: string } | null;
 const Say = ({ note }: { note: Note }) => note && <p role={note.ok ? "status" : "alert"} className={`text-sm font-semibold ${note.ok ? "text-veg" : "text-tomato"}`}>{note.text}</p>;
 
-export function AccountForms({ name, phone, email, role, demoCode, blockers }: { name: string; phone: string; email?: string; role: string; demoCode: boolean; blockers: string[] }) {
+export function AccountForms({ name, phone, email, role, blockers }: { name: string; phone: string; email?: string; role: string; blockers: string[] }) {
   const router = useRouter();
   const { t } = useT();
   const [newName, setName] = useState(name);
   const [newPhone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
+  const [phonePass, setPhonePass] = useState("");
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [closePass, setClosePass] = useState("");
   const [busy, setBusy] = useState(false);
   const [nameNote, setNameNote] = useState<Note>(null);
   const [phoneNote, setPhoneNote] = useState<Note>(null);
+  const [passNote, setPassNote] = useState<Note>(null);
   const [closeNote, setCloseNote] = useState<Note>(null);
   const run = async (say: (n: Note) => void, fn: () => Promise<void>) => {
     setBusy(true); say(null);
@@ -37,23 +41,33 @@ export function AccountForms({ name, phone, email, role, demoCode, blockers }: {
       <form className="card flex flex-col gap-3 p-5" aria-labelledby="acct-phone-h" onSubmit={(e) => {
         e.preventDefault();
         run(setPhoneNote, async () => {
-          if (!sent) { await api("/api/account/phone/send", { phone: newPhone }); setSent(true); setPhoneNote({ ok: true, text: t(demoCode ? "acct.codeDemo" : "acct.codeSent") }); return; }
-          await api("/api/account/phone", { phone: newPhone, otp: code });
-          setSent(false); setCode(""); setPhone(""); setPhoneNote({ ok: true, text: t("acct.phoneChanged") }); router.refresh();
+          await api("/api/account/phone", { phone: newPhone, password: phonePass });
+          setPhone(""); setPhonePass(""); setPhoneNote({ ok: true, text: t("acct.phoneChanged") }); router.refresh();
         });
       }}>
         <h2 id="acct-phone-h" className="editorial text-2xl">{t("acct.phoneTitle")}</h2>
         <p className="text-sm text-muted" data-testid="account-phone">{phone ? t("acct.phoneNow", { phone }) : t("acct.phoneNone")}</p>
-        <label className="label">{t("acct.phoneNew")}<input className="input" type="tel" inputMode="tel" autoComplete="tel" value={newPhone} disabled={sent} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" /></label>
-        {sent && <label className="label">{t("acct.code")}<input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus /></label>}
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-primary !min-h-[44px]" disabled={busy || (sent ? code.length !== 6 : newPhone.trim().length < 10)}>{t(sent ? "acct.confirmCode" : "acct.sendCode")}</button>
-          {sent && <button type="button" className="btn-quiet !min-h-[44px]" onClick={() => { setSent(false); setCode(""); setPhoneNote(null); }}>{t("common.back")}</button>}
-        </div>
+        <label className="label !mb-0">{t("acct.phoneNew")}<input className="input" type="tel" inputMode="tel" autoComplete="tel" value={newPhone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" /></label>
+        <PasswordInput label={t("auth.passwordCurrent")} value={phonePass} onChange={setPhonePass} autoComplete="current-password" />
+        <button className="btn-primary !min-h-[44px] w-fit" disabled={busy || newPhone.trim().length < 10 || !phonePass}>{t("acct.changePhone")}</button>
         <Say note={phoneNote} />
       </form>
 
-      <form className="card flex flex-col gap-3 border-tomato p-5" aria-labelledby="acct-close-h" onSubmit={(e) => { e.preventDefault(); run(setCloseNote, async () => { await api("/api/account/delete", { confirm }); router.replace("/signin"); router.refresh(); }); }}>
+      <form className="card flex flex-col gap-3 p-5" aria-labelledby="acct-pass-h" onSubmit={(e) => {
+        e.preventDefault();
+        run(setPassNote, async () => {
+          await api("/api/account/password", { current, next });
+          setCurrent(""); setNext(""); setPassNote({ ok: true, text: t("acct.passwordChanged") }); router.refresh();
+        });
+      }}>
+        <h2 id="acct-pass-h" className="editorial text-2xl">{t("acct.passwordTitle")}</h2>
+        <PasswordInput label={t("auth.passwordCurrent")} value={current} onChange={setCurrent} autoComplete="current-password" />
+        <PasswordInput label={t("auth.passwordNew")} value={next} onChange={setNext} autoComplete="new-password" hint={t("auth.passwordHint", { min: 8 })} />
+        <button className="btn-primary !min-h-[44px] w-fit" disabled={busy || !current || next.length < 8}>{t("acct.changePassword")}</button>
+        <Say note={passNote} />
+      </form>
+
+      <form className="card flex flex-col gap-3 border-tomato p-5" aria-labelledby="acct-close-h" onSubmit={(e) => { e.preventDefault(); run(setCloseNote, async () => { await api("/api/account/delete", { confirm, password: closePass }); router.replace("/signin"); router.refresh(); }); }}>
         <h2 id="acct-close-h" className="editorial text-2xl text-tomato">{t("acct.close")}</h2>
         <p className="text-sm">{t(role === "customer" ? "acct.closeCustomer" : "acct.closeBusiness")}</p>
         {blockers.length > 0 ? (
@@ -61,7 +75,8 @@ export function AccountForms({ name, phone, email, role, demoCode, blockers }: {
         ) : (
           <>
             <label className="label">{t("acct.typeWord", { word: "DELETE" })}<input className="input uppercase" value={confirm} onChange={(e) => setConfirm(e.target.value.toUpperCase())} autoComplete="off" /></label>
-            <button className="btn-outline !min-h-[44px] w-fit" disabled={busy || confirm !== "DELETE"}>{t("acct.closeButton")}</button>
+            <PasswordInput label={t("auth.passwordCurrent")} value={closePass} onChange={setClosePass} autoComplete="current-password" />
+            <button className="btn-outline !min-h-[44px] w-fit" disabled={busy || confirm !== "DELETE" || !closePass}>{t("acct.closeButton")}</button>
           </>
         )}
         <Say note={closeNote} />

@@ -17,22 +17,25 @@ interface FormState {
   styles: string[]; colors: string[]; fontFeel: string; room: string; mood: string; links: string[]; logoUrl: string;
   photos: string[];
   menu: { name: string; price: string; veg: boolean; description: string }[];
+  fssaiNumber: string; fssaiExpiry: string; gstin: string; documents: string[]; declared: boolean;
 }
 const blankItem = () => ({ name: "", price: "", veg: true, description: "" });
 const blank = (ownerName: string, phone: string): FormState => ({
   restaurantName: "", tagline: "", cuisine: "", branchName: "", address: "", neighbourhood: "Indiranagar", hours: "",
-  contactName: ownerName, phone, email: "", bestTime: "", styles: [], colors: [], fontFeel: "", room: "", mood: "", links: [""], logoUrl: "", photos: [], menu: [blankItem(), blankItem(), blankItem()],
+  contactName: ownerName, phone, email: "", bestTime: "", styles: [], colors: [], fontFeel: "", room: "", mood: "", links: [""], logoUrl: "", photos: [], menu: [blankItem()], fssaiNumber: "", fssaiExpiry: "", gstin: "", documents: [], declared: false,
 });
 const fromRequest = (r: RestaurantRequest): FormState => ({
   restaurantName: r.restaurantName, tagline: r.tagline ?? "", cuisine: r.cuisine ?? "", branchName: r.branch.name, address: r.branch.address, neighbourhood: r.branch.neighbourhood, hours: r.branch.hours ?? "",
   contactName: r.contact.name, phone: r.contact.phone, email: r.contact.email ?? "", bestTime: r.contact.bestTime ?? "",
   styles: r.theme.styles, colors: r.theme.colors, fontFeel: r.theme.fontFeel ?? "", room: r.theme.room ?? "", mood: r.theme.mood ?? "", links: r.theme.links.length ? r.theme.links : [""], logoUrl: r.theme.logoUrl ?? "",
-  photos: r.photos, menu: r.menu.map((m) => ({ name: m.name, price: String(m.price), veg: m.veg, description: m.description ?? "" })),
+  photos: r.photos, menu: r.menu.length ? r.menu.map((m) => ({ name: m.name, price: String(m.price), veg: m.veg, description: m.description ?? "" })) : [blankItem()],
+  fssaiNumber: r.licence?.fssaiNumber ?? "", fssaiExpiry: r.licence?.fssaiExpiry ?? "", gstin: r.licence?.gstin ?? "", documents: r.documents ?? [], declared: !!r.declared,
 });
 
 /**
- * "Add a restaurant": the request a vendor sends to the admins. Six parts: the restaurant, its first branch, who to contact, the look and theme they want,
- * photos and the menu. Nothing is listed when it is sent; an admin reviews it first. The same form edits a request the admin sent back.
+ * "Add a restaurant": the registration a vendor sends to the admins, like a charity's: the restaurant, its first branch, who to contact, the food licence and
+ * certificate, a declaration, and (optional) photos, menu and the look they want. Nothing is listed when it is sent; an admin reviews it first and can open it
+ * as a report. The same form edits a request the admin sent back.
  */
 export function RequestForm({ ownerName, ownerPhone, existing }: { ownerName: string; ownerPhone: string; existing?: RestaurantRequest }) {
   const { t } = useT();
@@ -61,6 +64,15 @@ export function RequestForm({ ownerName, ownerPhone, existing }: { ownerName: st
       setF((x) => ({ ...x, photos: [...x.photos, ...urls] }));
     } catch (e) { setUpErr((e as Error).message); } finally { setUploading(false); }
   };
+  const addDocs = async (list: FileList | null) => {
+    if (!list?.length) return;
+    setUpErr(null); setUploading(true);
+    try {
+      const urls: string[] = [];
+      for (const file of Array.from(list).slice(0, L.documentsMax - f.documents.length)) urls.push(await upload(file));
+      setF((x) => ({ ...x, documents: [...x.documents, ...urls] }));
+    } catch (e) { setUpErr((e as Error).message); } finally { setUploading(false); }
+  };
   const addLogo = async (file?: File) => { if (!file) return; setUpErr(null); try { set("logoUrl", await upload(file)); } catch (e) { setUpErr((e as Error).message); } };
   const toggle = (k: "styles", v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : x[k].length < L.styles ? [...x[k], v] : x[k] }));
 
@@ -73,6 +85,7 @@ export function RequestForm({ ownerName, ownerPhone, existing }: { ownerName: st
       theme: { styles: f.styles, colors: f.colors, fontFeel: f.fontFeel, room: f.room, mood: f.mood, links: f.links.filter((l) => l.trim()), logoUrl: f.logoUrl || undefined },
       photos: f.photos,
       menu: f.menu.filter((m) => m.name.trim() || m.price.trim()).map((m) => ({ name: m.name, price: Number(m.price), veg: m.veg, description: m.description })),
+      licence: { fssaiNumber: f.fssaiNumber, fssaiExpiry: f.fssaiExpiry, gstin: f.gstin }, documents: f.documents, declared: f.declared,
     };
     try {
       const r = existing ? await api<RestaurantRequest>(`/api/restaurant-requests/${existing.id}`, { request, note }, "PATCH") : await api<RestaurantRequest>("/api/restaurant-requests", request);
@@ -119,7 +132,61 @@ export function RequestForm({ ownerName, ownerPhone, existing }: { ownerName: st
         </div>
       ))}
 
-      {section("theme", 4, t("rr.sec.theme"), t("rr.sec.themeHelp"), (
+      {section("licence", 4, t("rdoc.sec.licence"), t("rr.sec.licenceHelp"), (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field(t("onb.f.fssaiNumber"), <input required className="input" inputMode="numeric" value={f.fssaiNumber} onChange={(e) => set("fssaiNumber", e.target.value.replace(/\D/g, "").slice(0, 14))} />, t("reg.f.fssaiHint"))}
+          {field(t("reg.f.fssaiExpiry"), <input className="input" type="date" value={f.fssaiExpiry} onChange={(e) => set("fssaiExpiry", e.target.value)} />)}
+          {field(t("reg.f.gstin"), <input className="input uppercase" value={f.gstin} maxLength={15} onChange={(e) => set("gstin", e.target.value.toUpperCase())} />)}
+          <div className="sm:col-span-2"><p className="label">{t("reg.f.licenceFile")}</p>
+            <p className="text-xs text-muted">{t("reg.f.licenceFileHint")}</p>
+            {f.documents.length > 0 && <ul className="mt-2 flex flex-wrap gap-2">{f.documents.map((u, i) => (<li key={u} className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2 py-1 text-xs font-semibold"><a href={u} target="_blank" rel="noopener noreferrer" className="underline">{t("reg.file", { n: i + 1 })}</a><button type="button" className="grid h-11 w-11 place-items-center rounded-full hover:bg-sand" aria-label={t("rr.f.removeDoc", { n: i + 1 })} onClick={() => set("documents", f.documents.filter((x) => x !== u))}><X size={16} aria-hidden="true" /></button></li>))}</ul>}
+            <label className={`btn-quiet mt-2 !min-h-[48px] w-fit cursor-pointer ${f.documents.length >= L.documentsMax ? "pointer-events-none opacity-50" : ""}`}><ImagePlus size={18} aria-hidden="true" />{uploading ? t("rr.uploading") : t("reg.addFile")}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" data-testid="licence-file" disabled={uploading || f.documents.length >= L.documentsMax} onChange={(e) => { addDocs(e.target.files); e.target.value = ""; }} /></label>
+          </div>
+          {upErr && <p role="alert" className="text-sm font-semibold text-tomato sm:col-span-2">{upErr}</p>}
+        </div>
+      ))}
+
+      {section("photos", 5, t("rr.sec.photos"), t("rr.sec.photosHelp", { min: L.photosMin }), (
+        <div className="flex flex-col gap-3">
+          {f.photos.length > 0 && (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {f.photos.map((p, i) => (
+                <li key={p} className="relative overflow-hidden rounded-lg border border-line">
+                  <img src={p} alt={t("rr.photoN", { n: i + 1 })} className="aspect-[4/3] w-full object-cover" />
+                  <button type="button" className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white/90 shadow hover:bg-white" aria-label={t("rr.removePhoto", { n: i + 1 })} onClick={() => set("photos", f.photos.filter((x) => x !== p))}><Trash2 size={16} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <label className={`btn-quiet !min-h-[48px] cursor-pointer ${f.photos.length >= L.photosMax ? "pointer-events-none opacity-50" : ""}`}><ImagePlus size={18} aria-hidden="true" />{uploading ? t("rr.uploading") : t("rr.addPhotos")}
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" disabled={uploading || f.photos.length >= L.photosMax} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></label>
+            <p className="text-sm font-semibold text-muted" role="status">{t("rr.photoCount", { n: f.photos.length, min: L.photosMin, max: L.photosMax })}</p>
+          </div>
+                  </div>
+      ))}
+
+      {section("menu", 6, t("rr.sec.menu"), t("rr.sec.menuHelp", { min: L.menuMin }), (
+        <div className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3">
+            {f.menu.map((m, i) => (
+              <li key={i} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_7rem_auto_auto]">
+                <input className="input" aria-label={t("rr.f.itemName", { n: i + 1 })} placeholder={t("rr.f.itemName", { n: i + 1 })} value={m.name} maxLength={L.itemNameMax} onChange={(e) => set("menu", f.menu.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
+                <input className="input" aria-label={t("rr.f.itemPrice", { n: i + 1 })} placeholder="₹" inputMode="numeric" value={m.price} onChange={(e) => set("menu", f.menu.map((x, k) => (k === i ? { ...x, price: e.target.value.replace(/\D/g, "").slice(0, 4) } : x)))} />
+                <div role="group" aria-label={t("rr.f.itemDiet", { n: i + 1 })} className="flex gap-1">
+                  <button type="button" aria-pressed={m.veg} className={chip(m.veg)} onClick={() => set("menu", f.menu.map((x, k) => (k === i ? { ...x, veg: true } : x)))}>{t("kitchen.veg")}</button>
+                  <button type="button" aria-pressed={!m.veg} className={chip(!m.veg)} onClick={() => set("menu", f.menu.map((x, k) => (k === i ? { ...x, veg: false } : x)))}>{t("kitchen.nonveg")}</button>
+                </div>
+                <button type="button" className="btn-quiet !min-h-[44px] !py-2" aria-label={t("rr.f.removeItem", { n: i + 1 })} onClick={() => set("menu", f.menu.filter((_, k) => k !== i))} disabled={f.menu.length <= 1}><Trash2 size={16} aria-hidden="true" /></button>
+                <input className="input sm:col-span-4" aria-label={t("rr.f.itemDesc", { n: i + 1 })} placeholder={t("rr.f.itemDescHint")} value={m.description} maxLength={L.itemDescMax} onChange={(e) => set("menu", f.menu.map((x, k) => (k === i ? { ...x, description: e.target.value } : x)))} />
+              </li>
+            ))}
+          </ul>
+          {f.menu.length < L.menuMax && <button type="button" className="btn-quiet !min-h-[48px] w-fit" onClick={() => set("menu", [...f.menu, blankItem()])}><Plus size={18} aria-hidden="true" />{t("rr.f.addItem")}</button>}
+        </div>
+      ))}
+
+      {section("theme", 7, t("rr.sec.theme"), t("rr.sec.themeHelp"), (
         <div className="flex flex-col gap-5">
           <fieldset><legend className="label">{t("rr.f.styles")} <span className="font-normal">{t("rr.f.stylesHint", { max: L.styles })}</span></legend>
             <div className="mt-2 flex flex-wrap gap-2">{REQUEST_STYLES.map((s) => <button type="button" key={s} aria-pressed={f.styles.includes(s)} className={chip(f.styles.includes(s))} onClick={() => toggle("styles", s)}>{t(`rr.style.${s}`)}</button>)}</div>
@@ -157,45 +224,8 @@ export function RequestForm({ ownerName, ownerPhone, existing }: { ownerName: st
         </div>
       ))}
 
-      {section("photos", 5, t("rr.sec.photos"), t("rr.sec.photosHelp", { min: L.photosMin }), (
-        <div className="flex flex-col gap-3">
-          {f.photos.length > 0 && (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-              {f.photos.map((p, i) => (
-                <li key={p} className="relative overflow-hidden rounded-lg border border-line">
-                  <img src={p} alt={t("rr.photoN", { n: i + 1 })} className="aspect-[4/3] w-full object-cover" />
-                  <button type="button" className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white/90 shadow hover:bg-white" aria-label={t("rr.removePhoto", { n: i + 1 })} onClick={() => set("photos", f.photos.filter((x) => x !== p))}><Trash2 size={16} aria-hidden="true" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap items-center gap-3">
-            <label className={`btn-quiet !min-h-[48px] cursor-pointer ${f.photos.length >= L.photosMax ? "pointer-events-none opacity-50" : ""}`}><ImagePlus size={18} aria-hidden="true" />{uploading ? t("rr.uploading") : t("rr.addPhotos")}
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" disabled={uploading || f.photos.length >= L.photosMax} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></label>
-            <p className="text-sm font-semibold text-muted" role="status">{t("rr.photoCount", { n: f.photos.length, min: L.photosMin, max: L.photosMax })}</p>
-          </div>
-          {upErr && <p role="alert" className="text-sm font-semibold text-tomato">{upErr}</p>}
-        </div>
-      ))}
-
-      {section("menu", 6, t("rr.sec.menu"), t("rr.sec.menuHelp", { min: L.menuMin }), (
-        <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
-            {f.menu.map((m, i) => (
-              <li key={i} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_7rem_auto_auto]">
-                <input className="input" aria-label={t("rr.f.itemName", { n: i + 1 })} placeholder={t("rr.f.itemName", { n: i + 1 })} value={m.name} maxLength={L.itemNameMax} onChange={(e) => set("menu", f.menu.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} />
-                <input className="input" aria-label={t("rr.f.itemPrice", { n: i + 1 })} placeholder="₹" inputMode="numeric" value={m.price} onChange={(e) => set("menu", f.menu.map((x, k) => (k === i ? { ...x, price: e.target.value.replace(/\D/g, "").slice(0, 4) } : x)))} />
-                <div role="group" aria-label={t("rr.f.itemDiet", { n: i + 1 })} className="flex gap-1">
-                  <button type="button" aria-pressed={m.veg} className={chip(m.veg)} onClick={() => set("menu", f.menu.map((x, k) => (k === i ? { ...x, veg: true } : x)))}>{t("kitchen.veg")}</button>
-                  <button type="button" aria-pressed={!m.veg} className={chip(!m.veg)} onClick={() => set("menu", f.menu.map((x, k) => (k === i ? { ...x, veg: false } : x)))}>{t("kitchen.nonveg")}</button>
-                </div>
-                <button type="button" className="btn-quiet !min-h-[44px] !py-2" aria-label={t("rr.f.removeItem", { n: i + 1 })} onClick={() => set("menu", f.menu.filter((_, k) => k !== i))} disabled={f.menu.length <= 1}><Trash2 size={16} aria-hidden="true" /></button>
-                <input className="input sm:col-span-4" aria-label={t("rr.f.itemDesc", { n: i + 1 })} placeholder={t("rr.f.itemDescHint")} value={m.description} maxLength={L.itemDescMax} onChange={(e) => set("menu", f.menu.map((x, k) => (k === i ? { ...x, description: e.target.value } : x)))} />
-              </li>
-            ))}
-          </ul>
-          {f.menu.length < L.menuMax && <button type="button" className="btn-quiet !min-h-[48px] w-fit" onClick={() => set("menu", [...f.menu, blankItem()])}><Plus size={18} aria-hidden="true" />{t("rr.f.addItem")}</button>}
-        </div>
+      {section("declare", 8, t("reg.sec.declare"), t("reg.sec.declareHelp"), (
+        <label className="flex min-h-[44px] items-start gap-3 text-sm font-semibold"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-tomato" checked={f.declared} onChange={(e) => set("declared", e.target.checked)} />{t("reg.declareVendor")}</label>
       ))}
 
       {existing && <section className="card p-5"><label className="label">{t("rr.f.resubmitNote")}<textarea className="input min-h-[80px]" value={note} onChange={(e) => setNote(e.target.value)} maxLength={L.messageMax} /></label></section>}

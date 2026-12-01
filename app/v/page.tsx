@@ -109,28 +109,6 @@ export default async function VendorHome() {
         ))}
       </section>
 
-      {approved && canList && (
-        <section aria-labelledby="tpl-h">
-          <h2 id="tpl-h" className="editorial mb-3 text-3xl">{t("vdash.templates")}</h2>
-          {templates.length === 0 ? <p className="text-sm text-muted">{t("vdash.noTemplates")}</p> : (
-            <ul className="grid gap-3 md:grid-cols-3">
-              {templates.map((tp) => (
-                <li key={tp.id} className="card flex items-center justify-between gap-3 p-4 text-sm">
-                  <div><b>{tp.title}</b><p className="text-xs text-muted">{t("vdash.tplLine", { price: tp.rescuePrice, qty: tp.qty ?? 10, min: tp.windowMinutes ?? 90 })}</p></div>
-                  <RepostButton templateId={tp.id} title={tp.title} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {approved && canList && (
-        <ScheduleManager templates={templates.map((x) => ({ id: x.id, title: x.title }))}
-          schedules={db.schedules.filter((x) => x.vendorId === v.id && inScope(x.outletId)).map((x) => ({
-            id: x.id, templateTitle: db.templates.find((tp) => tp.id === x.templateId)?.title ?? "—", days: x.days, startTime: x.startTime, leadMinutes: x.leadMinutes, paused: x.paused, lastError: x.lastError }))} />
-      )}
-
       <section aria-labelledby="orders-h">
         <h2 id="orders-h" className="editorial mb-3 text-3xl">{t("vdash.liveOrders")}</h2>
         <div className="grid gap-4 md:grid-cols-3">
@@ -258,6 +236,29 @@ export default async function VendorHome() {
           </table>
         </div>
       </section>
+
+      {/* saved templates and repeats sit below the work of the day: live orders and listings come first */}
+      {approved && canList && (
+        <section aria-labelledby="tpl-h">
+          <h2 id="tpl-h" className="editorial mb-3 text-3xl">{t("vdash.templates")}</h2>
+          {templates.length === 0 ? <p className="text-sm text-muted">{t("vdash.noTemplates")}</p> : (
+            <ul className="grid gap-3 md:grid-cols-3">
+              {templates.map((tp) => (
+                <li key={tp.id} className="card flex items-center justify-between gap-3 p-4 text-sm">
+                  <div><b>{tp.title}</b><p className="text-xs text-muted">{t("vdash.tplLine", { price: tp.rescuePrice, qty: tp.qty ?? 10, min: tp.windowMinutes ?? 90 })}</p></div>
+                  <RepostButton templateId={tp.id} title={tp.title} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {approved && canList && (
+        <ScheduleManager templates={templates.map((x) => ({ id: x.id, title: x.title }))}
+          schedules={db.schedules.filter((x) => x.vendorId === v.id && inScope(x.outletId)).map((x) => ({
+            id: x.id, templateTitle: db.templates.find((tp) => tp.id === x.templateId)?.title ?? "—", days: x.days, startTime: x.startTime, leadMinutes: x.leadMinutes, paused: x.paused, lastError: x.lastError }))} />
+      )}
     </div>
   );
 }

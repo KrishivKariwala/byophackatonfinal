@@ -1,13 +1,13 @@
 import "server-only";
 import { readDb } from "./store";
 import { RuleError } from "./rules";
+import { restaurantChecks } from "./restaurant-request-checks";
 import { newId } from "./crypto";
 import { write } from "./services";
 import { approvedCtx, audit, iso, notifyT, requireRole } from "./core";
 import { vendorCtx } from "./p2/org";
 import { NEIGHBOURHOODS } from "./geo";
 import { SEP, restaurantOf } from "./restaurant-name";
-import { pgEnabled } from "./pg/db";
 import { rateLimit } from "./ratelimit";
 import { OPEN_STATUSES, REQUEST_FONT_FEELS, REQUEST_LIMITS as L, REQUEST_ROOMS, REQUEST_STYLES } from "./restaurant-request-options";
 import type { DB, Outlet, Profile, RequestMenuItem, RequestMessageKind, RestaurantRequest, RestaurantRequestMessage } from "./types";
@@ -28,6 +28,9 @@ export interface RequestInput {
   theme: { styles?: string[]; colors?: string[]; fontFeel?: string; room?: string; mood?: string; links?: string[]; logoUrl?: string };
   photos: string[];
   menu: RequestMenuItem[];
+  licence: { fssaiNumber: string; fssaiExpiry?: string; gstin?: string };
+  documents: string[];
+  declared: boolean;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -40,15 +43,6 @@ const LABEL_KEYS: Record<string, string> = {
   "Contact name": "rr.f.contactName", "Best time": "rr.f.bestTime", Mood: "rr.f.mood", "Item name": "rr.err.itemName", Description: "rr.err.itemDesc", Message: "rr.err.message",
 };
 const lv = (label: string, more: Record<string, string | number> = {}) => ({ label, labelKey: LABEL_KEYS[label] ?? "", ...more });
-
-/** Whether requests can be taken right now (always on the demo store; on a database only once the tables and functions are wired). */
-export const requestsAvailable = () => !pgEnabled() || process.env.RESTAURANT_REQUESTS_PG === "1";
-
-/** Until the Postgres tables exist (supabase/migrations/0012_restaurant_requests.sql) and the adapter is wired, requests only run on the demo store, so nothing is silently lost. */
-function requireBackend() {
-  if (!requestsAvailable())
-    throw new RuleError("rr_not_available", "Restaurant requests are not switched on for the live database yet.", 503);
-}
 
 function text(v: unknown, label: string, min: number, max: number, required = true): string {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
@@ -101,7 +95,19 @@ export function cleanRequest(i: RequestInput, uploaderId: string): Omit<Restaura
   if (branchName.includes(SEP.trim())) throw fail("field_invalid", "Branch cannot contain a dot.", 400, lv("Branch"));
   const restaurantName = text(i.restaurantName, "Restaurant name", L.nameMin, L.nameMax);
   if (restaurantName.includes(SEP.trim())) throw fail("field_invalid", "Restaurant name cannot contain a dot.", 400, lv("Restaurant name"));
+  const fssaiNumber = String(i.licence?.fssaiNumber ?? "").replace(/\s/g, "");
+  if (!/^\d{14}$/.test(fssaiNumber)) throw fail("fssai_invalid", "Enter the 14-digit FSSAI licence number.", 400);
+  const fssaiExpiry = String(i.licence?.fssaiExpiry ?? "").trim(), gstin = String(i.licence?.gstin ?? "").trim().toUpperCase();
+  if (fssaiExpiry && !/^\d{4}-\d{2}-\d{2}$/.test(fssaiExpiry)) throw fail("field_invalid", "Licence valid until is not a date.", 400, lv("Licence valid until"));
+  if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) throw fail("gstin_invalid", "A GSTIN has 15 letters and digits.", 400);
+  const documents = Array.isArray(i.documents) ? i.documents : [];
+  if (documents.length < 1) throw fail("licence_file", "Attach your food licence certificate (a photo or PDF).", 400);
+  if (documents.length > L.documentsMax) throw fail("documents_many", `Attach at most ${L.documentsMax} documents.`, 400, { max: L.documentsMax });
+  if (i.declared !== true) throw fail("declare_required", "Tick the declaration to send the request.", 400);
   return {
+    licence: { fssaiNumber, ...(fssaiExpiry ? { fssaiExpiry } : {}), ...(gstin ? { gstin } : {}) },
+    documents: documents.map((d, k) => ownFile(d, uploaderId, `Document ${k + 1}`)),
+    declared: true,
     restaurantName, ...(tagline ? { tagline } : {}), ...(cuisine ? { cuisine } : {}),
     branch: { name: branchName, address: text(i.branch?.address, "Address", L.addressMin, L.addressMax), neighbourhood: hood, lat: c.lat, lng: c.lng, ...(hours ? { hours } : {}) },
     contact: { name: text(i.contact?.name, "Contact name", 2, L.contactMax), phone, ...(email ? { email } : {}), ...(bestTime ? { bestTime } : {}) },
@@ -140,7 +146,6 @@ function visible(db: DB, actor: Profile, id: string): RestaurantRequest {
 
 // ---------------------------------------------------------------- vendor: submit, edit, withdraw
 export function submitRestaurantRequest(actor: Profile | null, input: RequestInput) {
-  requireBackend();
   return write((tx): RestaurantRequest => {
     const me = requireRole(actor, "vendor");
     const ctx = approvedCtx(tx.db, me, "outlet.manage");
@@ -163,7 +168,6 @@ export function submitRestaurantRequest(actor: Profile | null, input: RequestInp
 
 /** The vendor changes a request the admin sent back ("Needs info") and sends it in again. */
 export function resubmitRestaurantRequest(actor: Profile | null, id: string, input: RequestInput, note?: string) {
-  requireBackend();
   return write((tx): RestaurantRequest => {
     const me = requireRole(actor, "vendor");
     approvedCtx(tx.db, me, "outlet.manage");
@@ -184,7 +188,6 @@ export function resubmitRestaurantRequest(actor: Profile | null, id: string, inp
 }
 
 export function withdrawRestaurantRequest(actor: Profile | null, id: string) {
-  requireBackend();
   return write((tx): RestaurantRequest => {
     const me = requireRole(actor, "vendor");
     approvedCtx(tx.db, me, "outlet.manage");
@@ -199,7 +202,6 @@ export function withdrawRestaurantRequest(actor: Profile | null, id: string) {
 
 // ---------------------------------------------------------------- the chat
 export function postRequestMessage(actor: Profile | null, id: string, body: { text?: string; attachments?: string[] }) {
-  requireBackend();
   return write((tx): RestaurantRequestMessage => {
     const me = requireRole(actor, "vendor", "admin");
     if (me.role === "vendor") approvedCtx(tx.db, me, "outlet.manage");
@@ -221,7 +223,6 @@ export function postRequestMessage(actor: Profile | null, id: string, body: { te
 // ---------------------------------------------------------------- admin: decide
 export type RequestDecision = "approve" | "needs_info" | "reject";
 export function decideRestaurantRequest(actor: Profile | null, id: string, decision: RequestDecision, noteIn?: string) {
-  requireBackend();
   return write((tx): { request: RestaurantRequest; outlet?: Outlet } => {
     const me = requireRole(actor, "admin");
     const r = reqs(tx.db).find((x) => x.id === id);
@@ -246,12 +247,13 @@ export function decideRestaurantRequest(actor: Profile | null, id: string, decis
       audit(tx, me.id, "restaurant_request_rejected", "restaurant_request", r.id, `${r.ref}: ${note}`);
       return { request: r };
     }
-    // approve: the restaurant's first outlet comes into being now, and not before
+    // approve: the restaurant's first outlet comes into being now, and not before. With a failed check it needs a written reason, as a registration does.
+    if (!note && restaurantChecks(tx.db, r, tx.now).bad > 0) throw fail("rr_approve_reason", "A check failed. Write why you are approving it anyway.", 400);
     const vendor = tx.db.vendors.find((v) => v.id === r.vendorId);
     if (!vendor) throw new RuleError("not_found", "The vendor account no longer exists.", 404);
     const name = `${r.restaurantName}${SEP}${r.branch.name}`;
     if (tx.db.outlets.some((o) => o.vendorId === vendor.id && (o.name ?? "").toLowerCase() === name.toLowerCase())) throw fail("restaurant_exists", "You already have a restaurant or a waiting request with that name.", 409);
-    const outlet: Outlet = { id: newId("o"), vendorId: vendor.id, name, address: r.branch.address, neighbourhood: r.branch.neighbourhood, lat: r.branch.lat, lng: r.branch.lng, hours: r.branch.hours ?? "10:00-23:00", payAtPickup: false };
+    const outlet: Outlet = { id: newId("o"), vendorId: vendor.id, name, address: r.branch.address, neighbourhood: r.branch.neighbourhood, lat: r.branch.lat, lng: r.branch.lng, hours: r.branch.hours ?? "10:00-23:00", payAtPickup: true }; // (pay at pickup is open to every customer; the restaurant can switch it off)
     tx.db.outlets.push(outlet);
     r.status = "Approved"; r.decidedBy = me.id; r.decidedAt = at; r.decisionNote = note || undefined; r.outletId = outlet.id;
     log(tx, r, me, "approved", note);
@@ -292,6 +294,6 @@ export async function canReadRequestFile(actor: Profile, name: string): Promise<
   if (actor.role !== "admin" && actor.role !== "vendor") return false;
   const db = await readDb();
   const url = `/api/uploads/${name}`;
-  const rs = reqs(db).filter((r) => r.photos.includes(url) || r.theme.logoUrl === url || msgs(db).some((m) => m.requestId === r.id && m.attachments.includes(url)));
+  const rs = reqs(db).filter((r) => r.photos.includes(url) || (r.documents ?? []).includes(url) || r.theme.logoUrl === url || msgs(db).some((m) => m.requestId === r.id && m.attachments.includes(url)));
   return rs.some((r) => { try { visible(db, actor, r.id); return true; } catch { return false; } });
 }

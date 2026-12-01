@@ -2,6 +2,8 @@ import { getActor } from "@/lib/session";
 import { readDb, now } from "@/lib/store";
 import { AccountMenu, BellMenu, HeaderShell, LanguageMenu } from "./HeaderBar";
 import { getT } from "@/lib/i18n/server";
+import { adminLocked } from "@/lib/admin-lock";
+import { pgEnabled } from "@/lib/pg/db";
 import { isFlagOn } from "@/lib/p2/platform";
 import { can, resolveOrg } from "@/lib/p2/org";
 
@@ -67,7 +69,7 @@ export async function Header() {
       menu={actor ? navItems.map((n) => ({ href: n.href, label: t(n.label), desc: t(n.label.replace("nav.", "navd.")) })) : []}
       language={isFlagOn("i18n") ? <LanguageMenu current={locale} /> : null}
       bell={actor ? <BellMenu items={notes.map((n) => ({ id: n.id, text: n.key ? t(`notif.${n.key}`, n.vars) : n.text, at: n.at, read: n.read }))} /> : null}
-      account={actor ? <AccountMenu name={actor.name} roleLabel={roleLabel} isAdmin={actor.role === "admin"} offsetMin={offsetMin} serverTime={fmt.time(now(db))} /> : null}
+      account={actor ? <AccountMenu name={actor.name} roleLabel={roleLabel} isAdmin={actor.role === "admin"} demoTools={actor.role === "admin" || !adminLocked()} offsetMin={offsetMin} serverTime={fmt.time(now(db))} canReset={!pgEnabled()} /> : null}
       signIn={<a href="/signin" className="btn-primary !min-h-[44px] !py-2">{t("header.signIn")}</a>}
     />
   );

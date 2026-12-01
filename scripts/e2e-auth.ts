@@ -1,186 +1,108 @@
 /**
- * End-to-end check of REAL sign-up and sign-in, in real Chrome, against a production build:
- *   - the text message: a mock SMS service stands in for Twilio/MSG91 and keeps every message, so the script reads the code the way a person reads their phone;
- *   - Google: a mock Google (login page, token endpoint, signing keys) that checks the client secret and the PKCE verifier the way Google does.
- * Proves: a real code arrives and the fixed 123456 does NOT work; a wrong code says "Wrong OTP" and "Sign-up failed"; the right code creates the account;
- *   registering again says "You already have an account"; signing in without an account says so; resend has a countdown; Google sign-up / sign-in / already-registered / unknown;
- *   vendors and NGOs must still prove a phone after Google; the demo "Skip" accounts cannot open a real account.
+ * End-to-end check of sign-up, sign-in and sign-out, in real Chrome, against a production build set up like the live site (judge code and admin passcode on):
+ *   - register with a mobile number and a password; short and weak passwords are refused; the same number again says "already have an account";
+ *   - the old demo code opens nothing; a wrong password and an unknown number get the same answer; five wrong tries lock the number for a while;
+ *   - "Sign out" ends the session on the server: a copy of the cookie stops working; changing the password signs other browsers out;
+ *   - the demo accounts are closed without the judge code, the admin without the admin passcode; only the admin may move the demo clock.
  * Usage: npm run build && npx tsx scripts/e2e-auth.ts          Screenshots go to $SHOTS (default /tmp/sap-auth-shots).
  */
 import fs from "node:fs";
-import http from "node:http";
-import crypto from "node:crypto";
 import { chromium, type Page } from "playwright-core";
 import { startServer } from "./lib/browser-harness";
 
 const ok = (c: unknown, m: string) => { if (!c) throw new Error("FAIL " + m); console.log("PASS ", m); };
 const SHOTS = process.env.SHOTS || "/tmp/sap-auth-shots"; fs.mkdirSync(SHOTS, { recursive: true });
-const RUN = String(Math.floor(Math.random() * 9000) + 1000);
-const phoneN = (n: number) => `9${RUN} ${String(70000 + n)}`;       // 10 digits, starts with 9
-const MOCK = 3391, APP = 3392;
-
-// ---------------------------------------------------------------- the mock phone network and the mock Google
-const inbox: { to: string; text: string }[] = [];
-const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const jwk = { ...publicKey.export({ format: "jwk" }), kid: "mock-1", alg: "RS256", use: "sig" };
-let googleUser = { sub: "g-1", email: "ann@example.com", name: "Ann Mock", verified: true };
-const codes = new Map<string, { nonce: string; challenge: string; user: typeof googleUser }>();
-const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const mock = http.createServer((req, res) => {
-  const u = new URL(req.url!, `http://127.0.0.1:${MOCK}`);
-  let body = ""; req.on("data", (d) => (body += d)); req.on("end", () => {
-    if (u.pathname === "/sms") { inbox.push(JSON.parse(body)); res.end("{}"); return; }
-    if (u.pathname === "/certs") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ keys: [jwk] })); return; }
-    if (u.pathname === "/auth") { // "the Google login page": instantly agrees
-      if (u.searchParams.get("client_id") !== "mock-client" || u.searchParams.get("code_challenge_method") !== "S256") { res.statusCode = 400; res.end("bad request"); return; }
-      const code = crypto.randomBytes(8).toString("hex");
-      codes.set(code, { nonce: u.searchParams.get("nonce")!, challenge: u.searchParams.get("code_challenge")!, user: googleUser });
-      const back = new URL(u.searchParams.get("redirect_uri")!); back.searchParams.set("code", code); back.searchParams.set("state", u.searchParams.get("state")!);
-      res.statusCode = 302; res.setHeader("location", back.toString()); res.end(); return;
-    }
-    if (u.pathname === "/token") {
-      const f = new URLSearchParams(body); const c = codes.get(f.get("code") ?? "");
-      const bad = !c || f.get("client_secret") !== "mock-secret" || f.get("client_id") !== "mock-client" || f.get("grant_type") !== "authorization_code"
-        || crypto.createHash("sha256").update(f.get("code_verifier") ?? "").digest("base64url") !== c.challenge;
-      if (bad) { res.statusCode = 400; res.end(JSON.stringify({ error: "invalid_grant" })); return; }
-      codes.delete(f.get("code")!);
-      const h = b64({ alg: "RS256", kid: "mock-1", typ: "JWT" }), p = b64({ iss: "https://mock.google.test", aud: "mock-client", sub: c.user.sub, email: c.user.email, email_verified: c.user.verified, name: c.user.name, nonce: c.nonce, exp: Math.floor(Date.now() / 1000) + 600 });
-      res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ id_token: `${h}.${p}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${p}`), privateKey).toString("base64url")}` })); return;
-    }
-    res.statusCode = 404; res.end();
-  });
-});
-
-const lastCode = (to: string) => { const m = [...inbox].reverse().find((x) => x.to === to); if (!m) throw new Error("no text message was sent to " + to); return { code: /\b(\d{6})\b/.exec(m.text)![1], text: m.text }; };
-const e164 = (n: string) => "+91" + n.replace(/\D/g, "");
+const JUDGE = "judge-test-code", ADMIN = "local-test-passcode", PASS = "Mango-tree-42", NEXT = "River-stone-81"; // test values for the server this script starts
 
 (async () => {
-  await new Promise<void>((r) => mock.listen(MOCK, "127.0.0.1", r));
-  const srv = await startServer(APP, "e2e-auth", {
-    SMS_SIGNIN: "on", SMS_PROVIDER: "webhook", SMS_WEBHOOK_URL: `http://127.0.0.1:${MOCK}/sms`, SMS_WEBHOOK_SECRET: "shh", SITE_HOST: "save-a-plate.test", OTP_RESEND_SECONDS: "5",
-    GOOGLE_CLIENT_ID: "mock-client", GOOGLE_CLIENT_SECRET: "mock-secret", GOOGLE_AUTH_URL: `http://127.0.0.1:${MOCK}/auth`, GOOGLE_TOKEN_URL: `http://127.0.0.1:${MOCK}/token`,
-    GOOGLE_CERTS_URL: `http://127.0.0.1:${MOCK}/certs`, GOOGLE_ISSUER: "https://mock.google.test",
-  });
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
-  const fresh = async () => { const c = await browser.newContext({ viewport: { width: 1200, height: 900 }, locale: "en-IN" }); const p = await c.newPage(); return { c, p }; };
-  const alertOf = (p: Page) => p.locator("[role=alert]:not(#__next-route-announcer__)").filter({ hasText: /\S/ }).first();
+  const srv = await startServer(3392, "e2e-auth", { JUDGE_CODE: JUDGE, ADMIN_PASSCODE: ADMIN, WEATHER_DISABLE: "1" });
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome", headless: true });
+  const base = srv.base;
+  const fresh = async (w = 1200, h = 900) => { const c = await browser.newContext({ viewport: { width: w, height: h }, locale: "en-IN" }); return { c, p: await c.newPage() }; };
+  type Ctx = Awaited<ReturnType<typeof fresh>>["c"];
+  const post = async (c: Ctx, url: string, data: unknown) => { const r = await c.request.post(base + url, { data }); return { status: r.status(), ...((await r.json()) as { ok: boolean; code?: string; error?: string }) }; };
+  const alertText = async (p: Page) => { const a = p.locator("[role=alert]:not(#__next-route-announcer__)").filter({ hasText: /\S/ }).first(); await a.waitFor({ timeout: 10000 }); return a.innerText(); };
   const shot = (p: Page, n: string) => p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true });
-  const open = async (p: Page, role: string, mode: "signin" | "register") => { await p.goto(`${srv.base}/signin?role=${role}&mode=${mode}`, { waitUntil: "networkidle" }); };
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  const sendCode = async (p: Page, phone: string, name?: string, expectFail = false) => {
-    if (name) await p.getByLabel(/Your name/).fill(name);
-    await p.getByLabel(/Mobile number/).fill(phone); await p.getByRole("button", { name: "Send code" }).click();
-    if (expectFail) return;
-    await p.getByLabel(/Verification code/).waitFor({ timeout: 10000 }).catch(async (e) => { console.error("page said:", (await p.locator("main").innerText()).slice(0, 600)); await shot(p, "fail-send"); throw e; });
-  };
+  const open = (p: Page, role: string, mode: "signin" | "register") => p.goto(`${base}/signin?role=${role}&mode=${mode}`, { waitUntil: "networkidle" });
+  const submit = (p: Page, name: "Sign in" | "Create account") => p.locator("form").getByRole("button", { name }).click();
+  const password = (p: Page) => p.getByLabel("Password", { exact: true });
+  const signOut = async (p: Page) => { await p.getByRole("button", { name: /Account/ }).click(); await p.getByRole("button", { name: "Sign out" }).first().click(); await p.waitForURL(/\/signin/, { timeout: 20000 }); };
   try {
-    // ================================================================ a customer creates an account with a real text message
-    const A = await fresh(); const a = A.p; const ph1 = phoneN(1);
+    // ================================================================ a customer creates an account
+    const A = await fresh(); const a = A.p; const phone = "+91 98111 22334";
     await open(a, "customer", "register");
-    ok(await a.getByTestId("google-button").isVisible(), "the Google button is shown (Google is set up)");
-    await sendCode(a, ph1, "Asha Rao");
-    ok(inbox.length === 1 && inbox[0].to === e164(ph1), "a text message was sent to the number typed (+91 added)");
-    const m1 = lastCode(e164(ph1)); ok(/^\d{6} is your Save a Plate code/.test(m1.text) && m1.text.endsWith(`@save-a-plate.test #${m1.code}`), `the message is the right shape for Android auto-fill (${m1.text.slice(0, 40)}…)`);
-    ok(/real|sent/i.test(await a.locator("main").innerText()) && !/In demo mode/i.test(await a.locator("main").innerText()), "the screen says a code was sent, not 'demo mode'");
-    await shot(a, "01-code-sent");
-    // 123456 is only for demo mode: it must be refused here
-    const wrong = m1.code === "123456" ? "654321" : "123456";
-    await a.getByLabel(/Verification code/).fill(wrong);
-    await alertOf(a).waitFor({ timeout: 10000 }); const msg = await alertOf(a).innerText();
-    ok(/Sign-up failed/i.test(msg) && /Wrong OTP/i.test(msg) && /4 tries left/.test(msg), `a wrong code says it clearly (got: "${msg}")`);
-    await shot(a, "02-wrong-otp");
-    ok(await a.getByRole("button", { name: /Send a new code|New code in/ }).isVisible(), "a resend button is offered");
-    ok(await a.getByRole("button", { name: /New code in \d+ s/ }).isDisabled(), "…and it counts down before a new code can be asked for");
-    await a.getByLabel(/Verification code/).fill(m1.code);
-    await a.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "the right code creates the account and signs the customer in");
-    await shot(a, "03-signed-in");
+    ok((await a.getByRole("button", { name: /Send code/ }).count()) === 0 && (await a.getByTestId("google-button").count()) === 0, "there is no demo code and no half-working Google button");
+    const create = a.locator("form").getByRole("button", { name: "Create account" });
+    await a.getByLabel("Your name").fill("Asha Rao"); await a.getByLabel(/Mobile number/).fill(phone); await password(a).fill("short");
+    ok(await create.isDisabled(), "a password under 8 characters cannot be sent");
+    await password(a).fill("password123"); await submit(a, "Create account"); ok(/too easy to guess/.test(await alertText(a)), "a famous password is refused with a clear message");
+    ok((await password(a).getAttribute("type")) === "password", "the password is hidden while typing");
+    await a.getByRole("button", { name: "Show password" }).click(); ok((await password(a).getAttribute("type")) === "text", "...and can be shown");
+    await password(a).fill(PASS); await shot(a, "01-register"); await submit(a, "Create account");
+    await a.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "a good password creates the account and signs the customer in");
+    ok(!fs.readFileSync(srv.db, "utf8").includes(PASS) && /scrypt\$/.test(fs.readFileSync(srv.db, "utf8")), "the password is stored only as a scrypt hash");
+    const cookie = (await A.c.cookies()).find((c) => c.name === "sap_session")!;
+    ok(cookie.httpOnly && cookie.sameSite === "Lax", "the session cookie is HttpOnly and SameSite=Lax");
 
-    // ================================================================ again with the same number -> "You already have an account"
-    await A.c.clearCookies();
+    // ================================================================ sign out really signs out
+    await a.goto(base + "/c/you", { waitUntil: "networkidle" }); await shot(a, "02-signed-in");
+    await signOut(a); ok(true, "the account menu has 'Sign out'");
+    const thief = await fresh(); await thief.c.addCookies([cookie]); await thief.p.goto(base + "/c/orders"); ok(/\/signin/.test(thief.p.url()), "a copy of the old cookie no longer works after signing out");
+
+    // ================================================================ signing in
     await open(a, "customer", "register");
-    await sendCode(a, ph1, "Asha Again", true);
-    await alertOf(a).waitFor({ timeout: 10000 });
-    const dup = await alertOf(a).innerText(); ok(/already have an account/i.test(dup), `registering a number that has an account says so (got: "${dup}")`);
-    ok(inbox.filter((x) => x.to === e164(ph1)).length === 1, "…and no text message was sent for it (no SMS cost, no pumping)");
-    ok(await a.getByRole("button", { name: "Sign in instead" }).isVisible(), "…with a 'Sign in instead' shortcut");
-    await shot(a, "04-already-registered");
+    await a.getByLabel("Your name").fill("Someone Else"); await a.getByLabel(/Mobile number/).fill(phone); await password(a).fill(PASS); await submit(a, "Create account");
+    ok(/already have an account/i.test(await alertText(a)), "registering the same number again says so");
     await a.getByRole("button", { name: "Sign in instead" }).click();
-    await sleep(6000); // (the server asks for a few seconds between two codes to one number: here 5)
-    await sendCode(a, ph1);
-    const m2 = lastCode(e164(ph1));
-    await a.getByLabel(/Verification code/).fill(m2.code);
-    await a.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "signing in with the same number and a new code works");
-    ok(m2.code !== m1.code || inbox.length >= 2, "the second code is a new message");
-    // the old (used) code is dead
-    await A.c.clearCookies();
+    await a.getByLabel(/Mobile number/).fill(phone); await password(a).fill("123456"); await submit(a, "Sign in");
+    const wrong = await alertText(a); ok(/Wrong mobile number or password/.test(wrong), "the old demo code 123456 opens nothing");
+    const unknown = await post((await fresh()).c, "/api/auth/signup", { mode: "signin", role: "customer", phone: "+91 97000 00001", password: PASS });
+    ok(unknown.error === wrong, "an unknown number gets exactly the same answer as a wrong password");
+    ok((await post((await fresh()).c, "/api/auth/signup", { mode: "signin", role: "customer", phone: "+91 90000 00010", password: "123456" })).code === "wrong_credentials", "a demo account's number cannot be used to get in");
+    await password(a).fill(PASS); await submit(a, "Sign in"); await a.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "the right password signs in");
 
-    // ================================================================ signing in with a number that has no account
-    const B = await fresh(); const b = B.p;
-    await open(b, "customer", "signin"); await b.getByLabel(/Mobile number/).fill(phoneN(2)); await b.getByRole("button", { name: "Send code" }).click();
-    await alertOf(b).waitFor({ timeout: 10000 }); const noacc = await alertOf(b).innerText();
-    ok(/no account/i.test(noacc) && !inbox.some((x) => x.to === e164(phoneN(2))), `no account: told so and nothing is sent (got: "${noacc}")`);
-    ok(await b.getByRole("button", { name: "Register instead" }).isVisible(), "…with a 'Register instead' shortcut");
+    // ================================================================ changing the password signs other browsers out
+    const B = await fresh(); await post(B.c, "/api/auth/signup", { mode: "signin", role: "customer", phone, password: PASS });
+    await B.p.goto(base + "/account"); ok(/\/account/.test(B.p.url()), "the same person is signed in on a second browser");
+    await a.goto(base + "/account", { waitUntil: "networkidle" });
+    const form = a.locator("form[aria-labelledby=acct-pass-h]");
+    await form.getByLabel("Current password").fill("not-my-password"); await form.getByLabel("New password").fill(NEXT); await form.getByRole("button", { name: "Change password" }).click();
+    ok(/current password is not right/.test(await alertText(a)), "changing the password needs the current one");
+    await form.getByLabel("Current password").fill(PASS); await form.getByRole("button", { name: "Change password" }).click(); await a.getByText("Your password is changed.", { exact: false }).waitFor({ timeout: 15000 }); await shot(a, "03-account");
+    await B.p.goto(base + "/account"); ok(/\/signin/.test(B.p.url()), "...and the other browser is signed out");
+    await a.goto(base + "/account"); ok(/\/account/.test(a.url()), "...while this one stays signed in");
 
-    // ================================================================ one number, one account per side: the customer's number can also register a vendor
-    await sleep(6000);
-    await open(b, "vendor", "register"); await sendCode(b, ph1, "Both Sides");
-    await b.getByLabel(/Verification code/).fill(lastCode(e164(ph1)).code);
-    await b.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(true, "a customer's number can also register as a vendor, with its own code");
-    await B.c.clearCookies();
+    // ================================================================ guessing is limited
+    const G = await fresh(); let last = "";
+    for (let i = 0; i < 6; i++) last = (await post(G.c, "/api/auth/signup", { mode: "signin", role: "customer", phone, password: `guess-number-${i}` })).code ?? "";
+    ok(last === "too_many_attempts", "after five wrong passwords the number is locked for a while");
+    ok((await post(G.c, "/api/auth/signup", { mode: "signin", role: "customer", phone, password: NEXT })).code === "too_many_attempts", "...even for the right password");
 
-    // ================================================================ a vendor registers with a real code
-    const V = await fresh(); const v = V.p; const phV = phoneN(3);
-    await open(v, "vendor", "register"); await sendCode(v, phV, "Sara Khan");
-    await v.getByLabel(/Verification code/).fill(lastCode(e164(phV)).code);
-    await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(true, "a vendor registering with a real code lands on the registration questions");
+    // ================================================================ the demo accounts need the judge code
+    const J = await fresh(); const j = J.p;
+    ok((await post(J.c, "/api/auth/demo", { userId: "u_priya" })).code === "judge_code" && (await post(J.c, "/api/auth/skip", { role: "vendor" })).code === "judge_code", "without the judge code no demo account opens");
+    await j.goto(base + "/signin?all=1", { waitUntil: "networkidle" });
+    ok((await j.getByRole("button", { name: /Priya/ }).count()) === 0 && (await j.getByLabel("Judge code").isVisible()), "the sign-in page asks for the judge code and lists no accounts");
+    await shot(j, "04-judge-code");
+    await j.getByLabel("Judge code").fill("not-the-code"); await j.getByRole("button", { name: "Open demo accounts" }).click(); ok(/That code is not right/.test(await alertText(j)), "a wrong code is refused");
+    await j.getByLabel("Judge code").fill(JUDGE); await j.getByRole("button", { name: "Open demo accounts" }).click();
+    await j.getByRole("button", { name: /Priya/ }).waitFor({ timeout: 15000 }); ok(true, "the right code shows the demo accounts"); await shot(j, "05-demo-open");
+    await j.getByRole("button", { name: /Priya/ }).click(); await j.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "one click then signs in as the demo customer");
+    ok((await post(J.c, "/api/demo", { action: "clock", minutes: 60 })).status === 403, "a demo customer cannot move the demo clock");
+    await j.getByRole("button", { name: /Account/ }).click(); ok((await j.getByText("Demo tools", { exact: false }).count()) === 0, "...and is not offered the demo tools");
+    await j.keyboard.press("Escape");
+    await open(j, "vendor", "signin"); ok(await j.getByRole("button", { name: /Skip, use demo vendor/ }).isVisible(), "once the code is given, each side offers its demo account");
 
-    // ================================================================ the demo Skip accounts cannot open a real account
-    const r = await V.c.request.post(srv.base + "/api/auth/demo", { data: { userId: "u_ravi" } }); const dj = await r.json();
-    ok(dj.ok === true, "the demo accounts still open (they are demo accounts)");
+    // ================================================================ the admin
+    const M = await fresh(); const m = M.p;
+    ok((await post(M.c, "/api/auth/demo", { userId: "u_admin" })).code === "admin_passcode", "the admin needs the admin passcode, not the judge code");
+    await m.goto(base + "/signin?all=1", { waitUntil: "networkidle" }); await m.getByRole("button", { name: "Admin sign-in" }).click();
+    await m.getByLabel("Admin passcode").fill(ADMIN); await m.getByRole("button", { name: "Sign in as admin" }).click(); await m.waitForURL(/\/admin$/, { timeout: 20000 }); ok(true, "the passcode opens the admin");
+    ok((await post(M.c, "/api/demo", { action: "clock", minutes: 0 })).ok, "the admin keeps the clock controls");
 
-    // ================================================================ Google: a customer signs up
-    const G = await fresh(); const g = G.p; googleUser = { sub: "g-100", email: "ann@example.com", name: "Ann Mock", verified: true };
-    await open(g, "customer", "register"); await g.getByTestId("google-button").click();
-    await g.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "Google sign-up creates a customer and signs them in");
-    await shot(g, "05-google-signed-up");
-    await G.c.clearCookies();
-    await open(g, "customer", "register"); await g.getByTestId("google-button").click();
-    await g.waitForURL(/signin/, { timeout: 20000 }); await alertOrStatus(g, /already have an account/i);
-    ok(true, "Google sign-up again says 'You already have an account' (and does not sign in)");
-    ok(!/\/c(\/|$)/.test(g.url()), "…and is still on the sign-in screen");
-    await shot(g, "06-google-already");
-    await open(g, "customer", "signin"); await g.getByTestId("google-button").click();
-    await g.waitForURL(/\/c(\/|$|\?)/, { timeout: 20000 }); ok(true, "Google sign-in with that account works");
-    // an unknown Google account trying to sign in
-    await G.c.clearCookies(); googleUser = { sub: "g-200", email: "nobody@example.com", name: "No Body", verified: true };
-    await open(g, "customer", "signin"); await g.getByTestId("google-button").click();
-    await g.waitForURL(/signin/, { timeout: 20000 }); await alertOrStatus(g, /no account/i); ok(true, "an unknown Google account signing in is told there is no account yet");
-    // an unverified e-mail is refused
-    googleUser = { sub: "g-300", email: "unverified@example.com", name: "Un Verified", verified: false };
-    await open(g, "customer", "register"); await g.getByTestId("google-button").click();
-    await g.waitForURL(/signin/, { timeout: 20000 }); await alertOrStatus(g, /not verified/i); ok(true, "a Google e-mail that Google has not verified is refused");
-    ok(!(await G.c.cookies()).some((c) => c.name === "sap_session"), "…and no session was created");
-
-    // ================================================================ Google: an NGO must still prove a phone
-    const N = await fresh(); const n = N.p; googleUser = { sub: "g-400", email: "ngo@example.com", name: "Ngo Lead", verified: true }; const phN = phoneN(4);
-    await open(n, "ngo", "register"); await n.getByTestId("google-button").click();
-    await n.waitForURL(/google=1/, { timeout: 20000 });
-    ok(/signed in with Google as Ngo Lead/.test(await n.locator("main").innerText()), "an NGO that comes back from Google is asked to confirm its phone number");
-    ok(!(await n.getByTestId("google-button").isVisible().catch(() => false)), "…the Google button is gone (the identity is already proved)");
-    await shot(n, "07-ngo-google-pending");
-    await sendCode(n, phN);
-    await n.getByLabel(/Verification code/).fill(lastCode(e164(phN)).code);
-    await n.waitForURL(/\/n\/onboarding$|\/n(\/|$)/, { timeout: 20000 }); ok(true, "…then the NGO account is created and goes to its registration questions");
-    // the same Google identity may also have a vendor account (one per side)
-    await N.c.clearCookies(); await open(n, "vendor", "register"); await n.getByTestId("google-button").click();
-    await n.waitForURL(/google=1/, { timeout: 20000 }); ok(/signed in with Google as Ngo Lead/.test(await n.locator("main").innerText()), "a Google identity with an NGO account can go on to register as a vendor");
-
-    // ================================================================ forged state is refused
-    const F = await fresh();
-    const bad = await F.c.request.get(`${srv.base}/api/auth/google/callback?code=abc&state=forged`, { maxRedirects: 0 });
-    ok(bad.status() >= 300 && bad.status() < 400 && /notice=google_failed/.test(bad.headers()["location"] ?? ""), "a forged Google callback (wrong state) is refused");
-
-    console.log("\nALL PASSED"); 
-  } finally { await browser.close().catch(() => undefined); await srv.stop(); mock.close(); }
-  async function alertOrStatus(p: Page, re: RegExp) { await p.locator("[role=alert]:not(#__next-route-announcer__), [role=status]").filter({ hasText: re }).first().waitFor({ timeout: 10000 }); }
+    // ================================================================ phone width
+    const S = await fresh(360, 780);
+    for (const u of ["/signin", "/signin?role=ngo&mode=register"]) { await S.p.goto(base + u, { waitUntil: "networkidle" }); await shot(S.p, `06-phone${u.replace(/\W+/g, "-")}`); ok(((await S.p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")) as number) <= 1, `no sideways scrolling on a phone: ${u}`); }
+    console.log("\nALL PASSED. Screenshots:", SHOTS);
+  } finally { await browser.close().catch(() => undefined); await srv.stop(); }
 })().catch((e) => { console.error(e); process.exit(1); });

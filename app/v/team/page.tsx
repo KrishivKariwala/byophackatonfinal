@@ -24,7 +24,7 @@ export default async function Team() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
       <div>
         <p className="eyebrow text-burgundy">{o.business}</p>
-        <h1 className="page-title">{t("org.team").toUpperCase()}</h1>
+        <h1 className="page-title">{t("org.team")}</h1>
       </div>
       <TeamClient data={{ ...o, outlets: o.outlets.map((x) => ({ id: x.id, label: label(x), address: x.address, neighbourhood: x.neighbourhood, lat: x.lat, lng: x.lng, geo: x.geo })) }} />
     </div>

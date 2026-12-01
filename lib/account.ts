@@ -4,13 +4,15 @@ import { deleteUploads } from "./uploads";
 import { audit, iso, requireRole } from "./core";
 import { RuleError } from "./rules";
 import { findAccount } from "./auth";
-import { otpMode, sendOtp, verifyOtp, type SendResult } from "./otp";
+import { confirmPassword } from "./signin";
+import { checkNewPassword, hashPassword } from "./passwords";
+import { deleteCredential, setCredential } from "./credentials";
 import { normalizePhone, toE164 } from "./phone";
 import { toUuid } from "./pg/uuid";
 import type { DB, Profile } from "./types";
 
 /**
- * "My account": change the name or the sign-in number, or close the account. For every side except the admin, whose account is provisioned by the platform.
+ * "My account": change the name, the sign-in number or the password, or close the account. For every side except the admin, whose account is provisioned by the platform.
  * The ready-made demo accounts are shared by everyone who opens the sign-in page, so nobody can change or close them.
  *
  * Closing an account removes the person (name, number, e-mail, Google identity, alerts, notifications) and, for a restaurant or charity, takes the business off the
@@ -51,27 +53,29 @@ async function freeNumber(me: Profile, raw: string): Promise<string> {
   return phone;
 }
 
-/** Step one of changing the sign-in number: a code goes to the NEW number. */
-export async function startPhoneChange(actor: Profile | null, raw: string, ipHash?: string): Promise<SendResult> {
+/** A new sign-in number. The current password proves it is the account's owner asking. */
+export async function changePhone(actor: Profile | null, raw: string, password: unknown) {
   const me = own(actor);
   const phone = await freeNumber(me, raw);
-  return sendOtp({ phone, purpose: "register", role: me.role, ipHash });
-}
-
-/** Step two: the code proves the new number is theirs. */
-export async function finishPhoneChange(actor: Profile | null, raw: string, code: string) {
-  const me = own(actor);
-  const phone = await freeNumber(me, raw);
-  await verifyOtp(phone, code);
+  await confirmPassword(me.id, password);
   return write((tx) => {
     const key = normalizePhone(phone);
     if (tx.db.profiles.some((x) => x.id !== me.id && x.role === me.role && x.phone && normalizePhone(x.phone) === key)) throw new RuleError("phone_taken", "Another account already uses this number.", 409);
     const p = tx.db.profiles.find((x) => x.id === me.id)!;
     p.phone = phone;
-    if (otpMode() === "real") p.demo = false;
     audit(tx, me.id, "phone_changed", "profile", me.id);
     return { phone };
   });
+}
+
+/** A new password. Every other browser signed in to this account is signed out. */
+export async function changePassword(actor: Profile | null, current: unknown, next: unknown) {
+  const me = own(actor);
+  const password = checkNewPassword(next, me.phone);
+  await confirmPassword(me.id, current);
+  await setCredential(me.id, await hashPassword(password));
+  await write((tx) => audit(tx, me.id, "password_changed", "profile", me.id));
+  return me;
 }
 
 export type CloseBlocker = "orders" | "listings" | "handovers" | "claims";
@@ -94,7 +98,10 @@ export function closeBlockers(db: DB, me: Profile, nowMs: number): CloseBlocker[
 /** The word the person types to confirm. */
 export const CLOSE_WORD = "DELETE";
 
-export async function closeAccount(actor: Profile | null, confirm: unknown) {
+export async function closeAccount(actor: Profile | null, confirm: unknown, password: unknown) {
+  const who = own(actor);
+  if (String(confirm ?? "").trim() !== CLOSE_WORD) throw new RuleError("confirm_word", `Type ${CLOSE_WORD} to confirm.`, 400, { word: CLOSE_WORD });
+  await confirmPassword(who.id, password);
   const papers = await write((tx) => {
     const me = own(actor);
     if (String(confirm ?? "").trim() !== CLOSE_WORD) throw new RuleError("confirm_word", `Type ${CLOSE_WORD} to confirm.`, 400, { word: CLOSE_WORD });
@@ -125,6 +132,7 @@ export async function closeAccount(actor: Profile | null, confirm: unknown) {
     audit(tx, me.id, "account_closed", "profile", me.id);
     return papers;
   });
+  await deleteCredential(who.id);
   await deleteUploads(papers).catch((e) => console.error("closed account: its files could not be removed", (e as Error).message));
   return true;
 }

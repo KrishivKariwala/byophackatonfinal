@@ -25,6 +25,7 @@ export async function createScratch(log = true) {
     for (const f of files) {
       const sql = fs.readFileSync(path.join(dir, f), "utf8")
         .replace(/set search_path = public(, extensions)?/g, `set search_path = ${SCRATCH}, extensions`)   // the functions must see the scratch tables
+        .replace(/in schema public\b/g, `in schema ${SCRATCH}`)                                             // privilege changes stay on the copy too
         .replace(/alter publication supabase_realtime[^;]*;/g, "")                                          // the scratch copy is not broadcast
         .replace(/create extension if not exists [^;]*;/g, "");
       await c.query("begin");

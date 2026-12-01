@@ -2,7 +2,7 @@
 
 Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the build assistant as a **first pass**. They have **not** been reviewed by a native speaker. Nothing here should be treated as final copy until someone fluent signs it off.
 
-2727 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
+2732 strings. Generated from `lib/i18n/messages/*.json` by `npx tsx scripts/translation-review.ts`; edit the JSON files, not this table, then regenerate.
 
 ## How to review
 1. Read each row in context if you can (the screen is named by the key prefix; `docs/P2_DEMO.md` says how to reach it).
@@ -29,17 +29,17 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `acct.block.handovers` | An order or donation is waiting to be handed over. Finish it first. | एक ऑर्डर या दान सौंपा जाना बाकी है। पहले उसे पूरा करें। | ಒಂದು ಆರ್ಡರ್ ಅಥವಾ ದೇಣಿಗೆ ಹಸ್ತಾಂತರಕ್ಕೆ ಕಾಯುತ್ತಿದೆ. ಮೊದಲು ಅದನ್ನು ಮುಗಿಸಿ. | ☐ |
 | `acct.block.listings` | A listing is still live or paused. Cancel it first. | एक लिस्टिंग अभी चालू या रुकी है। पहले उसे रद्द करें। | ಒಂದು ಪಟ್ಟಿ ಇನ್ನೂ ಚಾಲ್ತಿಯಲ್ಲಿದೆ ಅಥವಾ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಮೊದಲು ಅದನ್ನು ರದ್ದುಮಾಡಿ. | ☐ |
 | `acct.block.orders` | You have an open order. Collect or cancel it first. | आपका एक ऑर्डर खुला है। पहले उसे लें या रद्द करें। | ನಿಮ್ಮ ಒಂದು ಆರ್ಡರ್ ತೆರೆದಿದೆ. ಮೊದಲು ಅದನ್ನು ಪಡೆಯಿರಿ ಅಥವಾ ರದ್ದುಮಾಡಿ. | ☐ |
+| `acct.changePassword` | Change password | पासवर्ड बदलें | ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ | ☐ |
+| `acct.changePhone` | Change number | नंबर बदलें | ಸಂಖ್ಯೆ ಬದಲಿಸಿ | ☐ |
 | `acct.close` | Close my account | मेरा खाता बंद करें | ನನ್ನ ಖಾತೆಯನ್ನು ಮುಚ್ಚಿ | ☐ |
 | `acct.closeBusiness` | Your personal details are removed, your organisation is taken off the app, and you cannot sign in again with this account. Orders, donations and receipts stay in the records. This cannot be undone. | आपका निजी विवरण हटा दिया जाता है, आपका संगठन ऐप से हटा दिया जाता है, और आप इस खाते से फिर साइन इन नहीं कर सकते। ऑर्डर, दान और रसीदें रिकॉर्ड में रहती हैं। इसे वापस नहीं किया जा सकता। | ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ವಿವರಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ, ನಿಮ್ಮ ಸಂಸ್ಥೆಯನ್ನು ಆ್ಯಪ್‌ನಿಂದ ತೆಗೆಯಲಾಗುತ್ತದೆ, ಮತ್ತು ಈ ಖಾತೆಯಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಲಾಗದು. ಆರ್ಡರ್‌ಗಳು, ದೇಣಿಗೆಗಳು ಮತ್ತು ರಸೀದಿಗಳು ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಇದನ್ನು ಹಿಂತಿರುಗಿಸಲಾಗದು. | ☐ |
 | `acct.closeButton` | Close my account | मेरा खाता बंद करें | ನನ್ನ ಖಾತೆಯನ್ನು ಮುಚ್ಚಿ | ☐ |
 | `acct.closeCustomer` | Your name, number, e-mail, alerts and any credit are removed, and you cannot sign in again with this account. Past orders stay in the records without your details. This cannot be undone. | आपका नाम, नंबर, ई-मेल, अलर्ट और कोई भी क्रेडिट हटा दिया जाता है, और आप इस खाते से फिर साइन इन नहीं कर सकते। पुराने ऑर्डर आपके विवरण के बिना रिकॉर्ड में रहते हैं। इसे वापस नहीं किया जा सकता। | ನಿಮ್ಮ ಹೆಸರು, ಸಂಖ್ಯೆ, ಇ-ಮೇಲ್, ಎಚ್ಚರಿಕೆಗಳು ಮತ್ತು ಯಾವುದೇ ಕ್ರೆಡಿಟ್ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ, ಮತ್ತು ಈ ಖಾತೆಯಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಲಾಗದು. ಹಳೆಯ ಆರ್ಡರ್‌ಗಳು ನಿಮ್ಮ ವಿವರಗಳಿಲ್ಲದೆ ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಇದನ್ನು ಹಿಂತಿರುಗಿಸಲಾಗದು. | ☐ |
-| `acct.code` | 6-digit code | 6 अंकों का कोड | 6 ಅಂಕಿಯ ಕೋಡ್ | ☐ |
-| `acct.codeDemo` | Demo mode: the code is 123456. | डेमो मोड: कोड 123456 है। | ಡೆಮೊ ಮೋಡ್: ಕೋಡ್ 123456. | ☐ |
-| `acct.codeSent` | We sent a code to the new number. | हमने नए नंबर पर कोड भेजा है। | ಹೊಸ ಸಂಖ್ಯೆಗೆ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ. | ☐ |
-| `acct.confirmCode` | Confirm new number | नया नंबर पक्का करें | ಹೊಸ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ | ☐ |
 | `acct.details` | Your details | आपका विवरण | ನಿಮ್ಮ ವಿವರಗಳು | ☐ |
 | `acct.email` | E-mail: {email} | ई-मेल: {email} | ಇ-ಮೇಲ್: {email} | ☐ |
 | `acct.name` | Your name | आपका नाम | ನಿಮ್ಮ ಹೆಸರು | ☐ |
+| `acct.passwordChanged` | Your password is changed. Other devices are signed out. | आपका पासवर्ड बदल गया है। बाकी डिवाइस साइन आउट हो गए हैं। | ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ. ಉಳಿದ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಆಗಿದೆ. | ☐ |
+| `acct.passwordTitle` | Password | पासवर्ड | ಪಾಸ್‌ವರ್ಡ್ | ☐ |
 | `acct.phoneChanged` | Your sign-in number is changed. | आपका साइन-इन नंबर बदल गया है। | ನಿಮ್ಮ ಸೈನ್-ಇನ್ ಸಂಖ್ಯೆ ಬದಲಾಗಿದೆ. | ☐ |
 | `acct.phoneNew` | New mobile number | नया मोबाइल नंबर | ಹೊಸ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ | ☐ |
 | `acct.phoneNone` | No number on this account yet. | इस खाते पर अभी कोई नंबर नहीं है। | ಈ ಖಾತೆಯಲ್ಲಿ ಇನ್ನೂ ಸಂಖ್ಯೆ ಇಲ್ಲ. | ☐ |
@@ -47,7 +47,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `acct.phoneTitle` | Sign-in number | साइन-इन नंबर | ಸೈನ್-ಇನ್ ಸಂಖ್ಯೆ | ☐ |
 | `acct.saveName` | Save name | नाम सहेजें | ಹೆಸರು ಉಳಿಸಿ | ☐ |
 | `acct.saved` | Saved. | सहेज लिया। | ಉಳಿಸಲಾಗಿದೆ. | ☐ |
-| `acct.sendCode` | Send code | कोड भेजें | ಕೋಡ್ ಕಳುಹಿಸಿ | ☐ |
 | `acct.shared` | This is a shared demo account, so it cannot be changed or closed. | यह साझा डेमो खाता है, इसलिए इसे बदला या बंद नहीं किया जा सकता। | ಇದು ಹಂಚಿಕೊಂಡ ಡೆಮೊ ಖಾತೆ, ಆದ್ದರಿಂದ ಇದನ್ನು ಬದಲಾಯಿಸಲು ಅಥವಾ ಮುಚ್ಚಲು ಸಾಧ್ಯವಿಲ್ಲ. | ☐ |
 | `acct.title` | My account | मेरा खाता | ನನ್ನ ಖಾತೆ | ☐ |
 | `acct.typeWord` | Type {word} to confirm | पक्का करने के लिए {word} लिखें | ದೃಢೀಕರಿಸಲು {word} ಎಂದು ಟೈಪ್ ಮಾಡಿ | ☐ |
@@ -98,7 +97,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `admin.actionLog` | Action log | कार्रवाई लॉग | ಕ್ರಮ ಲಾಗ್ | ☐ |
 | `admin.applications` | Applications | आवेदन | ಅರ್ಜಿಗಳು | ☐ |
 | `admin.approvalsHelp` | Pending vendors and NGOs stay blocked from publishing and claiming until approved. Rejections need a reason, and the applicant is notified. | लंबित विक्रेता और NGO स्वीकृति मिलने तक लिस्टिंग डालने और दावा करने से रुके रहते हैं। अस्वीकृति का कारण देना ज़रूरी है, और आवेदक को सूचित किया जाता है। | ಬಾಕಿ ಇರುವ ಮಾರಾಟಗಾರರು ಮತ್ತು NGO ಗಳು ಅನುಮೋದನೆ ಸಿಗುವವರೆಗೆ ಪ್ರಕಟಿಸುವುದು ಮತ್ತು ಕ್ಲೈಮ್ ಮಾಡುವುದರಿಂದ ತಡೆಯಲ್ಪಡುತ್ತಾರೆ. ತಿರಸ್ಕಾರಕ್ಕೆ ಕಾರಣ ಬೇಕು, ಮತ್ತು ಅರ್ಜಿದಾರರಿಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ. | ☐ |
-| `admin.approvalsTitle` | APPROVALS | स्वीकृतियाँ | ಅನುಮೋದನೆಗಳು | ☐ |
+| `admin.approvalsTitle` | Approvals | स्वीकृतियाँ | ಅನುಮೋದನೆಗಳು | ☐ |
 | `admin.approve` | Approve | स्वीकार करें | ಅನುಮೋದಿಸಿ | ☐ |
 | `admin.appsHelp` | Approve or reject vendors and NGOs. Every decision is audit-logged. Demo approvals are not regulatory approvals. | विक्रेताओं और NGO को स्वीकार या अस्वीकार करें। हर फ़ैसला ऑडिट लॉग में दर्ज होता है। डेमो स्वीकृति सरकारी मंज़ूरी नहीं है। | ಮಾರಾಟಗಾರರು ಮತ್ತು NGO ಗಳನ್ನು ಅನುಮೋದಿಸಿ ಅಥವಾ ತಿರಸ್ಕರಿಸಿ. ಪ್ರತಿ ನಿರ್ಧಾರವನ್ನು ಆಡಿಟ್ ಲಾಗ್‌ನಲ್ಲಿ ದಾಖಲಿಸಲಾಗುತ್ತದೆ. ಡೆಮೊ ಅನುಮೋದನೆಗಳು ಸರ್ಕಾರಿ ಅನುಮೋದನೆಗಳಲ್ಲ. | ☐ |
 | `admin.att.apps` | Registrations to review | जाँचने के लिए पंजीकरण | ಪರಿಶೀಲಿಸಬೇಕಾದ ನೋಂದಣಿಗಳು | ☐ |
@@ -124,8 +123,8 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `admin.eyebrow` | Bengaluru · admin | बेंगलुरु · एडमिन | ಬೆಂಗಳೂರು · ನಿರ್ವಾಹಕ | ☐ |
 | `admin.flagCustomersHelp` | Repeated no-shows (2+ in 30 days) or currently suspended. | बार-बार न आना (30 दिन में 2+) या अभी निलंबित। | ಪದೇ ಪದೇ ಬರದಿರುವುದು (30 ದಿನಗಳಲ್ಲಿ 2+) ಅಥವಾ ಪ್ರಸ್ತುತ ಅಮಾನತುಗೊಂಡಿರುವುದು. | ☐ |
 | `admin.flagVendorsHelp` | Average rating below 3.0 with at least 20 ratings, or repeated open reports. | कम से कम 20 रेटिंग के साथ औसत रेटिंग 3.0 से कम, या बार-बार खुली रिपोर्ट। | ಕನಿಷ್ಠ 20 ರೇಟಿಂಗ್‌ಗಳೊಂದಿಗೆ ಸರಾಸರಿ ರೇಟಿಂಗ್ 3.0 ಕ್ಕಿಂತ ಕಡಿಮೆ, ಅಥವಾ ಪದೇ ಪದೇ ತೆರೆದ ವರದಿಗಳು. | ☐ |
-| `admin.flaggedTitle` | FLAGGED | चिह्नित | ಗುರುತಿಸಲಾದವು | ☐ |
-| `admin.headline` | EVERY PLATE, COUNTED. | हर प्लेट, गिनी हुई। | ಪ್ರತಿ ಪ್ಲೇಟ್, ಲೆಕ್ಕದಲ್ಲಿ. | ☐ |
+| `admin.flaggedTitle` | Flagged | चिह्नित | ಗುರುತಿಸಲಾದವು | ☐ |
+| `admin.headline` | Every plate, counted. | हर प्लेट, गिनी हुई। | ಪ್ರತಿ ಪ್ಲೇಟ್, ಲೆಕ್ಕದಲ್ಲಿ. | ☐ |
 | `admin.kind.ngo` | ngo | NGO | NGO | ☐ |
 | `admin.kind.vendor` | vendor | विक्रेता | ಮಾರಾಟಗಾರ | ☐ |
 | `admin.newApps` | New applications show up here. | नए आवेदन यहाँ दिखेंगे। | ಹೊಸ ಅರ್ಜಿಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. | ☐ |
@@ -156,7 +155,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `admin.reliability.title` | Vendor reliability | विक्रेता की भरोसेमंदी | ಮಾರಾಟಗಾರರ ವಿಶ್ವಾಸಾರ್ಹತೆ | ☐ |
 | `admin.reportPhoto` | Photo attached to the report | रिपोर्ट के साथ लगी फ़ोटो | ವರದಿಯೊಂದಿಗೆ ಲಗತ್ತಿಸಿದ ಫೋಟೋ | ☐ |
 | `admin.reportsHelp` | Every action is logged with who did it and when. | हर कार्रवाई दर्ज होती है कि किसने की और कब। | ಪ್ರತಿ ಕ್ರಮವನ್ನು ಯಾರು ಮಾಡಿದರು ಮತ್ತು ಯಾವಾಗ ಎಂದು ದಾಖಲಿಸಲಾಗುತ್ತದೆ. | ☐ |
-| `admin.reportsTitle` | REPORTS & DISPUTES | रिपोर्ट और विवाद | ವರದಿಗಳು ಮತ್ತು ವಿವಾದಗಳು | ☐ |
+| `admin.reportsTitle` | Reports and disputes | रिपोर्ट और विवाद | ವರದಿಗಳು ಮತ್ತು ವಿವಾದಗಳು | ☐ |
 | `admin.resolved` | Resolved: {resolution} | हल किया गया: {resolution} | ಪರಿಹರಿಸಲಾಗಿದೆ: {resolution} | ☐ |
 | `admin.submitted` | Submitted: | भेजा गया: | ಸಲ್ಲಿಸಿದ್ದು: | ☐ |
 | `admin.suspendedUntil` | Suspended until {when} | {when} तक निलंबित | {when} ವರೆಗೆ ಅಮಾನತುಗೊಂಡಿದೆ | ☐ |
@@ -192,6 +191,36 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `allergen.Sesame` | Sesame | तिल | ಎಳ್ಳು | ☐ |
 | `allergen.Shellfish` | Shellfish | शंख-सीप (शेलफ़िश) | ಚಿಪ್ಪುಮೀನು | ☐ |
 | `allergen.Soy` | Soy | सोया | ಸೋಯಾ | ☐ |
+
+## auth
+
+| Key | English | हिन्दी | ಕನ್ನಡ | OK? |
+|---|---|---|---|---|
+| `auth.adminLink` | Admin sign-in | एडमिन साइन इन | ಅಡ್ಮಿನ್ ಸೈನ್ ಇನ್ | ☐ |
+| `auth.chooseSide` | Choose your side | अपनी तरफ़ चुनें | ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ | ☐ |
+| `auth.create` | Create account | खाता बनाएँ | ಖಾತೆ ರಚಿಸಿ | ☐ |
+| `auth.demoLocked` | For judges and testers. Enter the code you were given to try the app with ready-made accounts. | जज और टेस्टर के लिए। तैयार खातों से ऐप आज़माने के लिए आपको दिया गया कोड डालें। | ತೀರ್ಪುಗಾರರು ಮತ್ತು ಪರೀಕ್ಷಕರಿಗೆ. ಸಿದ್ಧ ಖಾತೆಗಳಿಂದ ಆ್ಯಪ್ ಪ್ರಯತ್ನಿಸಲು ನಿಮಗೆ ನೀಡಿದ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `auth.demoTitle` | Demo access | डेमो एक्सेस | ಡೆಮೊ ಪ್ರವೇಶ | ☐ |
+| `auth.intro` | Choose your side to sign in or create an account. | साइन इन करने या खाता बनाने के लिए अपनी तरफ़ चुनें। | ಸೈನ್ ಇನ್ ಮಾಡಲು ಅಥವಾ ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಬದಿಯನ್ನು ಆರಿಸಿ. | ☐ |
+| `auth.judgeCode` | Judge code | जज कोड | ತೀರ್ಪುಗಾರರ ಕೋಡ್ | ☐ |
+| `auth.judgeGo` | Open demo accounts | डेमो खाते खोलें | ಡೆಮೊ ಖಾತೆಗಳನ್ನು ತೆರೆಯಿರಿ | ☐ |
+| `auth.judgeLink` | Judges: open the demo accounts | जज: डेमो खाते खोलें | ತೀರ್ಪುಗಾರರು: ಡೆಮೊ ಖಾತೆಗಳನ್ನು ತೆರೆಯಿರಿ | ☐ |
+| `auth.password` | Password | पासवर्ड | ಪಾಸ್‌ವರ್ಡ್ | ☐ |
+| `auth.passwordCurrent` | Current password | मौजूदा पासवर्ड | ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್ | ☐ |
+| `auth.passwordHint` | At least {min} characters. | कम से कम {min} अक्षर। | ಕನಿಷ್ಠ {min} ಅಕ್ಷರಗಳು. | ☐ |
+| `auth.passwordNew` | New password | नया पासवर्ड | ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ | ☐ |
+| `auth.registerAs.customer` | Register as a customer | ग्राहक के रूप में रजिस्टर करें | ಗ್ರಾಹಕರಾಗಿ ನೋಂದಾಯಿಸಿ | ☐ |
+| `auth.registerAs.ngo` | Register as an NGO | NGO के रूप में रजिस्टर करें | NGO ಆಗಿ ನೋಂದಾಯಿಸಿ | ☐ |
+| `auth.registerAs.vendor` | Register as a restaurant | रेस्टोरेंट के रूप में रजिस्टर करें | ರೆಸ್ಟೋರೆಂಟ್ ಆಗಿ ನೋಂದಾಯಿಸಿ | ☐ |
+| `auth.registerIntro` | Create your account with your name, mobile number and a password. | अपने नाम, मोबाइल नंबर और पासवर्ड से खाता बनाएँ। | ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಖಾತೆ ರಚಿಸಿ. | ☐ |
+| `auth.registerIntroBiz` | Create your account, then answer a few questions. An admin checks every restaurant and charity before they can list or collect food. | पहले खाता बनाएँ, फिर कुछ सवालों के जवाब दें। खाना लिस्ट करने या लेने से पहले एडमिन हर रेस्टोरेंट और चैरिटी की जाँच करता है। | ಮೊದಲು ಖಾತೆ ರಚಿಸಿ, ನಂತರ ಕೆಲವು ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ. ಆಹಾರ ಪಟ್ಟಿ ಮಾಡುವ ಅಥವಾ ಪಡೆಯುವ ಮೊದಲು ಅಡ್ಮಿನ್ ಪ್ರತಿ ರೆಸ್ಟೋರೆಂಟ್ ಮತ್ತು ದತ್ತಿ ಸಂಸ್ಥೆಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ. | ☐ |
+| `auth.showPassword` | Show password | पासवर्ड दिखाएँ | ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ | ☐ |
+| `auth.sideCustomer` | Find and reserve surplus food | बचा हुआ खाना खोजें और आरक्षित करें | ಉಳಿದ ಆಹಾರವನ್ನು ಹುಡುಕಿ ಕಾಯ್ದಿರಿಸಿ | ☐ |
+| `auth.sideNgo` | Collect free donations | मुफ़्त दान इकट्ठा करें | ಉಚಿತ ದೇಣಿಗೆಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ | ☐ |
+| `auth.sideVendor` | List surplus food | बचा हुआ खाना लिस्ट करें | ಉಳಿದ ಆಹಾರವನ್ನು ಪಟ್ಟಿ ಮಾಡಿ | ☐ |
+| `auth.signIn` | Sign in | साइन इन करें | ಸೈನ್ ಇನ್ ಮಾಡಿ | ☐ |
+| `auth.signInIntro` | Enter your mobile number and password. | अपना मोबाइल नंबर और पासवर्ड डालें। | ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `auth.working` | Please wait… | कृपया रुकें… | ದಯವಿಟ್ಟು ಕಾಯಿರಿ… | ☐ |
 
 ## bits
 
@@ -286,7 +315,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `checkout.simNote` | SIMULATED PAYMENT · Razorpay test keys are not configured, so this demo adapter stands in. No money moves. | नकली भुगतान · Razorpay टेस्ट कुंजियाँ सेट नहीं हैं, इसलिए यह डेमो अडैप्टर काम कर रहा है। कोई पैसा नहीं कटता। | ಅನುಕರಣೆ ಪಾವತಿ · Razorpay ಪರೀಕ್ಷಾ ಕೀಗಳನ್ನು ಹೊಂದಿಸಿಲ್ಲ, ಆದ್ದರಿಂದ ಈ ಡೆಮೊ ಅಡಾಪ್ಟರ್ ಬಳಸಲಾಗುತ್ತಿದೆ. ಯಾವುದೇ ಹಣ ಹೋಗುವುದಿಲ್ಲ. | ☐ |
 | `checkout.simOk` | Simulate successful payment · ₹{amount} | सफल भुगतान का नमूना · ₹{amount} | ಯಶಸ್ವಿ ಪಾವತಿ ಅನುಕರಿಸಿ · ₹{amount} | ☐ |
 | `checkout.status` | Payment status: {pay} · Hold status: {hold} | भुगतान की स्थिति: {pay} · होल्ड की स्थिति: {hold} | ಪಾವತಿ ಸ್ಥಿತಿ: {pay} · ಹೋಲ್ಡ್ ಸ್ಥಿತಿ: {hold} | ☐ |
-| `checkout.title` | CHECKOUT | चेकआउट | ಚೆಕ್‌ಔಟ್ | ☐ |
+| `checkout.title` | Checkout | चेकआउट | ಚೆಕ್‌ಔಟ್ | ☐ |
 
 ## chk
 
@@ -299,6 +328,8 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `chk.areaFar.warn` | The map spot is {km} km from the middle of {area}. Check the area. | मानचित्र का स्थान {area} के बीच से {km} किमी दूर है। इलाका जाँचें। | ನಕ್ಷೆಯ ಸ್ಥಳವು {area} ಮಧ್ಯದಿಂದ {km} ಕಿಮೀ ದೂರದಲ್ಲಿದೆ. ಪ್ರದೇಶವನ್ನು ಪರಿಶೀಲಿಸಿ. | ☐ |
 | `chk.capacity.ok` | Collection capacity ({cap} meals a day) fits the {served} people it serves a day. | संग्रह क्षमता (रोज़ {cap} भोजन) रोज़ सेवा किए जाने वाले {served} लोगों के अनुरूप है। | ಸಂಗ್ರಹ ಸಾಮರ್ಥ್ಯ (ದಿನಕ್ಕೆ {cap} ಊಟ) ದಿನಕ್ಕೆ ಸೇವೆ ನೀಡುವ {served} ಜನರಿಗೆ ಹೊಂದುತ್ತದೆ. | ☐ |
 | `chk.capacity.warn` | It says it can collect {cap} meals a day but serves only {served} people a day. Ask how. | कहा है कि रोज़ {cap} भोजन ले सकते हैं, पर रोज़ सिर्फ़ {served} लोगों को सेवा देते हैं। पूछें कैसे। | ದಿನಕ್ಕೆ {cap} ಊಟ ಸಂಗ್ರಹಿಸಬಹುದು ಎನ್ನುತ್ತಾರೆ, ಆದರೆ ದಿನಕ್ಕೆ {served} ಜನರಿಗೆ ಮಾತ್ರ ಸೇವೆ ನೀಡುತ್ತಾರೆ. ಹೇಗೆಂದು ಕೇಳಿ. | ☐ |
+| `chk.declared.bad` | The declaration is not ticked. | घोषणा पर निशान नहीं लगा है। | ಘೋಷಣೆಗೆ ಗುರುತು ಹಾಕಿಲ್ಲ. | ☐ |
+| `chk.declared.ok` | The declaration is ticked. | घोषणा पर निशान लगा है। | ಘೋಷಣೆಗೆ ಗುರುತು ಹಾಕಲಾಗಿದೆ. | ☐ |
 | `chk.docs.bad` | No documents attached. Ask for the licence or registration certificate. | कोई दस्तावेज़ नहीं लगा। लाइसेंस या पंजीकरण प्रमाणपत्र माँगें। | ಯಾವುದೇ ದಾಖಲೆ ಲಗತ್ತಿಸಿಲ್ಲ. ಪರವಾನಗಿ ಅಥವಾ ನೋಂದಣಿ ಪ್ರಮಾಣಪತ್ರ ಕೇಳಿ. | ☐ |
 | `chk.docs.ok` | {n} document(s) attached. | {n} दस्तावेज़ लगे हैं। | {n} ದಾಖಲೆ(ಗಳು) ಲಗತ್ತಿಸಲಾಗಿದೆ. | ☐ |
 | `chk.docsMissing.bad` | {n} uploaded document(s) can no longer be opened. Ask the applicant to upload them again. | {n} अपलोड किए दस्तावेज़ अब नहीं खुल रहे। आवेदक से दोबारा अपलोड करने को कहें। | ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ {n} ದಾಖಲೆ(ಗಳು) ಇನ್ನು ತೆರೆಯುತ್ತಿಲ್ಲ. ಅರ್ಜಿದಾರರಿಗೆ ಮತ್ತೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ತಿಳಿಸಿ. | ☐ |
@@ -325,8 +356,8 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `chk.licence.ok` | Food licence valid until {date}. | खाद्य लाइसेंस {date} तक मान्य है। | ಆಹಾರ ಪರವಾನಗಿ {date} ವರೆಗೆ ಮಾನ್ಯವಾಗಿದೆ. | ☐ |
 | `chk.licence.warn` | Food licence runs out in {days} days ({date}). | खाद्य लाइसेंस {days} दिन में खत्म होगा ({date})। | ಆಹಾರ ಪರವಾನಗಿ {days} ದಿನಗಳಲ್ಲಿ ಮುಗಿಯಲಿದೆ ({date}). | ☐ |
 | `chk.licenceNone.warn` | No food licence expiry date was given. | खाद्य लाइसेंस की समाप्ति तिथि नहीं दी गई। | ಆಹಾರ ಪರವಾನಗಿಯ ಮುಕ್ತಾಯ ದಿನಾಂಕ ನೀಡಿಲ್ಲ. | ☐ |
-| `chk.phone.ok` | Phone number {phone} was confirmed with a real text-message code. | फ़ोन नंबर {phone} असली टेक्स्ट-संदेश कोड से पक्का किया गया। | ಫೋನ್ ಸಂಖ್ಯೆ {phone} ಅನ್ನು ನಿಜವಾದ ಪಠ್ಯ-ಸಂದೇಶ ಕೋಡ್‌ನಿಂದ ದೃಢೀಕರಿಸಲಾಗಿದೆ. | ☐ |
-| `chk.phone.warn` | Phone number {phone} was not confirmed by a real text message (demo code). Call it before approving. | फ़ोन नंबर {phone} असली टेक्स्ट संदेश से पक्का नहीं हुआ (डेमो कोड)। मंज़ूरी से पहले फ़ोन करें। | ಫೋನ್ ಸಂಖ್ಯೆ {phone} ನಿಜವಾದ ಪಠ್ಯ ಸಂದೇಶದಿಂದ ದೃಢಪಟ್ಟಿಲ್ಲ (ಡೆಮೊ ಕೋಡ್). ಅನುಮೋದಿಸುವ ಮೊದಲು ಕರೆ ಮಾಡಿ. | ☐ |
+| `chk.phone.ok` | Phone number {phone} is a valid mobile number. It is not verified by text message: call it if in doubt. | फ़ोन नंबर {phone} एक सही मोबाइल नंबर है। इसे SMS से सत्यापित नहीं किया गया है: संदेह हो तो कॉल करें। | ಫೋನ್ ಸಂಖ್ಯೆ {phone} ಸರಿಯಾದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ. ಇದನ್ನು SMS ಮೂಲಕ ಪರಿಶೀಲಿಸಿಲ್ಲ: ಅನುಮಾನವಿದ್ದರೆ ಕರೆ ಮಾಡಿ. | ☐ |
+| `chk.phone.warn` | Phone number {phone} does not look like a mobile number. Call before approving. | फ़ोन नंबर {phone} मोबाइल नंबर जैसा नहीं लगता। मंज़ूरी से पहले कॉल करें। | ಫೋನ್ ಸಂಖ್ಯೆ {phone} ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಂತೆ ಕಾಣುತ್ತಿಲ್ಲ. ಅನುಮೋದಿಸುವ ಮೊದಲು ಕರೆ ಮಾಡಿ. | ☐ |
 | `chk.place.ok` | Spot confirmed on the map ({how}) at {lat}, {lng}: {address}. | जगह नक्शे पर पक्की की गई ({how}) {lat}, {lng}: {address}। | ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ ({how}) {lat}, {lng}: {address}. | ☐ |
 | `chk.place.warn` | The spot was never confirmed on a map, so Directions use the address as typed: “{address}”. Open it in Maps to check it is the right place. | जगह नक्शे पर कभी पक्की नहीं की गई, इसलिए दिशा-निर्देश लिखे हुए पते “{address}” से बनते हैं। Maps में खोलकर देखें कि सही जगह है। | ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ಎಂದಿಗೂ ದೃಢೀಕರಿಸಿಲ್ಲ, ಆದ್ದರಿಂದ ದಿಕ್ಕುಗಳು ಟೈಪ್ ಮಾಡಿದ ವಿಳಾಸ “{address}” ಬಳಸುತ್ತವೆ. ಸರಿಯಾದ ಸ್ಥಳವೇ ಎಂದು Maps ನಲ್ಲಿ ತೆರೆದು ನೋಡಿ. | ☐ |
 | `chk.placeOpen` | Open this place in Google Maps | इस जगह को Google Maps में खोलें | ಈ ಸ್ಥಳವನ್ನು Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ | ☐ |
@@ -852,7 +883,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `disc.gpsDenied` | Location permission denied. Choose a neighbourhood instead. | स्थान की अनुमति नहीं मिली। इसकी जगह कोई इलाक़ा चुनें। | ಸ್ಥಳದ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಬದಲಿಗೆ ಒಂದು ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ. | ☐ |
 | `disc.gpsOk` | Using your current location. | आपका मौजूदा स्थान इस्तेमाल हो रहा है। | ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಲಾಗುತ್ತಿದೆ. | ☐ |
 | `disc.gpsUnavailable` | Location is not available in this browser. Choose a neighbourhood. | इस ब्राउज़र में स्थान उपलब्ध नहीं है। कोई इलाक़ा चुनें। | ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ. ಒಂದು ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ. | ☐ |
-| `disc.heading` | RESCUE SOMETHING TASTY | कुछ स्वादिष्ट बचाइए | ರುಚಿಕರವಾದದ್ದನ್ನು ಉಳಿಸಿ | ☐ |
+| `disc.heading` | Rescue something tasty | कुछ स्वादिष्ट बचाइए | ರುಚಿಕರವಾದದ್ದನ್ನು ಉಳಿಸಿ | ☐ |
 | `disc.hideFilters` | Hide filters | फ़िल्टर छिपाएँ | ಫಿಲ್ಟರ್ ಮರೆಮಾಡಿ | ☐ |
 | `disc.list` | List | सूची | ಪಟ್ಟಿ | ☐ |
 | `disc.location` | Location | स्थान | ಸ್ಥಳ | ☐ |
@@ -925,7 +956,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `follow.hint` | Get an alert when this restaurant lists food within 10 km. | यह रेस्तरां 10 किमी के भीतर खाना लिस्ट करे तो आपको सूचना मिलेगी। | ಈ ರೆಸ್ಟೋರೆಂಟ್ 10 ಕಿಮೀ ಒಳಗೆ ಆಹಾರ ಪಟ್ಟಿ ಮಾಡಿದಾಗ ನಿಮಗೆ ಅಲರ್ಟ್ ಸಿಗುತ್ತದೆ. | ☐ |
 | `follow.live` | {n} live now | {n} अभी चालू | {n} ಈಗ ಲೈವ್ ಆಗಿವೆ | ☐ |
 | `follow.none` | nothing live right now | अभी कुछ चालू नहीं | ಈಗ ಯಾವುದೂ ಲೈವ್ ಇಲ್ಲ | ☐ |
-| `follow.title` | FOLLOWING | फ़ॉलो किए हुए | ಫಾಲೋ ಮಾಡಿದವರು | ☐ |
+| `follow.title` | Following | फ़ॉलो किए हुए | ಫಾಲೋ ಮಾಡಿದವರು | ☐ |
 | `follow.unfollow` | Unfollow | फ़ॉलो हटाएँ | ಅನ್‌ಫಾಲೋ ಮಾಡಿ | ☐ |
 | `follow.unfollowAria` | Unfollow this restaurant | इस रेस्तरां को फ़ॉलो करना बंद करें | ಈ ರೆಸ್ಟೋರೆಂಟ್ ಅನ್‌ಫಾಲೋ ಮಾಡಿ | ☐ |
 
@@ -963,7 +994,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `header.role.vendor` | Vendor | वेंडर | ವೆಂಡರ್ | ☐ |
 | `header.serverTime` | Server time {time} IST | सर्वर समय {time} IST | ಸರ್ವರ್ ಸಮಯ {time} IST | ☐ |
 | `header.signIn` | Sign in | साइन इन | ಸೈನ್ ಇನ್ | ☐ |
-| `header.switchRole` | Switch role | भूमिका बदलें | ಪಾತ್ರ ಬದಲಿಸಿ | ☐ |
+| `header.signOut` | Sign out | साइन आउट | ಸೈನ್ ಔಟ್ | ☐ |
 
 ## hood
 
@@ -1017,13 +1048,13 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `kitchen.cart` | Cart | कार्ट | ಕಾರ್ಟ್ | ☐ |
 | `kitchen.cart.empty` | Nothing yet. Tap a dish. | अभी कुछ नहीं। किसी डिश को छुएँ। | ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಖಾದ್ಯವನ್ನು ಒತ್ತಿ. | ☐ |
 | `kitchen.cart.open` | View cart | कार्ट देखें | ಕಾರ್ಟ್ ನೋಡಿ | ☐ |
-| `kitchen.cart.summary` | {dishes} dishes · {qty} portions | {dishes} डिश · {qty} पोर्शन | {dishes} ಖಾದ್ಯ · {qty} ಭಾಗ | ☐ |
+| `kitchen.cart.summary` | Dishes: {dishes} · Portions: {qty} | {dishes} डिश · {qty} पोर्शन | {dishes} ಖಾದ್ಯ · {qty} ಭಾಗ | ☐ |
 | `kitchen.cart.title` | Your cart | आपका कार्ट | ನಿಮ್ಮ ಕಾರ್ಟ್ | ☐ |
 | `kitchen.close` | Close | बंद करें | ಮುಚ್ಚಿ | ☐ |
 | `kitchen.contains` | Contains (tap to change) | इसमें है (बदलने के लिए छुएँ) | ಇದರಲ್ಲಿ ಇದೆ (ಬದಲಿಸಲು ಒತ್ತಿ) | ☐ |
 | `kitchen.credits` | Photo credits | फ़ोटो श्रेय | ಫೋಟೋ ಕ್ರೆಡಿಟ್‌ಗಳು | ☐ |
 | `kitchen.credits.intro` | These demo photos were generated with Google Gemini. A restaurant's own photos replace them. | ये डेमो फ़ोटो Google Gemini से बनाई गई हैं। रेस्तरां की अपनी फ़ोटो इनकी जगह लेंगी। | ಈ ಡೆಮೊ ಫೋಟೋಗಳನ್ನು Google Gemini ಮೂಲಕ ರಚಿಸಲಾಗಿದೆ. ರೆಸ್ಟೋರೆಂಟ್‌ನ ಸ್ವಂತ ಫೋಟೋಗಳು ಇವನ್ನು ಬದಲಾಯಿಸುತ್ತವೆ. | ☐ |
-| `kitchen.dash.back` | Back to restaurants (test) | रेस्तरां पर वापस जाएँ (टेस्ट) | ರೆಸ್ಟೋರೆಂಟ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ (ಟೆಸ್ಟ್) | ☐ |
+| `kitchen.dash.back` | Back to restaurants | रेस्तरां पर वापस जाएँ | ರೆಸ್ಟೋರೆಂಟ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ | ☐ |
 | `kitchen.dashboard` | See live orders and units left | लाइव ऑर्डर और बचे यूनिट देखें | ಲೈವ್ ಆರ್ಡರ್ ಮತ್ತು ಉಳಿದ ಯೂನಿಟ್ ನೋಡಿ | ☐ |
 | `kitchen.dish.brisketSmash.about` | A pickled-onion smash patty topped with BBQ braised brisket, American cheese and smash sauce. | अचारी प्याज़ वाली स्मैश पैटी पर BBQ में धीमी आँच पर पका ब्रिस्केट, अमेरिकन चीज़ और स्मैश सॉस। | ಉಪ್ಪಿನಕಾಯಿ ಈರುಳ್ಳಿಯ ಸ್ಮ್ಯಾಶ್ ಪ್ಯಾಟಿಯ ಮೇಲೆ BBQ ಯಲ್ಲಿ ನಿಧಾನವಾಗಿ ಬೇಯಿಸಿದ ಬ್ರಿಸ್ಕೆಟ್, ಅಮೆರಿಕನ್ ಚೀಸ್ ಮತ್ತು ಸ್ಮ್ಯಾಶ್ ಸಾಸ್. | ☐ |
 | `kitchen.dish.brisketSmash.name` | 8 Hr Braised Brisket | 8 घंटे ब्रेज़्ड ब्रिस्केट बर्गर | 8 ಗಂಟೆಯ ಬ್ರೇಸ್ಡ್ ಬ್ರಿಸ್ಕೆಟ್ ಬರ್ಗರ್ | ☐ |
@@ -1110,6 +1141,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `kitchen.price.full` | Full ₹{price} | पूरा ₹{price} | ಪೂರ್ಣ ₹{price} | ☐ |
 | `kitchen.price.half` | Half ₹{price} | आधा ₹{price} | ಅರ್ಧ ₹{price} | ☐ |
 | `kitchen.publish` | Publish {n} dishes | {n} डिश प्रकाशित करें | {n} ಖಾದ್ಯಗಳನ್ನು ಪ್ರಕಟಿಸಿ | ☐ |
+| `kitchen.publish_one` | Publish {n} dish | {n} डिश प्रकाशित करें | {n} ಖಾದ್ಯವನ್ನು ಪ್ರಕಟಿಸಿ | ☐ |
 | `kitchen.publishing` | Publishing… | प्रकाशित हो रहा है… | ಪ್ರಕಟಿಸಲಾಗುತ್ತಿದೆ… | ☐ |
 | `kitchen.qty.less` | Fewer | कम | ಕಡಿಮೆ | ☐ |
 | `kitchen.qty.more` | More | ज़्यादा | ಹೆಚ್ಚು | ☐ |
@@ -1195,7 +1227,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `legal.agree` | By creating an account you agree to these: | खाता बनाकर आप इनसे सहमत होते हैं: | ಖಾತೆ ರಚಿಸುವ ಮೂಲಕ ನೀವು ಇವುಗಳಿಗೆ ಒಪ್ಪುತ್ತೀರಿ: | ☐ |
 | `legal.draft` | This is a plain-language draft for the pilot. It has not yet been reviewed by a lawyer. | यह पायलट के लिए सरल भाषा का मसौदा है। किसी वकील ने अभी इसकी जाँच नहीं की है। | ಇದು ಪ್ರಾಯೋಗಿಕ ಹಂತಕ್ಕಾಗಿ ಸರಳ ಭಾಷೆಯ ಕರಡು. ಇದನ್ನು ಇನ್ನೂ ವಕೀಲರು ಪರಿಶೀಲಿಸಿಲ್ಲ. | ☐ |
 | `legal.privacy` | Privacy | निजता | ಗೌಪ್ಯತೆ | ☐ |
-| `legal.privacy.1.b` | Your name and mobile number, and your e-mail and Google identity if you sign in with Google. Restaurants and charities also give business details, licence or registration numbers, documents and, for restaurants, a payout ID. | आपका नाम और मोबाइल नंबर, और Google से साइन इन करने पर आपका ई-मेल और Google पहचान। रेस्तराँ और संस्थाएँ व्यवसाय का विवरण, लाइसेंस या पंजीकरण नंबर, दस्तावेज़ और (रेस्तराँ) भुगतान आईडी भी देते हैं। | ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಹಾಗೂ Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿದರೆ ನಿಮ್ಮ ಇ-ಮೇಲ್ ಮತ್ತು Google ಗುರುತು. ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು ಮತ್ತು ಸಂಸ್ಥೆಗಳು ವ್ಯವಹಾರದ ವಿವರಗಳು, ಪರವಾನಗಿ ಅಥವಾ ನೋಂದಣಿ ಸಂಖ್ಯೆಗಳು, ದಾಖಲೆಗಳು ಮತ್ತು (ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು) ಪಾವತಿ ಐಡಿಯನ್ನೂ ನೀಡುತ್ತವೆ. | ☐ |
+| `legal.privacy.1.b` | Your name, mobile number and password. The password is never stored: only a scrambled, one-way version (a salted hash). Restaurants and charities also give business details, licence or registration numbers, documents and, for restaurants, a payout ID. | आपका नाम, मोबाइल नंबर और पासवर्ड। पासवर्ड कभी सहेजा नहीं जाता: सिर्फ़ उसका एकतरफ़ा बदला हुआ रूप (salted hash)। रेस्टोरेंट और चैरिटी व्यवसाय का विवरण, लाइसेंस या पंजीकरण नंबर, दस्तावेज़ और (रेस्टोरेंट) भुगतान ID भी देते हैं। | ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್. ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಎಂದಿಗೂ ಉಳಿಸುವುದಿಲ್ಲ: ಅದರ ಹಿಂತಿರುಗಿಸಲಾಗದ ರೂಪವನ್ನು (salted hash) ಮಾತ್ರ. ರೆಸ್ಟೋರೆಂಟ್ ಮತ್ತು ದತ್ತಿ ಸಂಸ್ಥೆಗಳು ವ್ಯವಹಾರದ ವಿವರ, ಪರವಾನಗಿ ಅಥವಾ ನೋಂದಣಿ ಸಂಖ್ಯೆ, ದಾಖಲೆಗಳು ಮತ್ತು (ರೆಸ್ಟೋರೆಂಟ್) ಪಾವತಿ ID ಯನ್ನೂ ನೀಡುತ್ತವೆ. | ☐ |
 | `legal.privacy.1.h` | What we collect | हम क्या जानकारी लेते हैं | ನಾವು ಏನನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ | ☐ |
 | `legal.privacy.2.b` | Orders, pickups, donations, ratings, reports, messages with the admin and the restaurants you follow. We use them to run the service and to count the food rescued. | ऑर्डर, पिकअप, दान, रेटिंग, शिकायतें, एडमिन से संदेश और जिन रेस्तराँ को आप फ़ॉलो करते हैं। इनका उपयोग सेवा चलाने और बचाए गए भोजन की गिनती के लिए होता है। | ಆರ್ಡರ್‌ಗಳು, ಪಿಕಪ್‌ಗಳು, ದೇಣಿಗೆಗಳು, ರೇಟಿಂಗ್‌ಗಳು, ದೂರುಗಳು, ನಿರ್ವಾಹಕರೊಂದಿಗಿನ ಸಂದೇಶಗಳು ಮತ್ತು ನೀವು ಅನುಸರಿಸುವ ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು. ಸೇವೆಯನ್ನು ನಡೆಸಲು ಮತ್ತು ಉಳಿಸಿದ ಆಹಾರವನ್ನು ಎಣಿಸಲು ಇವನ್ನು ಬಳಸುತ್ತೇವೆ. | ☐ |
 | `legal.privacy.2.h` | What you do on the app | ऐप पर आपकी गतिविधि | ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಚಟುವಟಿಕೆ | ☐ |
@@ -1203,7 +1235,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `legal.privacy.3.h` | Location | स्थान | ಸ್ಥಳ | ☐ |
 | `legal.privacy.4.b` | Cookies keep you signed in, remember your language and chosen outlet, and give this browser an anonymous ID so one device cannot claim referral rewards twice. Recent searches, saved filters and wishes stay on your device. We use no advertising trackers. | कुकी आपको साइन इन रखती हैं, भाषा और चुना आउटलेट याद रखती हैं, और इस ब्राउज़र को एक गुमनाम आईडी देती हैं ताकि एक डिवाइस रेफ़रल इनाम दो बार न ले सके। हाल की खोज, सहेजे फ़िल्टर और इच्छाएँ आपके डिवाइस पर रहती हैं। हम विज्ञापन ट्रैकर नहीं लगाते। | ಕುಕೀಗಳು ನಿಮ್ಮನ್ನು ಸೈನ್ ಇನ್ ಆಗಿರಿಸುತ್ತವೆ, ಭಾಷೆ ಮತ್ತು ಆಯ್ಕೆಮಾಡಿದ ಔಟ್‌ಲೆಟ್ ನೆನಪಿಡುತ್ತವೆ, ಹಾಗೂ ಒಂದೇ ಸಾಧನ ರೆಫರಲ್ ಬಹುಮಾನವನ್ನು ಎರಡು ಬಾರಿ ಪಡೆಯದಂತೆ ಈ ಬ್ರೌಸರ್‌ಗೆ ಅನಾಮಧೇಯ ಐಡಿ ನೀಡುತ್ತವೆ. ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು, ಉಳಿಸಿದ ಫಿಲ್ಟರ್‌ಗಳು ಮತ್ತು ಬಯಕೆಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ. ನಾವು ಜಾಹೀರಾತು ಟ್ರ್ಯಾಕರ್‌ಗಳನ್ನು ಬಳಸುವುದಿಲ್ಲ. | ☐ |
 | `legal.privacy.4.h` | Cookies and your device | कुकी और आपका डिवाइस | ಕುಕೀಗಳು ಮತ್ತು ನಿಮ್ಮ ಸಾಧನ | ☐ |
-| `legal.privacy.5.b` | The companies that host the app and its database. OpenStreetMap receives an address typed into the map search, and Google Maps opens when you ask for directions. When these services are switched on, a text-message provider receives your number, Google handles Google sign-in and Razorpay handles online payments. | ऐप और उसका डेटाबेस होस्ट करने वाली कंपनियाँ। मानचित्र खोज में लिखा पता OpenStreetMap को जाता है, और रास्ता माँगने पर Google Maps खुलता है। ये सेवाएँ चालू होने पर SMS सेवा को आपका नंबर मिलता है, Google साइन-इन Google संभालता है और ऑनलाइन भुगतान Razorpay। | ಆ್ಯಪ್ ಮತ್ತು ಅದರ ಡೇಟಾಬೇಸ್ ಅನ್ನು ಹೋಸ್ಟ್ ಮಾಡುವ ಕಂಪನಿಗಳು. ನಕ್ಷೆ ಹುಡುಕಾಟದಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ವಿಳಾಸ OpenStreetMap ಗೆ ಹೋಗುತ್ತದೆ, ದಾರಿ ಕೇಳಿದಾಗ Google Maps ತೆರೆಯುತ್ತದೆ. ಈ ಸೇವೆಗಳು ಆನ್ ಇರುವಾಗ SMS ಸೇವೆಗೆ ನಿಮ್ಮ ಸಂಖ್ಯೆ ಸಿಗುತ್ತದೆ, Google ಸೈನ್-ಇನ್ ಅನ್ನು Google ಮತ್ತು ಆನ್‌ಲೈನ್ ಪಾವತಿಯನ್ನು Razorpay ನಿರ್ವಹಿಸುತ್ತವೆ. | ☐ |
+| `legal.privacy.5.b` | The companies that host the app and its database. OpenStreetMap receives an address typed into the map search, and Google Maps opens when you ask for directions. When online payments are switched on, Razorpay handles them. | ऐप और उसका डेटाबेस होस्ट करने वाली कंपनियाँ। मानचित्र खोज में लिखा पता OpenStreetMap को मिलता है, और रास्ता पूछने पर Google Maps खुलता है। ऑनलाइन भुगतान चालू होने पर उसे Razorpay संभालता है। | ಆ್ಯಪ್ ಮತ್ತು ಅದರ ಡೇಟಾಬೇಸ್ ಹೋಸ್ಟ್ ಮಾಡುವ ಕಂಪನಿಗಳು. ನಕ್ಷೆ ಹುಡುಕಾಟದಲ್ಲಿ ಬರೆದ ವಿಳಾಸ OpenStreetMap ಗೆ ಸಿಗುತ್ತದೆ, ದಾರಿ ಕೇಳಿದಾಗ Google Maps ತೆರೆಯುತ್ತದೆ. ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆನ್ ಆದಾಗ ಅದನ್ನು Razorpay ನಿರ್ವಹಿಸುತ್ತದೆ. | ☐ |
 | `legal.privacy.5.h` | Who else receives data | और किसे जानकारी मिलती है | ಇನ್ನೂ ಯಾರಿಗೆ ಮಾಹಿತಿ ಸಿಗುತ್ತದೆ | ☐ |
 | `legal.privacy.6.b` | A restaurant sees your name on your order. A restaurant sees which charity claimed its food. The admin sees registrations, documents, reports and the activity record. | रेस्तराँ आपके ऑर्डर पर आपका नाम देखता है। रेस्तराँ देखता है कि किस संस्था ने उसका भोजन लिया। एडमिन पंजीकरण, दस्तावेज़, शिकायतें और गतिविधि रिकॉर्ड देखता है। | ರೆಸ್ಟೋರೆಂಟ್ ನಿಮ್ಮ ಆರ್ಡರ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರನ್ನು ನೋಡುತ್ತದೆ. ತನ್ನ ಆಹಾರವನ್ನು ಯಾವ ಸಂಸ್ಥೆ ಪಡೆಯಿತು ಎಂಬುದನ್ನು ರೆಸ್ಟೋರೆಂಟ್ ನೋಡುತ್ತದೆ. ನಿರ್ವಾಹಕರು ನೋಂದಣಿಗಳು, ದಾಖಲೆಗಳು, ದೂರುಗಳು ಮತ್ತು ಚಟುವಟಿಕೆ ದಾಖಲೆಯನ್ನು ನೋಡುತ್ತಾರೆ. | ☐ |
 | `legal.privacy.6.h` | Who sees it inside the app | ऐप के अंदर कौन देखता है | ಆ್ಯಪ್ ಒಳಗೆ ಯಾರು ನೋಡುತ್ತಾರೆ | ☐ |
@@ -1501,7 +1533,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `ngo.releaseConfirm` | Release this batch so another NGO can collect it? | यह बैच छोड़ दें ताकि कोई दूसरा NGO इसे ले सके? | ಬೇರೊಂದು NGO ಸಂಗ್ರಹಿಸಲು ಈ ಬ್ಯಾಚ್ ಅನ್ನು ಬಿಡುಗಡೆ ಮಾಡಬೇಕೇ? | ☐ |
 | `ngo.showCode` | Show this collection code to the vendor: | यह कलेक्शन कोड विक्रेता को दिखाएँ: | ಈ ಸಂಗ್ರಹ ಕೋಡ್ ಅನ್ನು ಮಾರಾಟಗಾರರಿಗೆ ತೋರಿಸಿ: | ☐ |
 | `ngo.start` | Start NGO verification | NGO सत्यापन शुरू करें | NGO ಪರಿಶೀಲನೆ ಆರಂಭಿಸಿ | ☐ |
-| `ngo.title` | DONATION FEED | दान फ़ीड | ದೇಣಿಗೆ ಫೀಡ್ | ☐ |
+| `ngo.title` | Donation feed | दान फ़ीड | ದೇಣಿಗೆ ಫೀಡ್ | ☐ |
 | `ngo.verification` | Verification {status}. | सत्यापन {status}। | ಪರಿಶೀಲನೆ {status}. | ☐ |
 | `ngo.verifiedNgo` | Verified NGO | सत्यापित NGO | ಪರಿಶೀಲಿತ NGO | ☐ |
 | `ngo.viewOnly` | You can view the feed, but only approved NGOs can claim. | आप फ़ीड देख सकते हैं, पर सिर्फ़ स्वीकृत NGO ही दावा कर सकते हैं। | ನೀವು ಫೀಡ್ ನೋಡಬಹುದು, ಆದರೆ ಅನುಮೋದಿತ NGO ಗಳು ಮಾತ್ರ ಕ್ಲೈಮ್ ಮಾಡಬಹುದು. | ☐ |
@@ -1637,8 +1669,8 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `onb.logoUploaded` | Logo uploaded. | लोगो अपलोड हो गया। | ಲೋಗೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ. | ☐ |
 | `onb.mapPin` | Map pin — neighbourhood | नक्शे का पिन — इलाक़ा | ನಕ್ಷೆ ಪಿನ್ — ಪ್ರದೇಶ | ☐ |
 | `onb.ngoNote` | Only approved NGOs can claim donation batches. A demo approval is not a real regulatory approval. | सिर्फ़ स्वीकृत NGO ही दान बैच ले सकते हैं। डेमो स्वीकृति असली सरकारी मंज़ूरी नहीं है। | ಅನುಮೋದಿತ NGO ಗಳು ಮಾತ್ರ ದೇಣಿಗೆ ಬ್ಯಾಚ್‌ಗಳನ್ನು ಕ್ಲೈಮ್ ಮಾಡಬಹುದು. ಡೆಮೊ ಅನುಮೋದನೆ ನಿಜವಾದ ಸರ್ಕಾರಿ ಅನುಮೋದನೆ ಅಲ್ಲ. | ☐ |
-| `onb.ngoTitle` | NGO VERIFICATION | NGO सत्यापन | NGO ಪರಿಶೀಲನೆ | ☐ |
-| `onb.outletProfile` | OUTLET PROFILE | आउटलेट प्रोफ़ाइल | ಔಟ್‌ಲೆಟ್ ಪ್ರೊಫೈಲ್ | ☐ |
+| `onb.ngoTitle` | NGO verification | NGO सत्यापन | NGO ಪರಿಶೀಲನೆ | ☐ |
+| `onb.outletProfile` | Outlet profile | आउटलेट प्रोफ़ाइल | ಔಟ್‌ಲೆಟ್ ಪ್ರೊಫೈಲ್ | ☐ |
 | `onb.ownerOnly` | Only the owner can edit the business profile ({business}). | सिर्फ़ मालिक ही व्यवसाय की प्रोफ़ाइल बदल सकते हैं ({business})। | ಮಾಲೀಕರು ಮಾತ್ರ ವ್ಯವಹಾರ ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಬಹುದು ({business}). | ☐ |
 | `onb.reason` | Reason: {reason} | कारण: {reason} | ಕಾರಣ: {reason} | ☐ |
 | `onb.reviewNote` | An administrator reviews every application. Demo approvals are not real FSSAI or regulatory approvals. | हर आवेदन की जाँच एक एडमिन करता है। डेमो स्वीकृति असली FSSAI या सरकारी मंज़ूरी नहीं है। | ಪ್ರತಿ ಅರ್ಜಿಯನ್ನು ನಿರ್ವಾಹಕರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ. ಡೆಮೊ ಅನುಮೋದನೆಗಳು ನಿಜವಾದ FSSAI ಅಥವಾ ಸರ್ಕಾರಿ ಅನುಮೋದನೆಗಳಲ್ಲ. | ☐ |
@@ -1647,7 +1679,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `onb.submitted` | Submitted. Status: Pending until an administrator reviews it. | भेज दिया गया। स्थिति: एडमिन की जाँच तक लंबित। | ಸಲ್ಲಿಸಲಾಗಿದೆ. ಸ್ಥಿತಿ: ನಿರ್ವಾಹಕರು ಪರಿಶೀಲಿಸುವವರೆಗೆ ಬಾಕಿ. | ☐ |
 | `onb.submitting` | Submitting… | भेजा जा रहा है… | ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ… | ☐ |
 | `onb.uploadFailed` | Upload failed | अपलोड नहीं हो सका | ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಯಿತು | ☐ |
-| `onb.vendorTitle` | VENDOR ONBOARDING | विक्रेता ऑनबोर्डिंग | ಮಾರಾಟಗಾರ ಆನ್‌ಬೋರ್ಡಿಂಗ್ | ☐ |
+| `onb.vendorTitle` | Restaurant registration | विक्रेता ऑनबोर्डिंग | ಮಾರಾಟಗಾರ ಆನ್‌ಬೋರ್ಡಿಂಗ್ | ☐ |
 
 ## order
 
@@ -1693,7 +1725,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `orders.past` | Past orders | पिछले ऑर्डर | ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳು | ☐ |
 | `orders.placed` | Placed {when} · ₹{amount} · {pay} | {when} को दिया · ₹{amount} · {pay} | {when} ರಂದು ಇಟ್ಟಿದ್ದು · ₹{amount} · {pay} | ☐ |
 | `orders.row` | {ref} · {vendor} · pickup {window} | {ref} · {vendor} · पिकअप {window} | {ref} · {vendor} · ಪಿಕಪ್ {window} | ☐ |
-| `orders.title` | MY ORDERS | मेरे ऑर्डर | ನನ್ನ ಆರ್ಡರ್‌ಗಳು | ☐ |
+| `orders.title` | My orders | मेरे ऑर्डर | ನನ್ನ ಆರ್ಡರ್‌ಗಳು | ☐ |
 
 ## org
 
@@ -1792,7 +1824,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `payouts.intro` | Daily settlement of online (test-mode) payments for collected orders. Platform fee {pct}% of order value. Demo figures, no real money moves. | ली गई ऑर्डर के ऑनलाइन (टेस्ट-मोड) भुगतानों का रोज़ का हिसाब। प्लैटफ़ॉर्म शुल्क ऑर्डर मूल्य का {pct}%। डेमो आँकड़े, कोई असली पैसा नहीं चलता। | ಸಂಗ್ರಹಿಸಿದ ಆರ್ಡರ್‌ಗಳ ಆನ್‌ಲೈನ್ (ಪರೀಕ್ಷಾ-ಮೋಡ್) ಪಾವತಿಗಳ ದೈನಂದಿನ ಇತ್ಯರ್ಥ. ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ ಆರ್ಡರ್ ಮೌಲ್ಯದ {pct}%. ಡೆಮೊ ಅಂಕಿಅಂಶಗಳು, ನಿಜವಾದ ಹಣ ಚಲಿಸುವುದಿಲ್ಲ. | ☐ |
 | `payouts.net` | Net | शुद्ध (नेट) | ನಿವ್ವಳ | ☐ |
 | `payouts.orders` | Orders | ऑर्डर | ಆರ್ಡರ್‌ಗಳು | ☐ |
-| `payouts.title` | PAYOUTS | भुगतान (पेआउट) | ಪಾವತಿಗಳು | ☐ |
+| `payouts.title` | Payouts | भुगतान (पेआउट) | ಪಾವತಿಗಳು | ☐ |
 | `payouts.whyOnboard` | Complete vendor onboarding first. | पहले विक्रेता ऑनबोर्डिंग पूरी करें। | ಮೊದಲು ಮಾರಾಟಗಾರ ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಪೂರ್ಣಗೊಳಿಸಿ. | ☐ |
 | `payouts.whyOwner` | Payouts are visible to the owner only. | पेआउट सिर्फ़ मालिक को दिखते हैं। | ಪಾವತಿಗಳು ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತವೆ. | ☐ |
 
@@ -1835,6 +1867,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 
 | Key | English | हिन्दी | ಕನ್ನಡ | OK? |
 |---|---|---|---|---|
+| `rdoc.account` | Restaurant account | रेस्टोरेंट खाता | ರೆಸ್ಟೋರೆಂಟ್ ಖಾತೆ | ☐ |
 | `rdoc.assessment` | Assessment | आकलन | ಮೌಲ್ಯಮಾಪನ | ☐ |
 | `rdoc.attachments` | {n} attachment(s) | {n} संलग्नक | {n} ಲಗತ್ತು | ☐ |
 | `rdoc.back` | Back to the application | आवेदन पर वापस | ಅರ್ಜಿಗೆ ಹಿಂತಿರುಗಿ | ☐ |
@@ -1851,6 +1884,12 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rdoc.docState` | Availability | उपलब्धता | ಲಭ್ಯತೆ | ☐ |
 | `rdoc.docType` | File type | फ़ाइल प्रकार | ಫೈಲ್ ಪ್ರಕಾರ | ☐ |
 | `rdoc.document` | Document | दस्तावेज़ | ದಾಖಲೆ | ☐ |
+| `rdoc.event.approved` | Approved | मंज़ूर | ಅನುಮೋದಿಸಲಾಗಿದೆ | ☐ |
+| `rdoc.event.info_request` | More details asked | और जानकारी माँगी गई | ಹೆಚ್ಚಿನ ವಿವರ ಕೇಳಲಾಗಿದೆ | ☐ |
+| `rdoc.event.rejected` | Rejected | अस्वीकृत | ತಿರಸ್ಕರಿಸಲಾಗಿದೆ | ☐ |
+| `rdoc.event.resubmitted` | Sent again | दोबारा भेजा गया | ಮತ್ತೆ ಕಳುಹಿಸಲಾಗಿದೆ | ☐ |
+| `rdoc.event.submitted` | Sent | भेजा गया | ಕಳುಹಿಸಲಾಗಿದೆ | ☐ |
+| `rdoc.event.withdrawn` | Withdrawn | वापस लिया गया | ಹಿಂಪಡೆಯಲಾಗಿದೆ | ☐ |
 | `rdoc.finding` | Finding | विवरण | ವಿವರ | ☐ |
 | `rdoc.footer` | Prepared by Save a Plate from what the applicant sent. The automatic checks do not replace checking the original documents. | यह रिपोर्ट Save a Plate ने आवेदक की दी जानकारी से बनाई है। स्वचालित जाँच मूल दस्तावेज़ों की जाँच का विकल्प नहीं है। | ಅರ್ಜಿದಾರರು ಕಳುಹಿಸಿದ ಮಾಹಿತಿಯಿಂದ Save a Plate ಈ ವರದಿ ತಯಾರಿಸಿದೆ. ಸ್ವಯಂಚಾಲಿತ ಪರಿಶೀಲನೆ ಮೂಲ ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆಗೆ ಪರ್ಯಾಯವಲ್ಲ. | ☐ |
 | `rdoc.history` | Record of this application | इस आवेदन का रिकॉर्ड | ಈ ಅರ್ಜಿಯ ದಾಖಲೆ | ☐ |
@@ -1881,10 +1920,12 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rdoc.state.NeedsInfo` | Waiting for more details | और विवरण बाकी | ಹೆಚ್ಚಿನ ವಿವರ ಬಾಕಿ | ☐ |
 | `rdoc.state.Rejected` | Rejected | अस्वीकृत | ತಿರಸ್ಕರಿಸಲಾಗಿದೆ | ☐ |
 | `rdoc.state.Waiting` | Waiting for a decision | निर्णय बाकी | ನಿರ್ಧಾರ ಬಾಕಿ | ☐ |
+| `rdoc.state.Withdrawn` | Withdrawn by the applicant | आवेदक ने वापस लिया | ಅರ್ಜಿದಾರರು ಹಿಂಪಡೆದಿದ್ದಾರೆ | ☐ |
 | `rdoc.status` | Status | स्थिति | ಸ್ಥಿತಿ | ☐ |
 | `rdoc.submitted` | Submitted | भेजा गया | ಸಲ್ಲಿಸಿದ್ದು | ☐ |
 | `rdoc.title` | Registration review report | पंजीकरण समीक्षा रिपोर्ट | ನೋಂದಣಿ ಪರಿಶೀಲನಾ ವರದಿ | ☐ |
 | `rdoc.type` | Applicant type | आवेदक का प्रकार | ಅರ್ಜಿದಾರರ ಪ್ರಕಾರ | ☐ |
+| `rdoc.typeRestaurant` | Restaurant (new listing) | रेस्टोरेंट (नई लिस्टिंग) | ರೆಸ್ಟೋರೆಂಟ್ (ಹೊಸ ಪಟ್ಟಿ) | ☐ |
 | `rdoc.what` | What happened | क्या हुआ | ಏನಾಯಿತು | ☐ |
 | `rdoc.when` | When | कब | ಯಾವಾಗ | ☐ |
 | `rdoc.who` | Who | कौन | ಯಾರು | ☐ |
@@ -2006,7 +2047,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `reg.file` | File {n} | फ़ाइल {n} | ಫೈಲ್ {n} | ☐ |
 | `reg.goDashboard` | Go to your dashboard | अपने डैशबोर्ड पर जाएँ | ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹೋಗಿ | ☐ |
 | `reg.intro.ngo` | Answer these questions about your organisation. An admin checks your registration and how you will collect food, may ask you for more in a chat, and then verifies you. Until then you cannot claim donations. | अपने संगठन के बारे में ये सवाल भरें। एडमिन आपका रजिस्ट्रेशन और खाना इकट्ठा करने का तरीका जाँचता है, चैट में और माँग सकता है, और फिर आपको सत्यापित करता है। तब तक आप दान क्लेम नहीं कर सकते। | ನಿಮ್ಮ ಸಂಸ್ಥೆಯ ಬಗ್ಗೆ ಈ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ. ಅಡ್ಮಿನ್ ನಿಮ್ಮ ನೋಂದಣಿ ಮತ್ತು ಆಹಾರ ಸಂಗ್ರಹಿಸುವ ವಿಧಾನವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ, ಚಾಟ್‌ನಲ್ಲಿ ಹೆಚ್ಚು ಕೇಳಬಹುದು, ನಂತರ ನಿಮ್ಮನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ. ಅಲ್ಲಿಯವರೆಗೆ ನೀವು ದಾನಗಳನ್ನು ಕ್ಲೈಮ್ ಮಾಡಲಾಗದು. | ☐ |
-| `reg.intro.short` | New here? Verify your phone, then answer a few questions. An admin verifies every vendor and NGO before they can list or collect food. | नए हैं? अपना फ़ोन सत्यापित करें, फिर कुछ सवालों के जवाब दें। हर विक्रेता और NGO को खाना लिस्ट या इकट्ठा करने से पहले एडमिन सत्यापित करता है। | ಹೊಸಬರೇ? ನಿಮ್ಮ ಫೋನ್ ಪರಿಶೀಲಿಸಿ, ನಂತರ ಕೆಲವು ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ. ಪ್ರತಿ ಮಾರಾಟಗಾರ ಮತ್ತು NGO ಆಹಾರ ಪಟ್ಟಿ ಮಾಡುವ ಅಥವಾ ಸಂಗ್ರಹಿಸುವ ಮೊದಲು ಅಡ್ಮಿನ್ ಪರಿಶೀಲಿಸುತ್ತಾರೆ. | ☐ |
 | `reg.intro.vendor` | Answer these questions about your business. An admin checks your food licence and details, may ask you for more in a chat, and then verifies you. Until then you cannot list food. | अपने कारोबार के बारे में ये सवाल भरें। एडमिन आपका फ़ूड लाइसेंस और जानकारी जाँचता है, चैट में और माँग सकता है, और फिर आपको सत्यापित करता है। तब तक आप खाना लिस्ट नहीं कर सकते। | ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ ಈ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ. ಅಡ್ಮಿನ್ ನಿಮ್ಮ ಆಹಾರ ಪರವಾನಗಿ ಮತ್ತು ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ, ಚಾಟ್‌ನಲ್ಲಿ ಹೆಚ್ಚು ಕೇಳಬಹುದು, ನಂತರ ನಿಮ್ಮನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ. ಅಲ್ಲಿಯವರೆಗೆ ನೀವು ಆಹಾರ ಪಟ್ಟಿ ಮಾಡಲಾಗದು. | ☐ |
 | `reg.name` | Your name | आपका नाम | ನಿಮ್ಮ ಹೆಸರು | ☐ |
 | `reg.no` | No | नहीं | ಇಲ್ಲ | ☐ |
@@ -2059,7 +2099,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `reg.tab.register` | Register | रजिस्टर करें | ನೋಂದಣಿ ಮಾಡಿ | ☐ |
 | `reg.tab.signIn` | Sign in | साइन इन | ಸೈನ್ ಇನ್ | ☐ |
 | `reg.tabs` | Sign in or register | साइन इन या रजिस्टर | ಸೈನ್ ಇನ್ ಅಥವಾ ನೋಂದಣಿ | ☐ |
-| `reg.title` | Register as a {role} | {role} के रूप में रजिस्टर करें | {role} ಆಗಿ ನೋಂದಣಿ ಮಾಡಿ | ☐ |
 | `reg.type.bakery` | Bakery | बेकरी | ಬೇಕರಿ | ☐ |
 | `reg.type.cafe` | Café | कैफ़े | ಕೆಫೆ | ☐ |
 | `reg.type.caterer` | Caterer | कैटरर | ಕ್ಯಾಟರರ್ | ☐ |
@@ -2071,7 +2110,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `reg.type.society` | Registered society | पंजीकृत सोसाइटी | ನೋಂದಾಯಿತ ಸಂಘ | ☐ |
 | `reg.type.sweet_shop` | Sweet shop | मिठाई की दुकान | ಸಿಹಿ ಅಂಗಡಿ | ☐ |
 | `reg.type.trust` | Charitable trust | चैरिटेबल ट्रस्ट | ಚಾರಿಟಬಲ್ ಟ್ರಸ್ಟ್ | ☐ |
-| `reg.verifyCreate` | Verify and create account | सत्यापित करें और खाता बनाएँ | ಪರಿಶೀಲಿಸಿ ಖಾತೆ ರಚಿಸಿ | ☐ |
 | `reg.yes` | Yes | हाँ | ಹೌದು | ☐ |
 
 ## report
@@ -2153,6 +2191,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.days_required` | Choose at least one day of the week. | कम से कम एक दिन चुनें। | ಕನಿಷ್ಠ ಒಂದು ದಿನ ಆರಿಸಿ. | ☐ |
 | `rerr.declaration_required` | Confirm the food-safety declaration to publish. | प्रकाशित करने के लिए खाद्य सुरक्षा घोषणा की पुष्टि करें। | ಪ್ರಕಟಿಸಲು ಆಹಾರ ಸುರಕ್ಷತಾ ಘೋಷಣೆಯನ್ನು ದೃಢೀಕರಿಸಿ. | ☐ |
 | `rerr.declaration_required_re_confirm_food` | Re-confirm the food-safety declaration to save changes. | बदलाव सहेजने के लिए खाद्य सुरक्षा घोषणा की फिर से पुष्टि करें। | ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲು ಆಹಾರ ಸುರಕ್ಷತಾ ಘೋಷಣೆಯನ್ನು ಮತ್ತೆ ದೃಢೀಕರಿಸಿ. | ☐ |
+| `rerr.declare_required` | Tick the declaration to send the request. | अनुरोध भेजने के लिए घोषणा पर निशान लगाएँ। | ವಿನಂತಿ ಕಳುಹಿಸಲು ಘೋಷಣೆಗೆ ಗುರುತು ಹಾಕಿ. | ☐ |
 | `rerr.delivery_active` | A delivery is already in progress for this donation. | इस दान की डिलीवरी पहले से चल रही है। | ಈ ದಾನಕ್ಕೆ ಡೆಲಿವರಿ ಈಗಾಗಲೇ ಪ್ರಗತಿಯಲ್ಲಿದೆ. | ☐ |
 | `rerr.details_required` | Say what details you need. | बताएँ कि आपको कौन-सी जानकारी चाहिए। | ನಿಮಗೆ ಯಾವ ವಿವರ ಬೇಕೆಂದು ತಿಳಿಸಿ. | ☐ |
 | `rerr.device_required` | Device id required. | डिवाइस आईडी ज़रूरी है। | ಸಾಧನ ಐಡಿ ಅಗತ್ಯ. | ☐ |
@@ -2161,6 +2200,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.discount_too_large` | The platform caps discounts at {pct}% off (minimum ₹{min} for ₹{original}). | प्लेटफ़ॉर्म छूट को {pct}% तक सीमित रखता है (₹{original} के लिए कम से कम ₹{min})। | ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ರಿಯಾಯಿತಿಯನ್ನು {pct}% ಗೆ ಮಿತಿಗೊಳಿಸುತ್ತದೆ (₹{original} ಗೆ ಕನಿಷ್ಠ ₹{min}). | ☐ |
 | `rerr.discount_too_small` | Rescue price must be at least 30% below the original (max ₹{max} for ₹{original}). | बचाव की कीमत मूल कीमत से कम से कम 30% कम होनी चाहिए (₹{original} के लिए अधिकतम ₹{max})। | ರಕ್ಷಣಾ ಬೆಲೆ ಮೂಲ ಬೆಲೆಗಿಂತ ಕನಿಷ್ಠ 30% ಕಡಿಮೆ ಇರಬೇಕು (₹{original} ಗೆ ಗರಿಷ್ಠ ₹{max}). | ☐ |
 | `rerr.docs_required` | Upload your registration document. | अपना पंजीकरण दस्तावेज़ अपलोड करें। | ನಿಮ್ಮ ನೋಂದಣಿ ದಾಖಲೆಯನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. | ☐ |
+| `rerr.documents_many` | Attach at most {max} documents. | ज़्यादा से ज़्यादा {max} दस्तावेज़ जोड़ें। | ಗರಿಷ್ಠ {max} ದಾಖಲೆಗಳನ್ನು ಲಗತ್ತಿಸಿ. | ☐ |
 | `rerr.edit_empty` | Give the replacement text. | बदलने के लिए नया पाठ लिखें। | ಬದಲಿಸಲು ಹೊಸ ಪಠ್ಯವನ್ನು ನೀಡಿ. | ☐ |
 | `rerr.edit_unsupported` | A business profile can't be edited from here; warn or suspend instead. | व्यवसाय की प्रोफ़ाइल यहाँ से नहीं बदली जा सकती; इसके बजाय चेतावनी दें या खाता निलंबित करें। | ವ್ಯಾಪಾರ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಇಲ್ಲಿಂದ ಬದಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ; ಬದಲಿಗೆ ಎಚ್ಚರಿಕೆ ನೀಡಿ ಅಥವಾ ಅಮಾನತು ಮಾಡಿ. | ☐ |
 | `rerr.eightyg_incomplete` | Enter both the 80G number and the date it is valid until, or leave both empty. | 80G नंबर और उसकी वैधता की तारीख दोनों लिखें, या दोनों खाली छोड़ दें। | 80G ಸಂಖ್ಯೆ ಮತ್ತು ಅದು ಮಾನ್ಯವಾಗಿರುವ ದಿನಾಂಕ ಎರಡನ್ನೂ ನಮೂದಿಸಿ, ಅಥವಾ ಎರಡನ್ನೂ ಖಾಲಿ ಬಿಡಿ. | ☐ |
@@ -2205,12 +2245,14 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.forbidden_account_cannot_do` | Your account cannot do this. | आपका खाता यह नहीं कर सकता। | ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಇದನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. | ☐ |
 | `rerr.forbidden_admin_access_provisioned` | Admin access is provisioned, not self-selected. | एडमिन पहुँच अलग से दी जाती है, खुद नहीं चुनी जा सकती। | ನಿರ್ವಾಹಕ ಪ್ರವೇಶವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ನೀಡಲಾಗುತ್ತದೆ; ನೀವೇ ಆರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. | ☐ |
 | `rerr.forbidden_customers_only` | Customers only. | केवल ग्राहकों के लिए। | ಗ್ರಾಹಕರಿಗೆ ಮಾತ್ರ. | ☐ |
+| `rerr.forbidden_demo_admin_only` | Only the admin can use the demo controls. | डेमो कंट्रोल सिर्फ़ एडमिन इस्तेमाल कर सकता है। | ಡೆಮೊ ನಿಯಂತ್ರಣಗಳನ್ನು ಅಡ್ಮಿನ್ ಮಾತ್ರ ಬಳಸಬಹುದು. | ☐ |
 | `rerr.forbidden_demo_controls_are` | Demo controls are disabled. | डेमो कंट्रोल बंद हैं। | ಡೆಮೊ ನಿಯಂತ್ರಣಗಳು ಆಫ್ ಆಗಿವೆ. | ☐ |
 | `rerr.forbidden_demo_sign_disabled` | Demo sign-in is disabled. | डेमो साइन-इन बंद है। | ಡೆಮೊ ಸೈನ್-ಇನ್ ಆಫ್ ಆಗಿದೆ. | ☐ |
 | `rerr.forbidden_not_checkout` | Not your checkout. | यह आपका चेकआउट नहीं है। | ಇದು ನಿಮ್ಮ ಚೆಕ್‌ಔಟ್ ಅಲ್ಲ. | ☐ |
 | `rerr.forbidden_not_listing` | Not your listing. | यह आपकी लिस्टिंग नहीं है। | ಇದು ನಿಮ್ಮ ಲಿಸ್ಟಿಂಗ್ ಅಲ್ಲ. | ☐ |
 | `rerr.forbidden_only_available_demo` | Only available in demo mode. | यह केवल डेमो मोड में उपलब्ध है। | ಇದು ಡೆಮೊ ಮೋಡ್‌ನಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯ. | ☐ |
 | `rerr.forbidden_only_demo_admin` | Only the demo admin can reset data. | केवल डेमो एडमिन डेटा रीसेट कर सकता है। | ಡೆಮೊ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಡೇಟಾ ಮರುಹೊಂದಿಸಬಹುದು. | ☐ |
+| `rerr.forbidden_reset_live` | Resetting is switched off on the live database. | लाइव डेटाबेस पर रीसेट बंद है। | ಲೈವ್ ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ರೀಸೆಟ್ ಆಫ್ ಆಗಿದೆ. | ☐ |
 | `rerr.forbidden_role` | Receipts are visible to the owner and managers. | रसीदें केवल मालिक और मैनेजर देख सकते हैं। | ರಸೀದಿಗಳನ್ನು ಮಾಲೀಕರು ಮತ್ತು ಮ್ಯಾನೇಜರ್‌ಗಳು ಮಾತ್ರ ನೋಡಬಹುದು. | ☐ |
 | `rerr.forbidden_role_ask_manager` | Your {role} role can't do this. Ask the owner or a manager. | आपकी {role} भूमिका यह नहीं कर सकती। मालिक या मैनेजर से कहें। | ನಿಮ್ಮ {role} ಪಾತ್ರದಿಂದ ಇದನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ಮಾಲೀಕರನ್ನು ಅಥವಾ ಮ್ಯಾನೇಜರ್ ಅವರನ್ನು ಕೇಳಿ. | ☐ |
 | `rerr.forbidden_role_ask_owner` | Your {role} role can't do this. Ask the owner. | आपकी {role} भूमिका यह नहीं कर सकती। मालिक से कहें। | ನಿಮ್ಮ {role} ಪಾತ್ರದಿಂದ ಇದನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ಮಾಲೀಕರನ್ನು ಕೇಳಿ. | ☐ |
@@ -2221,8 +2263,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.forbidden_skip_only_available` | Skip is only available in demo mode. | स्किप केवल डेमो मोड में उपलब्ध है। | ಸ್ಕಿಪ್ ಡೆಮೊ ಮೋಡ್‌ನಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯ. | ☐ |
 | `rerr.fssai_invalid` | An FSSAI licence number has 14 digits. | FSSAI लाइसेंस नंबर में 14 अंक होते हैं। | FSSAI ಪರವಾನಗಿ ಸಂಖ್ಯೆಗೆ 14 ಅಂಕೆಗಳಿರುತ್ತವೆ. | ☐ |
 | `rerr.gateway_unavailable` | Payment is not available right now. Nothing was charged. Please try again in a moment. | अभी भुगतान उपलब्ध नहीं है। कुछ भी नहीं कटा। कृपया थोड़ी देर में फिर कोशिश करें। | ಈಗ ಪಾವತಿ ಲಭ್ಯವಿಲ್ಲ. ಏನೂ ಕಡಿತವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
-| `rerr.google_conflict` | This Google account is linked to another account. | यह Google खाता किसी दूसरे खाते से जुड़ा है। | ಈ Google ಖಾತೆ ಬೇರೊಂದು ಖಾತೆಗೆ ಜೋಡಿಸಲಾಗಿದೆ. | ☐ |
-| `rerr.google_expired` | Your Google sign-in timed out. Start again with Google. | आपका Google साइन-इन समय पर पूरा नहीं हुआ। Google से फिर शुरू करें। | ನಿಮ್ಮ Google ಸೈನ್-ಇನ್ ಸಮಯ ಮೀರಿತು. Google ನಿಂದ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ. | ☐ |
 | `rerr.gstin_invalid` | GSTIN must be 15 characters, like 29ABCDE1234F1Z5. | GSTIN 15 अक्षरों का होना चाहिए, जैसे 29ABCDE1234F1Z5। | GSTIN 15 ಅಕ್ಷರಗಳಾಗಿರಬೇಕು, ಉದಾ 29ABCDE1234F1Z5. | ☐ |
 | `rerr.head_phone_invalid` | Enter the head of the organisation's 10-digit mobile number. | संगठन के प्रमुख का 10 अंकों का मोबाइल नंबर दर्ज करें। | ಸಂಸ್ಥೆಯ ಮುಖ್ಯಸ್ಥರ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. | ☐ |
 | `rerr.hidden_by_admin` | This listing was hidden by an administrator and can't be resumed. | इस लिस्टिंग को एडमिन ने छिपा दिया है, इसे फिर से शुरू नहीं किया जा सकता। | ಈ ಲಿಸ್ಟಿಂಗ್ ಅನ್ನು ನಿರ್ವಾಹಕರು ಮರೆಮಾಡಿದ್ದಾರೆ; ಇದನ್ನು ಮತ್ತೆ ಆರಂಭಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. | ☐ |
@@ -2239,8 +2279,12 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.invite_used` | This invite was already used. | यह आमंत्रण पहले ही इस्तेमाल हो चुका है। | ಈ ಆಹ್ವಾನ ಈಗಾಗಲೇ ಬಳಕೆಯಾಗಿದೆ. | ☐ |
 | `rerr.invite_used_already_accepted_remove` | Already accepted; remove the member instead. | पहले ही स्वीकार हो चुका है; इसके बजाय सदस्य को हटाएँ। | ಈಗಾಗಲೇ ಸ್ವೀಕರಿಸಲಾಗಿದೆ; ಬದಲಿಗೆ ಸದಸ್ಯರನ್ನು ತೆಗೆದುಹಾಕಿ. | ☐ |
 | `rerr.invite_wrong_number` | This invite was sent to a different mobile number. Sign in with that number. | यह आमंत्रण किसी दूसरे मोबाइल नंबर पर भेजा गया था। उसी नंबर से साइन इन करें। | ಈ ಆಹ್ವಾನವನ್ನು ಬೇರೆ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಗೆ ಕಳುಹಿಸಲಾಗಿತ್ತು. ಆ ಸಂಖ್ಯೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
+| `rerr.judge_code` | Enter the judge code to use the demo accounts. | डेमो खाते इस्तेमाल करने के लिए जज कोड डालें। | ಡೆಮೊ ಖಾತೆಗಳನ್ನು ಬಳಸಲು ತೀರ್ಪುಗಾರರ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `rerr.judge_off` | Demo access is switched off on this site. | इस साइट पर डेमो एक्सेस बंद है। | ಈ ಸೈಟ್‌ನಲ್ಲಿ ಡೆಮೊ ಪ್ರವೇಶ ಆಫ್ ಆಗಿದೆ. | ☐ |
+| `rerr.judge_wrong` | That code is not right. | यह कोड सही नहीं है। | ಆ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. | ☐ |
 | `rerr.lead_invalid` | Publish between {min} and {max} minutes before the window opens. | विंडो खुलने से {min} से {max} मिनट पहले प्रकाशित करें। | ವಿಂಡೋ ತೆರೆಯುವ {min} ರಿಂದ {max} ನಿಮಿಷ ಮುಂಚೆ ಪ್ರಕಟಿಸಿ. | ☐ |
 | `rerr.licence_expired` | The food licence has expired. Renew it before registering. | फ़ूड लाइसेंस की अवधि खत्म हो गई है। रजिस्टर करने से पहले उसका नवीनीकरण करें। | ಆಹಾರ ಪರವಾನಗಿ ಅವಧಿ ಮುಗಿದಿದೆ. ನೋಂದಣಿಗೆ ಮೊದಲು ನವೀಕರಿಸಿ. | ☐ |
+| `rerr.licence_file` | Attach your food licence certificate (a photo or PDF). | अपना फ़ूड लाइसेंस प्रमाणपत्र (फ़ोटो या PDF) जोड़ें। | ನಿಮ್ಮ ಆಹಾರ ಪರವಾನಗಿ ಪ್ರಮಾಣಪತ್ರ (ಫೋಟೋ ಅಥವಾ PDF) ಲಗತ್ತಿಸಿ. | ☐ |
 | `rerr.links_invalid` | Links must start with http:// or https:// (up to {max}). | लिंक http:// या https:// से शुरू होने चाहिए (अधिकतम {max})। | ಲಿಂಕ್‌ಗಳು http:// ಅಥವಾ https:// ನಿಂದ ಶುರುವಾಗಬೇಕು (ಗರಿಷ್ಠ {max}). | ☐ |
 | `rerr.location_not_accepted` | Only the number of minutes is accepted. Your location is never sent to us. | केवल मिनटों की संख्या ली जाती है। आपकी लोकेशन हमें कभी नहीं भेजी जाती। | ನಿಮಿಷಗಳ ಸಂಖ್ಯೆಯನ್ನು ಮಾತ್ರ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಸ್ಥಳ ನಮಗೆ ಎಂದಿಗೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ. | ☐ |
 | `rerr.logo_invalid` | Upload the logo as an image file. | लोगो को तस्वीर की फ़ाइल के रूप में अपलोड करें। | ಲೋಗೋವನ್ನು ಚಿತ್ರ ಫೈಲ್ ಆಗಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. | ☐ |
@@ -2306,20 +2350,16 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.number_range` | {label} must be a whole number from {min} to {max}. | {label} {min} से {max} के बीच पूर्ण संख्या होनी चाहिए। | {label} {min} ರಿಂದ {max} ನಡುವಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು. | ☐ |
 | `rerr.order_inactive` | {ref} is {status}. | {ref} {status} है। | {ref} {status} ಆಗಿದೆ. | ☐ |
 | `rerr.order_mismatch` | Payment does not match this checkout. | भुगतान इस चेकआउट से मेल नहीं खाता। | ಪಾವತಿ ಈ ಚೆಕ್‌ಔಟ್‌ಗೆ ಹೊಂದುತ್ತಿಲ್ಲ. | ☐ |
-| `rerr.otp_expired` | That code has expired. Ask for a new one. | यह कोड समाप्त हो गया है। नया कोड मँगवाएँ। | ಈ ಕೋಡ್‌ನ ಅವಧಿ ಮುಗಿದಿದೆ. ಹೊಸದನ್ನು ಕೇಳಿ. | ☐ |
-| `rerr.otp_format` | That code is not right. It has 6 digits. | कोड सही नहीं है। इसमें 6 अंक होते हैं। | ಕೋಡ್ ಸರಿಯಿಲ್ಲ. ಇದರಲ್ಲಿ 6 ಅಂಕಿಗಳಿರುತ್ತವೆ. | ☐ |
-| `rerr.otp_invalid` | Incorrect code. In demo mode the code is 123456. | कोड सही नहीं है। डेमो मोड में कोड 123456 है। | ಕೋಡ್ ಸರಿಯಾಗಿಲ್ಲ. ಡೆಮೊ ಮೋಡ್‌ನಲ್ಲಿ ಕೋಡ್ 123456. | ☐ |
-| `rerr.otp_limit` | Too many codes were asked for this number. Try again in an hour. | इस नंबर के लिए बहुत ज़्यादा कोड मँगवाए गए। एक घंटे बाद कोशिश करें। | ಈ ಸಂಖ್ಯೆಗೆ ತುಂಬಾ ಕೋಡ್‌ಗಳನ್ನು ಕೇಳಲಾಗಿದೆ. ಒಂದು ಗಂಟೆಯ ನಂತರ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
-| `rerr.otp_locked` | Too many wrong tries. Ask for a new code. | बहुत ज़्यादा गलत कोशिशें। नया कोड मँगवाएँ। | ತುಂಬಾ ತಪ್ಪು ಪ್ರಯತ್ನಗಳು. ಹೊಸ ಕೋಡ್ ಕೇಳಿ. | ☐ |
-| `rerr.otp_missing` | Ask for a code first. | पहले कोड मँगवाएँ। | ಮೊದಲು ಕೋಡ್ ಕೇಳಿ. | ☐ |
-| `rerr.otp_too_soon` | Please wait {seconds} seconds before asking for another code. | दूसरा कोड मँगवाने से पहले {seconds} सेकंड रुकें। | ಇನ್ನೊಂದು ಕೋಡ್ ಕೇಳುವ ಮೊದಲು {seconds} ಸೆಕೆಂಡ್ ಕಾಯಿರಿ. | ☐ |
-| `rerr.otp_wrong` | Wrong OTP. {left} tries left. | कोड गलत है। {left} कोशिशें बाकी हैं। | ಕೋಡ್ ತಪ್ಪಾಗಿದೆ. {left} ಪ್ರಯತ್ನಗಳು ಉಳಿದಿವೆ. | ☐ |
-| `rerr.otp_wrong_demo` | Wrong OTP. In demo mode the code is 123456. | कोड गलत है। डेमो में कोड 123456 है। | ಕೋಡ್ ತಪ್ಪಾಗಿದೆ. ಡೆಮೊದಲ್ಲಿ ಕೋಡ್ 123456. | ☐ |
 | `rerr.out_of_area` | This vendor is outside your service area. | यह विक्रेता आपके सेवा क्षेत्र से बाहर है। | ಈ ಮಾರಾಟಗಾರ ನಿಮ್ಮ ಸೇವಾ ಪ್ರದೇಶದ ಹೊರಗಿದ್ದಾರೆ. | ☐ |
 | `rerr.outlet_limit` | An organization can have at most {max} outlets. | एक संगठन के अधिकतम {max} आउटलेट हो सकते हैं। | ಒಂದು ಸಂಸ್ಥೆಗೆ ಗರಿಷ್ಠ {max} ಔಟ್‌ಲೆಟ್‌ಗಳು ಇರಬಹುದು. | ☐ |
 | `rerr.outlet_required` | Choose which outlet this staff member works at. | चुनें कि यह स्टाफ़ सदस्य किस आउटलेट पर काम करता है। | ಈ ಸಿಬ್ಬಂದಿ ಯಾವ ಔಟ್‌ಲೆಟ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾರೆ ಎಂಬುದನ್ನು ಆರಿಸಿ. | ☐ |
 | `rerr.outlet_required_staff_work_one` | Staff work at one outlet: choose which. | स्टाफ़ एक ही आउटलेट पर काम करता है: चुनें कौन-सा। | ಸಿಬ್ಬಂದಿ ಒಂದೇ ಔಟ್‌ಲೆಟ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾರೆ: ಯಾವುದು ಎಂದು ಆರಿಸಿ. | ☐ |
 | `rerr.pan_invalid` | A PAN has 10 characters, like ABCDE1234F. | PAN में 10 अक्षर होते हैं, जैसे ABCDE1234F। | PAN ಗೆ 10 ಅಕ್ಷರಗಳಿರುತ್ತವೆ, ಉದಾ ABCDE1234F. | ☐ |
+| `rerr.password_long` | Use a password of at most {max} characters. | ज़्यादा से ज़्यादा {max} अक्षरों का पासवर्ड रखें। | ಗರಿಷ್ಠ {max} ಅಕ್ಷರಗಳ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ. | ☐ |
+| `rerr.password_missing` | Enter your password. | अपना पासवर्ड डालें। | ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. | ☐ |
+| `rerr.password_short` | Use a password of at least {min} characters. | कम से कम {min} अक्षरों का पासवर्ड रखें। | ಕನಿಷ್ಠ {min} ಅಕ್ಷರಗಳ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ. | ☐ |
+| `rerr.password_weak` | That password is too easy to guess. Choose another one. | यह पासवर्ड आसानी से पहचाना जा सकता है। दूसरा चुनें। | ಆ ಪಾಸ್‌ವರ್ಡ್ ಸುಲಭವಾಗಿ ಊಹಿಸಬಹುದು. ಬೇರೆ ಆರಿಸಿ. | ☐ |
+| `rerr.password_wrong` | Your current password is not right. | आपका मौजूदा पासवर्ड सही नहीं है। | ನಿಮ್ಮ ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ. | ☐ |
 | `rerr.pay_at_pickup_off` | This vendor only accepts online payment. | यह विक्रेता केवल ऑनलाइन भुगतान लेता है। | ಈ ಮಾರಾಟಗಾರ ಆನ್‌ಲೈನ್ ಪಾವತಿಯನ್ನು ಮಾತ್ರ ಸ್ವೀಕರಿಸುತ್ತಾರೆ. | ☐ |
 | `rerr.pdf_failed` | Could not create the PDF. | PDF नहीं बन सकी। | PDF ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. | ☐ |
 | `rerr.people_invalid` | Enter how many people were reached (a whole number, 0 or more). | बताएँ कितने लोगों तक खाना पहुँचा (पूरी संख्या, 0 या ज़्यादा)। | ಎಷ್ಟು ಜನರನ್ನು ತಲುಪಲಾಯಿತು ಎಂದು ನಮೂದಿಸಿ (ಪೂರ್ಣ ಸಂಖ್ಯೆ, 0 ಅಥವಾ ಹೆಚ್ಚು). | ☐ |
@@ -2373,6 +2413,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.role_invalid_choose_manager_staff` | Choose manager or staff. | मैनेजर या स्टाफ़ चुनें। | ಮ್ಯಾನೇಜರ್ ಅಥವಾ ಸಿಬ್ಬಂದಿ ಆರಿಸಿ. | ☐ |
 | `rerr.role_invalid_invite_someone_as` | Invite someone as a manager or as staff. | किसी को मैनेजर या स्टाफ़ के रूप में आमंत्रित करें। | ಯಾರನ್ನಾದರೂ ಮ್ಯಾನೇಜರ್ ಅಥವಾ ಸಿಬ್ಬಂದಿಯಾಗಿ ಆಹ್ವಾನಿಸಿ. | ☐ |
 | `rerr.role_mismatch` | This number is registered as a {role}. Pick that side, or use a different number. | यह नंबर {role} के रूप में पंजीकृत है। वही पक्ष चुनें, या कोई दूसरा नंबर इस्तेमाल करें। | ಈ ಸಂಖ್ಯೆ {role} ಆಗಿ ನೋಂದಣಿಯಾಗಿದೆ. ಆ ಬದಿಯನ್ನು ಆರಿಸಿ, ಅಥವಾ ಬೇರೆ ಸಂಖ್ಯೆ ಬಳಸಿ. | ☐ |
+| `rerr.rr_approve_reason` | A check failed. Write why you are approving it anyway. | एक जाँच विफल हुई। फिर भी मंज़ूरी देने का कारण लिखें। | ಒಂದು ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ. ಆದರೂ ಅನುಮೋದಿಸುವ ಕಾರಣ ಬರೆಯಿರಿ. | ☐ |
 | `rerr.rr_not_available` | Restaurant requests are not switched on for the live database yet. | रेस्तरां अनुरोध अभी लाइव डेटाबेस के लिए चालू नहीं हैं। | ರೆಸ್ಟೋರೆಂಟ್ ವಿನಂತಿಗಳು ಲೈವ್ ಡೇಟಾಬೇಸ್‌ಗೆ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. | ☐ |
 | `rerr.rr_photos_many` | Add at most {max} photos. | अधिकतम {max} फ़ोटो जोड़ें। | ಗರಿಷ್ಠ {max} ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಿ. | ☐ |
 | `rerr.rr_price_invalid` | Prices are whole rupees from 1 to {max}. | कीमतें 1 से {max} तक पूरे रुपये में होनी चाहिए। | ಬೆಲೆಗಳು 1 ರಿಂದ {max} ರವರೆಗಿನ ಪೂರ್ಣ ರೂಪಾಯಿಗಳಲ್ಲಿರಬೇಕು. | ☐ |
@@ -2391,8 +2432,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.slot_invalid` | Choose a pickup time. | पिकअप का समय चुनें। | ಪಿಕಪ್ ಸಮಯವನ್ನು ಆರಿಸಿ. | ☐ |
 | `rerr.slot_late` | The pickup time must be before the collect-by deadline. | पिकअप का समय संग्रह की अंतिम समय-सीमा से पहले होना चाहिए। | ಪಿಕಪ್ ಸಮಯ ಸಂಗ್ರಹದ ಕೊನೆಯ ಸಮಯಕ್ಕಿಂತ ಮೊದಲು ಇರಬೇಕು. | ☐ |
 | `rerr.slot_past` | Pick a time that hasn't passed. | ऐसा समय चुनें जो बीत न चुका हो। | ಕಳೆದುಹೋಗದ ಸಮಯವನ್ನು ಆರಿಸಿ. | ☐ |
-| `rerr.sms_failed` | We could not send the text message. Check the number and try again. | हम टेक्स्ट संदेश नहीं भेज सके। नंबर जाँचकर फिर कोशिश करें। | ನಾವು ಪಠ್ಯ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
-| `rerr.sms_off` | Sign-in by text message is not available right now. | टेक्स्ट संदेश से साइन-इन अभी उपलब्ध नहीं है। | ಪಠ್ಯ ಸಂದೇಶದ ಮೂಲಕ ಸೈನ್-ಇನ್ ಈಗ ಲಭ್ಯವಿಲ್ಲ. | ☐ |
 | `rerr.step_discount_cap` | Step {step}: the platform caps discounts at {cap}%. | चरण {step}: प्लेटफ़ॉर्म छूट को {cap}% तक सीमित रखता है। | ಹಂತ {step}: ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ರಿಯಾಯಿತಿಯನ್ನು {cap}% ಗೆ ಮಿತಿಗೊಳಿಸುತ್ತದೆ. | ☐ |
 | `rerr.step_discount_range` | Step {step}: the discount must be a whole number from {min}% to {max}%. | चरण {step}: छूट {min}% से {max}% के बीच की पूरी संख्या होनी चाहिए। | ಹಂತ {step}: ರಿಯಾಯಿತಿ {min}% ರಿಂದ {max}% ನಡುವಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು. | ☐ |
 | `rerr.step_price_up` | Step {step}: each step must lower the price (it is ₹{price} now). A price only ever goes down. | चरण {step}: हर चरण में कीमत घटनी चाहिए (अभी यह ₹{price} है)। कीमत हमेशा केवल घटती है। | ಹಂತ {step}: ಪ್ರತಿ ಹಂತದಲ್ಲಿ ಬೆಲೆ ಇಳಿಯಬೇಕು (ಈಗ ಅದು ₹{price}). ಬೆಲೆ ಯಾವಾಗಲೂ ಇಳಿಯುತ್ತಲೇ ಹೋಗುತ್ತದೆ. | ☐ |
@@ -2418,6 +2457,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.too_early` | You can share an ETA up to 90 minutes before pickup opens. | आप पिकअप खुलने से 90 मिनट पहले तक ही ETA बता सकते हैं। | ಪಿಕಪ್ ತೆರೆಯುವ 90 ನಿಮಿಷ ಮೊದಲು ಮಾತ್ರ ನೀವು ETA ಹಂಚಿಕೊಳ್ಳಬಹುದು. | ☐ |
 | `rerr.too_early_opens` | Pickup opens at {time}. The code will work from then. | पिकअप {time} पर खुलेगा। कोड तभी से काम करेगा। | ಪಿಕಪ್ {time} ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ. ಆ ಸಮಯದಿಂದ ಕೋಡ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ. | ☐ |
 | `rerr.too_late` | The pickup window has ended. | पिकअप का समय खत्म हो चुका है। | ಪಿಕಪ್ ಸಮಯ ಮುಗಿದಿದೆ. | ☐ |
+| `rerr.too_many_attempts` | Too many wrong attempts. Wait 15 minutes and try again. | बहुत बार गलत कोशिश हुई। 15 मिनट रुककर फिर कोशिश करें। | ಹಲವು ಬಾರಿ ತಪ್ಪಾಗಿದೆ. 15 ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
 | `rerr.too_many_schedules` | You can have up to {max} schedules. | आपके अधिकतम {max} शेड्यूल हो सकते हैं। | ನೀವು ಗರಿಷ್ಠ {max} ವೇಳಾಪಟ್ಟಿಗಳನ್ನು ಹೊಂದಬಹುದು. | ☐ |
 | `rerr.unauthenticated` | Please sign in. | कृपया साइन इन करें। | ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
 | `rerr.unauthenticated_please_sign_as` | Please sign in as a customer. | कृपया ग्राहक के रूप में साइन इन करें। | ದಯವಿಟ್ಟು ಗ್ರಾಹಕರಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
@@ -2435,6 +2475,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rerr.window_order` | Pickup end must be after pickup start. | पिकअप का अंत समय शुरू समय के बाद का होना चाहिए। | ಪಿಕಪ್ ಕೊನೆಯ ಸಮಯ ಆರಂಭದ ನಂತರ ಇರಬೇಕು. | ☐ |
 | `rerr.window_past` | Pickup start must be in the future. | पिकअप का शुरू समय भविष्य में होना चाहिए। | ಪಿಕಪ್ ಆರಂಭ ಸಮಯ ಭವಿಷ್ಯದಲ್ಲಿರಬೇಕು. | ☐ |
 | `rerr.window_too_far` | Pickup must start within 12 hours of creating the listing. | पिकअप लिस्टिंग बनाने के 12 घंटे के भीतर शुरू होना चाहिए। | ಪಿಕಪ್ ಲಿಸ್ಟಿಂಗ್ ರಚಿಸಿದ 12 ಗಂಟೆಗಳ ಒಳಗೆ ಆರಂಭವಾಗಬೇಕು. | ☐ |
+| `rerr.wrong_credentials` | Wrong mobile number or password. | मोबाइल नंबर या पासवर्ड गलत है। | ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ. | ☐ |
 | `rerr.wrong_outlet` | This pickup pass is for a different outlet. | यह पिकअप पास किसी दूसरे आउटलेट का है। | ಈ ಪಿಕಪ್ ಪಾಸ್ ಬೇರೆ ಔಟ್‌ಲೆಟ್‌ಗೆ ಸೇರಿದ್ದು. | ☐ |
 | `rerr.wrong_vendor` | This pickup pass belongs to a different vendor. | यह पिकअप पास किसी दूसरे विक्रेता का है। | ಈ ಪಿಕಪ್ ಪಾಸ್ ಬೇರೆ ಮಾರಾಟಗಾರರಿಗೆ ಸೇರಿದ್ದು. | ☐ |
 | `rerr.zip_failed` | Could not create the zip. | ज़िप फ़ाइल नहीं बन सकी। | ಜಿಪ್ ಫೈಲ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. | ☐ |
@@ -2468,11 +2509,13 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rr.admin.emptyBody` | When a vendor sends in a new restaurant, it appears here. | जब कोई विक्रेता नया रेस्तरां भेजता है, वह यहाँ दिखता है। | ಮಾರಾಟಗಾರರು ಹೊಸ ರೆಸ್ಟೋರೆಂಟ್ ಕಳುಹಿಸಿದಾಗ ಅದು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ. | ☐ |
 | `rr.admin.emptyTitle` | No requests yet | अभी कोई अनुरोध नहीं | ಇನ್ನೂ ಯಾವುದೇ ವಿನಂತಿ ಇಲ್ಲ | ☐ |
 | `rr.admin.from` | Sent by {who} ({vendor}) on {when} | {who} ({vendor}) ने {when} को भेजा | {who} ({vendor}) ಅವರು {when} ರಂದು ಕಳುಹಿಸಿದ್ದಾರೆ | ☐ |
+| `rr.admin.fromApprovals` | Restaurant requests waiting: {n} | इंतज़ार में रेस्टोरेंट अनुरोध: {n} | ಕಾಯುತ್ತಿರುವ ರೆಸ್ಟೋರೆಂಟ್ ವಿನಂತಿಗಳು: {n} | ☐ |
 | `rr.admin.help` | Vendors ask to list a restaurant here. Review the details, chat with them, then approve, ask for more or reject. | विक्रेता यहाँ रेस्तरां लिस्ट करने का अनुरोध करते हैं। जानकारी देखें, उनसे चैट करें, फिर मंज़ूर करें, और माँगें या अस्वीकार करें। | ಮಾರಾಟಗಾರರು ಇಲ್ಲಿ ರೆಸ್ಟೋರೆಂಟ್ ಪಟ್ಟಿ ಮಾಡಲು ವಿನಂತಿಸುತ್ತಾರೆ. ವಿವರ ನೋಡಿ, ಚಾಟ್ ಮಾಡಿ, ನಂತರ ಒಪ್ಪಿ, ಹೆಚ್ಚು ಕೇಳಿ ಅಥವಾ ತಿರಸ್ಕರಿಸಿ. | ☐ |
 | `rr.admin.menuPhotos` | {menu} menu items · {photos} photos | {menu} मेन्यू आइटम · {photos} फ़ोटो | {menu} ಮೆನು ಐಟಂಗಳು · {photos} ಫೋಟೋಗಳು | ☐ |
 | `rr.admin.note` | Message to the vendor | विक्रेता को संदेश | ಮಾರಾಟಗಾರರಿಗೆ ಸಂದೇಶ | ☐ |
 | `rr.admin.noteNeeded` | Asking for details and rejecting need a message. Approving can have one too (optional). | जानकारी माँगने और अस्वीकार करने के लिए संदेश ज़रूरी है। मंज़ूरी के साथ भी एक दे सकते हैं (वैकल्पिक)। | ವಿವರ ಕೇಳಲು ಮತ್ತು ತಿರಸ್ಕರಿಸಲು ಸಂದೇಶ ಬೇಕು. ಒಪ್ಪುವಾಗಲೂ ಒಂದನ್ನು ನೀಡಬಹುದು (ಐಚ್ಛಿಕ). | ☐ |
 | `rr.admin.open` | Open requests | अनुरोध खोलें | ವಿನಂತಿಗಳನ್ನು ತೆರೆಯಿರಿ | ☐ |
+| `rr.admin.problems` | {n} check(s) failed. To approve anyway, write the reason in the note. | {n} जाँच विफल हुई। फिर भी मंज़ूरी देने के लिए नोट में कारण लिखें। | {n} ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ. ಆದರೂ ಅನುಮೋದಿಸಲು ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಕಾರಣ ಬರೆಯಿರಿ. | ☐ |
 | `rr.admin.reject` | Reject | अस्वीकार करें | ತಿರಸ್ಕರಿಸಿ | ☐ |
 | `rr.admin.rejectConfirm` | Reject this request? The vendor sees your reason and the chat closes. | यह अनुरोध अस्वीकार करें? विक्रेता आपका कारण देखेगा और चैट बंद हो जाएगी। | ಈ ವಿನಂತಿಯನ್ನು ತಿರಸ್ಕರಿಸುವಿರಾ? ಮಾರಾಟಗಾರರಿಗೆ ನಿಮ್ಮ ಕಾರಣ ಕಾಣಿಸುತ್ತದೆ ಮತ್ತು ಚಾಟ್ ಮುಚ್ಚುತ್ತದೆ. | ☐ |
 | `rr.admin.reviewTitle` | Review restaurant request | रेस्तरां अनुरोध की समीक्षा | ರೆಸ್ಟೋರೆಂಟ್ ವಿನಂತಿ ಪರಿಶೀಲನೆ | ☐ |
@@ -2542,6 +2585,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rr.f.noPreference` | No preference | कोई पसंद नहीं | ಯಾವುದೇ ಆದ್ಯತೆ ಇಲ್ಲ | ☐ |
 | `rr.f.phone` | Mobile number | मोबाइल नंबर | ಮೊಬೈಲ್ ಸಂಖ್ಯೆ | ☐ |
 | `rr.f.removeColor` | Remove colour {n} | रंग {n} हटाएँ | ಬಣ್ಣ {n} ತೆಗೆಯಿರಿ | ☐ |
+| `rr.f.removeDoc` | Remove document {n} | दस्तावेज़ {n} हटाएँ | ದಾಖಲೆ {n} ತೆಗೆದುಹಾಕಿ | ☐ |
 | `rr.f.removeItem` | Remove item {n} | आइटम {n} हटाएँ | ಐಟಂ {n} ತೆಗೆಯಿರಿ | ☐ |
 | `rr.f.removeLogo` | Remove logo | लोगो हटाएँ | ಲೋಗೋ ತೆಗೆಯಿರಿ | ☐ |
 | `rr.f.restaurantName` | Restaurant name | रेस्तरां का नाम | ರೆಸ್ಟೋರೆಂಟ್ ಹೆಸರು | ☐ |
@@ -2564,7 +2608,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rr.newIntro` | Tell us about your restaurant. An admin reviews every request, may ask you for more details in a chat, and lists it once they approve. Each restaurant gets its own look, so the more you share, the better. | अपने रेस्तरां के बारे में बताइए। हर अनुरोध को एक एडमिन देखता है, चैट में आपसे और जानकारी माँग सकता है, और मंज़ूर करने के बाद ही इसे लिस्ट करता है। हर रेस्तरां को अपना अलग लुक मिलता है, इसलिए जितना ज़्यादा बताएँगे, उतना अच्छा। | ನಿಮ್ಮ ರೆಸ್ಟೋರೆಂಟ್ ಬಗ್ಗೆ ತಿಳಿಸಿ. ಪ್ರತಿ ವಿನಂತಿಯನ್ನು ಒಬ್ಬ ಅಡ್ಮಿನ್ ಪರಿಶೀಲಿಸುತ್ತಾರೆ, ಚಾಟ್‌ನಲ್ಲಿ ಹೆಚ್ಚಿನ ವಿವರ ಕೇಳಬಹುದು, ಮತ್ತು ಒಪ್ಪಿದ ನಂತರವೇ ಪಟ್ಟಿ ಮಾಡುತ್ತಾರೆ. ಪ್ರತಿ ರೆಸ್ಟೋರೆಂಟ್‌ಗೂ ತನ್ನದೇ ನೋಟ ಸಿಗುತ್ತದೆ, ಹೆಚ್ಚು ತಿಳಿಸಿದಷ್ಟೂ ಒಳ್ಳೆಯದು. | ☐ |
 | `rr.newTitle` | Add a restaurant | रेस्तरां जोड़ें | ರೆಸ್ಟೋರೆಂಟ್ ಸೇರಿಸಿ | ☐ |
 | `rr.notAvailable` | Restaurant requests are not switched on for the live database yet. | रेस्तरां अनुरोध अभी लाइव डेटाबेस के लिए चालू नहीं हैं। | ರೆಸ್ಟೋರೆಂಟ್ ವಿನಂತಿಗಳು ಲೈವ್ ಡೇಟಾಬೇಸ್‌ಗೆ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. | ☐ |
-| `rr.photoCount` | {n} added · at least {min}, up to {max} | {n} जोड़े गए · कम से कम {min}, अधिकतम {max} | {n} ಸೇರಿಸಲಾಗಿದೆ · ಕನಿಷ್ಠ {min}, ಗರಿಷ್ಠ {max} | ☐ |
+| `rr.photoCount` | {n} added · up to {max} | {n} जोड़े गए · अधिकतम {max} | {n} ಸೇರಿಸಲಾಗಿದೆ · ಗರಿಷ್ಠ {max} | ☐ |
 | `rr.photoN` | Photo {n} | फ़ोटो {n} | ಫೋಟೋ {n} | ☐ |
 | `rr.progress` | Where your request is | आपका अनुरोध कहाँ है | ನಿಮ್ಮ ವಿನಂತಿ ಎಲ್ಲಿದೆ | ☐ |
 | `rr.removePhoto` | Remove photo {n} | फ़ोटो {n} हटाएँ | ಫೋಟೋ {n} ತೆಗೆಯಿರಿ | ☐ |
@@ -2582,10 +2626,11 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rr.sec.branchHelp` | Where customers will find this restaurant first. You can add more branches after it is listed. | ग्राहक इस रेस्तरां को सबसे पहले कहाँ पाएँगे। लिस्ट होने के बाद आप और शाखाएँ जोड़ सकते हैं। | ಗ್ರಾಹಕರಿಗೆ ಈ ರೆಸ್ಟೋರೆಂಟ್ ಮೊದಲು ಎಲ್ಲಿ ಸಿಗುತ್ತದೆ. ಪಟ್ಟಿಯಾದ ನಂತರ ಹೆಚ್ಚಿನ ಶಾಖೆಗಳನ್ನು ಸೇರಿಸಬಹುದು. | ☐ |
 | `rr.sec.contact` | Contact | संपर्क | ಸಂಪರ್ಕ | ☐ |
 | `rr.sec.contactHelp` | So we can reach you if we have questions. | ताकि सवाल होने पर हम आपसे संपर्क कर सकें। | ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ ನಾವು ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲು. | ☐ |
+| `rr.sec.licenceHelp` | The food licence for these premises. An admin checks it before the restaurant is listed. | इस जगह का फ़ूड लाइसेंस। रेस्टोरेंट लिस्ट होने से पहले एडमिन इसकी जाँच करता है। | ಈ ಸ್ಥಳದ ಆಹಾರ ಪರವಾನಗಿ. ರೆಸ್ಟೋರೆಂಟ್ ಪಟ್ಟಿಯಾಗುವ ಮೊದಲು ಅಡ್ಮಿನ್ ಇದನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ. | ☐ |
 | `rr.sec.menu` | Menu | मेन्यू | ಮೆನು | ☐ |
-| `rr.sec.menuHelp` | Add at least {min} dishes with their prices. Mains and sides are best; the walkthrough shows five to eight of them. | कम से कम {min} व्यंजन उनकी कीमतों के साथ जोड़ें। मुख्य व्यंजन और साइड सबसे अच्छे हैं; वॉकथ्रू में उनमें से पाँच से आठ दिखते हैं। | ಕನಿಷ್ಠ {min} ಖಾದ್ಯಗಳನ್ನು ಬೆಲೆಯೊಂದಿಗೆ ಸೇರಿಸಿ. ಮುಖ್ಯ ಖಾದ್ಯ ಮತ್ತು ಸೈಡ್‌ಗಳು ಉತ್ತಮ; ವಾಕ್‌ಥ್ರೂ ಅವುಗಳಲ್ಲಿ ಐದರಿಂದ ಎಂಟು ತೋರಿಸುತ್ತದೆ. | ☐ |
+| `rr.sec.menuHelp` | Optional. Dishes and their prices; the walkthrough shows five to eight of them. | वैकल्पिक। व्यंजन और उनकी कीमतें; वॉकथ्रू में इनमें से पाँच से आठ दिखते हैं। | ಐಚ್ಛಿಕ. ತಿನಿಸುಗಳು ಮತ್ತು ಅವುಗಳ ಬೆಲೆ; ವಾಕ್‌ಥ್ರೂನಲ್ಲಿ ಐದರಿಂದ ಎಂಟು ಕಾಣಿಸುತ್ತವೆ. | ☐ |
 | `rr.sec.photos` | Photos | फ़ोटो | ಫೋಟೋಗಳು | ☐ |
-| `rr.sec.photosHelp` | Add at least {min}: the shopfront, the inside and the food. Clear, well-lit pictures, JPG, PNG or WebP, up to 3 MB each. | कम से कम {min} जोड़ें: दुकान का सामने का हिस्सा, अंदर का हिस्सा और खाना। साफ़, अच्छी रोशनी वाली तस्वीरें, JPG, PNG या WebP, हर एक अधिकतम 3 MB। | ಕನಿಷ್ಠ {min} ಸೇರಿಸಿ: ಅಂಗಡಿಯ ಮುಂಭಾಗ, ಒಳಭಾಗ ಮತ್ತು ಆಹಾರ. ಸ್ಪಷ್ಟ, ಚೆನ್ನಾಗಿ ಬೆಳಕಿರುವ ಚಿತ್ರಗಳು, JPG, PNG ಅಥವಾ WebP, ಪ್ರತಿಯೊಂದು ಗರಿಷ್ಠ 3 MB. | ☐ |
+| `rr.sec.photosHelp` | Optional. The shopfront, the inside and the food help us build your restaurant's look. JPG, PNG or WebP, up to 3 MB each. | वैकल्पिक। दुकान का सामने का हिस्सा, अंदर का हिस्सा और खाना आपके रेस्टोरेंट का लुक बनाने में मदद करते हैं। JPG, PNG या WebP, हर एक 3 MB तक। | ಐಚ್ಛಿಕ. ಅಂಗಡಿಯ ಮುಂಭಾಗ, ಒಳಭಾಗ ಮತ್ತು ಆಹಾರದ ಚಿತ್ರಗಳು ನಿಮ್ಮ ರೆಸ್ಟೋರೆಂಟ್ ನೋಟ ರೂಪಿಸಲು ನೆರವಾಗುತ್ತವೆ. JPG, PNG ಅಥವಾ WebP, ಪ್ರತಿಯೊಂದೂ 3 MB ವರೆಗೆ. | ☐ |
 | `rr.sec.restaurant` | Your restaurant | आपका रेस्तरां | ನಿಮ್ಮ ರೆಸ್ಟೋರೆಂಟ್ | ☐ |
 | `rr.sec.restaurantHelp` | The name people will see on the marketplace. | वह नाम जो लोग मार्केटप्लेस पर देखेंगे। | ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಜನರು ನೋಡುವ ಹೆಸರು. | ☐ |
 | `rr.sec.theme` | Look and theme | लुक और थीम | ನೋಟ ಮತ್ತು ಥೀಮ್ | ☐ |
@@ -2622,41 +2667,19 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 
 | Key | English | हिन्दी | ಕನ್ನಡ | OK? |
 |---|---|---|---|---|
-| `rs.checking` | Checking… | जाँच हो रही है… | ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ… | ☐ |
-| `rs.code` | Verification code | सत्यापन कोड | ಪರಿಶೀಲನಾ ಕೋಡ್ | ☐ |
-| `rs.codeSent` | We sent a 6-digit code to {phone}. It works for 5 minutes. | हमने {phone} पर 6 अंकों का कोड भेजा है। यह 5 मिनट तक चलेगा। | ನಾವು {phone} ಗೆ 6 ಅಂಕಿಯ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ. ಇದು 5 ನಿಮಿಷ ಕೆಲಸ ಮಾಡುತ್ತದೆ. | ☐ |
-| `rs.createIntro` | Create your account with your phone number. We text you a code to check it is yours. | अपने फ़ोन नंबर से खाता बनाएँ। हम एक कोड भेजते हैं ताकि पता चले कि नंबर आपका है। | ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯಿಂದ ಖಾತೆ ರಚಿಸಿ. ಸಂಖ್ಯೆ ನಿಮ್ಮದೇ ಎಂದು ಪರಿಶೀಲಿಸಲು ನಾವು ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ. | ☐ |
-| `rs.demoCode1` | Demo: no SMS is sent. Enter the code | डेमो: कोई SMS नहीं भेजा जाता। यह कोड दर्ज करें | ಡೆಮೊ: ಯಾವುದೇ SMS ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ. ಈ ಕೋಡ್ ನಮೂದಿಸಿ | ☐ |
-| `rs.demoCode2` | . | । | . | ☐ |
-| `rs.enterCode` | Enter the 6-digit code for {phone}. | {phone} के लिए 6 अंकों का कोड दर्ज करें। | {phone} ಗಾಗಿ 6 ಅಂಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ. | ☐ |
-| `rs.enterPhone` | Enter your mobile number. We'll send a code. | अपना मोबाइल नंबर दर्ज करें। हम एक कोड भेजेंगे। | ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ನಾವು ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ. | ☐ |
 | `rs.firstTime` | (first time only) | (केवल पहली बार) | (ಮೊದಲ ಬಾರಿ ಮಾತ್ರ) | ☐ |
-| `rs.googleAs` | You are signed in with Google as {name} ({email}). Now confirm your phone number to finish registering. | आप Google से {name} ({email}) के रूप में जुड़े हैं। अब पंजीकरण पूरा करने के लिए अपना फ़ोन नंबर पक्का करें। | ನೀವು Google ನಿಂದ {name} ({email}) ಆಗಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ. ಈಗ ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸಲು ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ. | ☐ |
-| `rs.googleCreate` | Sign up with Google | Google से साइन अप करें | Google ನಿಂದ ಸೈನ್ ಅಪ್ ಮಾಡಿ | ☐ |
 | `rs.label.customer` | customer | ग्राहक | ಗ್ರಾಹಕ | ☐ |
 | `rs.label.ngo` | NGO | संस्था | ಸಂಸ್ಥೆ | ☐ |
 | `rs.label.vendor` | vendor | वेंडर | ವೆಂಡರ್ | ☐ |
 | `rs.mobile` | Mobile number | मोबाइल नंबर | ಮೊಬೈಲ್ ಸಂಖ್ಯೆ | ☐ |
 | `rs.moreAccounts` | More demo accounts | और डेमो खाते | ಇನ್ನಷ್ಟು ಡೆಮೊ ಖಾತೆಗಳು | ☐ |
-| `rs.n.google_cancelled` | Google sign-in was cancelled. | Google साइन-इन रद्द किया गया। | Google ಸೈನ್-ಇನ್ ರದ್ದಾಯಿತು. | ☐ |
-| `rs.n.google_email` | Google has not verified this e-mail address, so it cannot be used here. | Google ने इस ई-मेल पते की पुष्टि नहीं की है, इसलिए इसे यहाँ इस्तेमाल नहीं किया जा सकता। | Google ಈ ಇ-ಮೇಲ್ ವಿಳಾಸವನ್ನು ದೃಢೀಕರಿಸಿಲ್ಲ, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಬಳಸಲಾಗದು. | ☐ |
-| `rs.n.google_failed` | Google sign-in did not work. Please try again, or use your phone number. | Google साइन-इन नहीं हो पाया। फिर कोशिश करें या फ़ोन नंबर इस्तेमाल करें। | Google ಸೈನ್-ಇನ್ ಕೆಲಸ ಮಾಡಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆ ಬಳಸಿ. | ☐ |
-| `rs.n.google_off` | Google sign-in is not set up yet. Use your phone number. | Google साइन-इन अभी चालू नहीं है। अपने फ़ोन नंबर से जाएँ। | Google ಸೈನ್-ಇನ್ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ಬಳಸಿ. | ☐ |
-| `rs.n.rate_limited` | Too many attempts. Please wait a moment and try again. | बहुत ज़्यादा कोशिशें। थोड़ा रुककर फिर कोशिश करें। | ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. ಸ್ವಲ್ಪ ಕಾಯಿರಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | ☐ |
 | `rs.name` | Your name | आपका नाम | ನಿಮ್ಮ ಹೆಸರು | ☐ |
 | `rs.optionalFirst` | (optional, first time only) | (वैकल्पिक, केवल पहली बार) | (ಐಚ್ಛಿಕ, ಮೊದಲ ಬಾರಿ ಮಾತ್ರ) | ☐ |
 | `rs.or` | or | या | ಅಥವಾ | ☐ |
-| `rs.otherNumber` | Use a different number | दूसरा नंबर इस्तेमाल करें | ಬೇರೆ ಸಂಖ್ಯೆ ಬಳಸಿ | ☐ |
 | `rs.pickOther` | Pick a different side | दूसरा पक्ष चुनें | ಬೇರೆ ಕಡೆ ಆರಿಸಿ | ☐ |
 | `rs.referral` | Referral code | रेफ़रल कोड | ರೆಫರಲ್ ಕೋಡ್ | ☐ |
-| `rs.resend` | Send a new code | नया कोड भेजें | ಹೊಸ ಕೋಡ್ ಕಳುಹಿಸಿ | ☐ |
-| `rs.resendIn` | New code in {n} s | {n} सेकंड में नया कोड | {n} ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಹೊಸ ಕೋಡ್ | ☐ |
-| `rs.sendCode` | Send code | कोड भेजें | ಕೋಡ್ ಕಳುಹಿಸಿ | ☐ |
-| `rs.sending` | Sending… | भेज रहे हैं… | ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ… | ☐ |
 | `rs.side` | {role} side | {role} पक्ष | {role} ಕಡೆ | ☐ |
 | `rs.signInAs` | Sign in as a {role} | {role} के रूप में साइन इन करें | {role} ಆಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ | ☐ |
-| `rs.signinFailed` | Sign-in failed. | साइन-इन नहीं हो सका। | ಸೈನ್-ಇನ್ ವಿಫಲವಾಯಿತು. | ☐ |
-| `rs.signupFailed` | Sign-up failed. | साइन-अप नहीं हो सका। | ಸೈನ್-ಅಪ್ ವಿಫಲವಾಯಿತು. | ☐ |
 | `rs.skip` | Skip, use demo {role} | छोड़ें, डेमो {role} इस्तेमाल करें | ಬಿಟ್ಟು, ಡೆಮೊ {role} ಬಳಸಿ | ☐ |
 | `rs.skipAria` | Skip sign-in and use the demo {role} account | साइन-इन छोड़ें और डेमो {role} खाता इस्तेमाल करें | ಸೈನ್ ಇನ್ ಬಿಟ್ಟು ಡೆಮೊ {role} ಖಾತೆ ಬಳಸಿ | ☐ |
 | `rs.skipNote` | Demo only: signs you in as {name}. | केवल डेमो: आपको {name} के रूप में साइन इन करता है। | ಡೆಮೊ ಮಾತ್ರ: ನಿಮ್ಮನ್ನು {name} ಆಗಿ ಸೈನ್ ಇನ್ ಮಾಡುತ್ತದೆ. | ☐ |
@@ -2667,7 +2690,6 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `rs.title.customer` | FIND FOOD NEAR ME | पास में खाना खोजें | ಹತ್ತಿರದಲ್ಲಿ ಆಹಾರ ಹುಡುಕಿ | ☐ |
 | `rs.title.ngo` | COLLECT AS AN NGO | संस्था बनकर खाना लें | ಸಂಸ್ಥೆಯಾಗಿ ಆಹಾರ ಪಡೆಯಿರಿ | ☐ |
 | `rs.title.vendor` | LIST SURPLUS AS A VENDOR | वेंडर बनकर बचा खाना बेचें | ವೆಂಡರ್ ಆಗಿ ಉಳಿದ ಆಹಾರ ಮಾರಿ | ☐ |
-| `rs.verify` | Verify and continue | सत्यापित करें और आगे बढ़ें | ಪರಿಶೀಲಿಸಿ ಮುಂದುವರಿಸಿ | ☐ |
 | `rs.word.customer` | EAT | खाएँ | ತಿನ್ನಿ | ☐ |
 | `rs.word.ngo` | FEED | खिलाएँ | ಉಣಿಸಿ | ☐ |
 | `rs.word.vendor` | LIST | बेचें | ಮಾರಿ | ☐ |
@@ -2690,7 +2712,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `scan.scanQr` | Scan pickup QR | पिकअप QR स्कैन करें | ಪಿಕಪ್ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ | ☐ |
 | `scan.startCam` | Start camera | कैमरा चालू करें | ಕ್ಯಾಮೆರಾ ಆರಂಭಿಸಿ | ☐ |
 | `scan.stopCam` | Stop camera | कैमरा बंद करें | ಕ್ಯಾಮೆರಾ ನಿಲ್ಲಿಸಿ | ☐ |
-| `scan.title` | SCAN & HAND OVER | स्कैन करें और सौंपें | ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಮತ್ತು ಹಸ್ತಾಂತರಿಸಿ | ☐ |
+| `scan.title` | Scan and hand over | स्कैन करें और सौंपें | ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಮತ್ತು ಹಸ್ತಾಂತರಿಸಿ | ☐ |
 | `scan.verified` | VERIFIED · {ref} | सत्यापित · {ref} | ಪರಿಶೀಲಿಸಲಾಗಿದೆ · {ref} | ☐ |
 | `scan.verify` | Verify & hand over | सत्यापित करें और सौंपें | ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಹಸ್ತಾಂತರಿಸಿ | ☐ |
 | `scan.waiting` | No connection. {n} saved: they will be sent when you are online (kept for up to 10 minutes). | कनेक्शन नहीं है। {n} सेव हुए: ऑनलाइन होते ही भेजे जाएँगे (अधिकतम 10 मिनट तक रखे जाते हैं)। | ಸಂಪರ್ಕವಿಲ್ಲ. {n} ಉಳಿಸಲಾಗಿದೆ: ಆನ್‌ಲೈನ್ ಆದ ತಕ್ಷಣ ಕಳುಹಿಸಲಾಗುತ್ತದೆ (ಗರಿಷ್ಠ 10 ನಿಮಿಷ ಇಡಲಾಗುತ್ತದೆ). | ☐ |
@@ -2770,28 +2792,16 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 
 | Key | English | हिन्दी | ಕನ್ನಡ | OK? |
 |---|---|---|---|---|
-| `signin.adminNote` | Admin access is provisioned by the platform and cannot be selected here. | एडमिन पहुँच प्लैटफ़ॉर्म देता है, इसे यहाँ चुना नहीं जा सकता। | ನಿರ್ವಾಹಕ ಪ್ರವೇಶವನ್ನು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ನೀಡುತ್ತದೆ, ಇಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಲಾಗದು. | ☐ |
 | `signin.adminPass` | Admin passcode | एडमिन पासकोड | ನಿರ್ವಾಹಕ ಪಾಸ್‌ಕೋಡ್ | ☐ |
 | `signin.adminPassGo` | Sign in as admin | एडमिन के रूप में साइन इन करें | ನಿರ್ವಾಹಕರಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ | ☐ |
 | `signin.demoHelp` | One click to switch roles. Fictional people and businesses. | एक क्लिक में भूमिका बदलें। काल्पनिक लोग और व्यवसाय। | ಒಂದೇ ಕ್ಲಿಕ್‌ನಲ್ಲಿ ಪಾತ್ರ ಬದಲಿಸಿ. ಕಾಲ್ಪನಿಕ ವ್ಯಕ್ತಿಗಳು ಮತ್ತು ವ್ಯವಹಾರಗಳು. | ☐ |
-| `signin.demoTitle` | Demo accounts | डेमो खाते | ಡೆಮೊ ಖಾತೆಗಳು | ☐ |
-| `signin.google` | Continue with Google | Google से जारी रखें | Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ | ☐ |
-| `signin.googleNote` | Google sign-in needs Supabase Auth credentials (see README → Outstanding dependencies). Not connected in this demo. | Google साइन इन के लिए Supabase Auth क्रेडेंशियल चाहिए (README → Outstanding dependencies देखें)। इस डेमो में जुड़ा नहीं है। | Google ಸೈನ್ ಇನ್‌ಗೆ Supabase Auth ಕ್ರೆಡೆನ್ಷಿಯಲ್‌ಗಳು ಬೇಕು (README → Outstanding dependencies ನೋಡಿ). ಈ ಡೆಮೊದಲ್ಲಿ ಸಂಪರ್ಕಿಸಿಲ್ಲ. | ☐ |
 | `signin.iAm` | I am a | मैं हूँ | ನಾನು | ☐ |
-| `signin.intro1` | Phone OTP or Google sign-in. In this demo build, SMS and Google are not connected: the OTP is simulated (use | फ़ोन OTP या Google से साइन इन। इस डेमो में SMS और Google जुड़े नहीं हैं: OTP नकली है (इस्तेमाल करें | ಫೋನ್ OTP ಅಥವಾ Google ಸೈನ್ ಇನ್. ಈ ಡೆಮೊ ಆವೃತ್ತಿಯಲ್ಲಿ SMS ಮತ್ತು Google ಸಂಪರ್ಕಿಸಿಲ್ಲ: OTP ಅನುಕರಣೆ (ಬಳಸಿ | ☐ |
-| `signin.intro2` | ) and the Google button explains the missing credentials rather than pretending to work. | ), और Google बटन काम करने का दिखावा करने के बजाय बताता है कि क्रेडेंशियल नहीं हैं। | ), ಮತ್ತು Google ಬಟನ್ ಕೆಲಸ ಮಾಡುವಂತೆ ನಟಿಸದೆ ಕ್ರೆಡೆನ್ಷಿಯಲ್‌ಗಳು ಇಲ್ಲ ಎಂದು ವಿವರಿಸುತ್ತದೆ. | ☐ |
-| `signin.introReal` | Sign in with your phone number (we text you a code) or with Google. | अपने फ़ोन नंबर (हम कोड भेजते हैं) या Google से साइन इन करें। | ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ (ನಾವು ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ) ಅಥವಾ Google ನಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. | ☐ |
 | `signin.name` | Name | नाम | ಹೆಸರು | ☐ |
-| `signin.newTitle` | New account | नया खाता | ಹೊಸ ಖಾತೆ | ☐ |
-| `signin.otp` | OTP | OTP | OTP | ☐ |
-| `signin.otpNote` | Demo: no SMS was sent. Enter the simulated OTP | डेमो: कोई SMS नहीं भेजा गया। नकली OTP डालें | ಡೆಮೊ: ಯಾವುದೇ SMS ಕಳುಹಿಸಲಾಗಿಲ್ಲ. ಅನುಕರಣೆ OTP ನಮೂದಿಸಿ | ☐ |
 | `signin.phone` | Phone | फ़ोन | ಫೋನ್ | ☐ |
-| `signin.pickSide` | Choose your side, then create your account with your phone number or Google. | अपना पक्ष चुनें, फिर फ़ोन नंबर या Google से खाता बनाएँ। | ನಿಮ್ಮ ಬದಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ, ನಂತರ ಫೋನ್ ಸಂಖ್ಯೆ ಅಥವಾ Google ನಿಂದ ಖಾತೆ ರಚಿಸಿ. | ☐ |
 | `signin.role.admin` | Admin | एडमिन | ನಿರ್ವಾಹಕ | ☐ |
 | `signin.role.customer` | Customer | ग्राहक | ಗ್ರಾಹಕ | ☐ |
 | `signin.role.ngo` | NGO | NGO | NGO | ☐ |
 | `signin.role.vendor` | Vendor | विक्रेता | ಮಾರಾಟಗಾರ | ☐ |
-| `signin.sendOtp` | Send OTP | OTP भेजें | OTP ಕಳುಹಿಸಿ | ☐ |
 | `signin.title` | SIGN IN | साइन इन | ಸೈನ್ ಇನ್ | ☐ |
 | `signin.verify` | Verify and continue | सत्यापित करें और आगे बढ़ें | ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ | ☐ |
 
@@ -2890,7 +2900,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `vanalytics.sellThrough` | Sell-through | बिक्री दर | ಮಾರಾಟ ಪ್ರಮಾಣ | ☐ |
 | `vanalytics.sold` | Sold | बिकी | ಮಾರಾಟ | ☐ |
 | `vanalytics.summary` | Summary | सारांश | ಸಾರಾಂಶ | ☐ |
-| `vanalytics.title` | ANALYTICS | विश्लेषण | ವಿಶ್ಲೇಷಣೆ | ☐ |
+| `vanalytics.title` | Analytics | विश्लेषण | ವಿಶ್ಲೇಷಣೆ | ☐ |
 | `vanalytics.top` | Top: {list} | सबसे ऊपर: {list} | ಅಗ್ರ: {list} | ☐ |
 | `vanalytics.unitsSold` | Units sold | बिकी यूनिट | ಮಾರಾಟವಾದ ಯೂನಿಟ್‌ಗಳು | ☐ |
 | `vanalytics.whyOnboard` | Complete vendor onboarding to see analytics. | विश्लेषण देखने के लिए विक्रेता ऑनबोर्डिंग पूरी करें। | ವಿಶ್ಲೇಷಣೆ ನೋಡಲು ಮಾರಾಟಗಾರ ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಪೂರ್ಣಗೊಳಿಸಿ. | ☐ |
@@ -2960,7 +2970,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `vdash.settings` | Settings | सेटिंग्स | ಸೆಟ್ಟಿಂಗ್‌ಗಳು | ☐ |
 | `vdash.startOnb` | Start vendor onboarding | विक्रेता ऑनबोर्डिंग शुरू करें | ಮಾರಾಟಗಾರ ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಆರಂಭಿಸಿ | ☐ |
 | `vdash.templates` | Templates | टेम्पलेट | ಟೆಂಪ್ಲೇಟ್‌ಗಳು | ☐ |
-| `vdash.today` | TODAY | आज | ಇಂದು | ☐ |
+| `vdash.today` | Today | आज | ಇಂದು | ☐ |
 | `vdash.tplLine` | ₹{price} · {qty} units · {min} min window | ₹{price} · {qty} यूनिट · {min} मिनट का समय | ₹{price} · {qty} ಯೂನಿಟ್ · {min} ನಿಮಿಷದ ಸಮಯ | ☐ |
 | `vdash.unitsLeft` | Units left | बची हुई यूनिट | ಉಳಿದ ಯೂನಿಟ್‌ಗಳು | ☐ |
 | `vdash.updateResubmit` | Update and resubmit | अपडेट करके दोबारा भेजें | ಅಪ್‌ಡೇಟ್ ಮಾಡಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ | ☐ |
@@ -2968,7 +2978,7 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `vdash.viewApp` | View application | आवेदन देखें | ಅರ್ಜಿ ನೋಡಿ | ☐ |
 | `vdash.volunteerComing` | Volunteer coming: | स्वयंसेवक आ रहे हैं: | ಸ್ವಯಂಸೇವಕರು ಬರುತ್ತಿದ್ದಾರೆ: | ☐ |
 | `vdash.waitingNgo` | Waiting for an approved NGO to claim. | किसी स्वीकृत NGO के लेने का इंतज़ार है। | ಅನುಮೋದಿತ NGO ಕ್ಲೈಮ್ ಮಾಡುವುದನ್ನು ಕಾಯಲಾಗುತ್ತಿದೆ. | ☐ |
-| `vdash.welcome` | WELCOME | स्वागत है | ಸ್ವಾಗತ | ☐ |
+| `vdash.welcome` | Welcome | स्वागत है | ಸ್ವಾಗತ | ☐ |
 
 ## vform
 
@@ -2991,17 +3001,17 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `vform.donationOnlyHelp` | Never sold. Goes straight to verified NGOs. | कभी बेचा नहीं जाता। सीधे सत्यापित NGO को जाता है। | ಎಂದಿಗೂ ಮಾರಾಟವಾಗುವುದಿಲ್ಲ. ನೇರವಾಗಿ ಪರಿಶೀಲಿತ NGO ಗಳಿಗೆ ಹೋಗುತ್ತದೆ. | ☐ |
 | `vform.donationOnlyNote` | Donation-only: no price. Charities can claim it free until the pickup window ends. | सिर्फ़ दान: कोई कीमत नहीं। पिकअप का समय खत्म होने तक चैरिटी इसे मुफ़्त ले सकती हैं। | ದೇಣಿಗೆ ಮಾತ್ರ: ಬೆಲೆ ಇಲ್ಲ. ಪಿಕಪ್ ಸಮಯ ಮುಗಿಯುವವರೆಗೆ ದತ್ತಿ ಸಂಸ್ಥೆಗಳು ಉಚಿತವಾಗಿ ಪಡೆಯಬಹುದು. | ☐ |
 | `vform.editNote` | {n} unit(s) already reserved or held — total quantity cannot go below that. Price changes do not affect existing orders. | {n} यूनिट पहले से आरक्षित या होल्ड पर हैं — कुल मात्रा इससे कम नहीं हो सकती। कीमत बदलने से मौजूदा ऑर्डर पर असर नहीं पड़ता। | {n} ಯೂನಿಟ್(ಗಳು) ಈಗಾಗಲೇ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ ಅಥವಾ ಹೋಲ್ಡ್‌ನಲ್ಲಿವೆ — ಒಟ್ಟು ಪ್ರಮಾಣ ಅದಕ್ಕಿಂತ ಕಡಿಮೆ ಆಗುವಂತಿಲ್ಲ. ಬೆಲೆ ಬದಲಾವಣೆ ಈಗಿರುವ ಆರ್ಡರ್‌ಗಳ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುವುದಿಲ್ಲ. | ☐ |
-| `vform.editTitle` | EDIT LISTING | लिस्टिंग बदलें | ಲಿಸ್ಟಿಂಗ್ ಸಂಪಾದಿಸಿ | ☐ |
+| `vform.editTitle` | Edit listing | लिस्टिंग बदलें | ಲಿಸ್ಟಿಂಗ್ ಸಂಪಾದಿಸಿ | ☐ |
 | `vform.foodTitle` | Food title * | खाने का नाम * | ಆಹಾರದ ಹೆಸರು * | ☐ |
 | `vform.goOnboarding` | Go to onboarding | ऑनबोर्डिंग पर जाएँ | ಆನ್‌ಬೋರ್ಡಿಂಗ್‌ಗೆ ಹೋಗಿ | ☐ |
 | `vform.historyUsed` | based on your last 7 days | आपके पिछले 7 दिनों के आधार पर | ನಿಮ್ಮ ಕಳೆದ 7 ದಿನಗಳ ಆಧಾರದ ಮೇಲೆ | ☐ |
 | `vform.increase` | Increase | बढ़ाएँ | ಹೆಚ್ಚಿಸಿ | ☐ |
 | `vform.noHistory` | no history yet | अभी कोई इतिहास नहीं | ಇನ್ನೂ ಇತಿಹಾಸ ಇಲ್ಲ | ☐ |
 | `vform.notRoleBody` | Your {role} role can handle orders but not create listings. Ask the owner or a manager. | आपकी {role} भूमिका ऑर्डर संभाल सकती है, लिस्टिंग नहीं बना सकती। मालिक या मैनेजर से कहें। | ನಿಮ್ಮ {role} ಪಾತ್ರ ಆರ್ಡರ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಬಹುದು, ಆದರೆ ಲಿಸ್ಟಿಂಗ್ ರಚಿಸಲಾಗದು. ಮಾಲೀಕರನ್ನು ಅಥವಾ ಮ್ಯಾನೇಜರ್ ಅನ್ನು ಕೇಳಿ. | ☐ |
-| `vform.notRoleTitle` | NOT FOR YOUR ROLE | आपकी भूमिका के लिए नहीं | ನಿಮ್ಮ ಪಾತ್ರಕ್ಕೆ ಅಲ್ಲ | ☐ |
+| `vform.notRoleTitle` | Not for your role | आपकी भूमिका के लिए नहीं | ನಿಮ್ಮ ಪಾತ್ರಕ್ಕೆ ಅಲ್ಲ | ☐ |
 | `vform.notStarted` | not started | शुरू नहीं हुआ | ಆರಂಭವಾಗಿಲ್ಲ | ☐ |
 | `vform.notYetBody` | Only approved vendors can publish listings. Your application is {status}. | सिर्फ़ स्वीकृत विक्रेता ही लिस्टिंग डाल सकते हैं। आपका आवेदन {status} है। | ಅನುಮೋದಿತ ಮಾರಾಟಗಾರರು ಮಾತ್ರ ಲಿಸ್ಟಿಂಗ್ ಪ್ರಕಟಿಸಬಹುದು. ನಿಮ್ಮ ಅರ್ಜಿ {status} ಆಗಿದೆ. | ☐ |
-| `vform.notYetTitle` | NOT YET | अभी नहीं | ಇನ್ನೂ ಇಲ್ಲ | ☐ |
+| `vform.notYetTitle` | Not yet | अभी नहीं | ಇನ್ನೂ ಇಲ್ಲ | ☐ |
 | `vform.origPrice` | Original price ₹ * | असली कीमत ₹ * | ಮೂಲ ಬೆಲೆ ₹ * | ☐ |
 | `vform.outlet` | Outlet * | आउटलेट * | ಔಟ್‌ಲೆಟ್ * | ☐ |
 | `vform.pctBad` | {pct}% off · must be at least 30% off | {pct}% छूट · कम से कम 30% छूट ज़रूरी है | {pct}% ರಿಯಾಯಿತಿ · ಕನಿಷ್ಠ 30% ರಿಯಾಯಿತಿ ಬೇಕು | ☐ |
@@ -3017,8 +3027,8 @@ Hindi (हिन्दी) and Kannada (ಕನ್ನಡ) were written by the bui
 | `vform.publish` | Publish now | अभी प्रकाशित करें | ಈಗ ಪ್ರಕಟಿಸಿ | ☐ |
 | `vform.quantity` | Quantity * | मात्रा * | ಪ್ರಮಾಣ * | ☐ |
 | `vform.quantityAria` | Quantity | मात्रा | ಪ್ರಮಾಣ | ☐ |
-| `vform.quickList` | QUICK LIST | क्विक लिस्ट | ತ್ವರಿತ ಪಟ್ಟಿ | ☐ |
-| `vform.quickListDup` | QUICK LIST · DUPLICATE | क्विक लिस्ट · प्रतिलिपि | ತ್ವರಿತ ಪಟ್ಟಿ · ನಕಲು | ☐ |
+| `vform.quickList` | Quick list | क्विक लिस्ट | ತ್ವರಿತ ಪಟ್ಟಿ | ☐ |
+| `vform.quickListDup` | Quick list · duplicate | क्विक लिस्ट · प्रतिलिपि | ತ್ವರಿತ ಪಟ್ಟಿ · ನಕಲು | ☐ |
 | `vform.rescuePrice` | Rescue price ₹ * | बचाव कीमत ₹ * | ರಕ್ಷಣಾ ಬೆಲೆ ₹ * | ☐ |
 | `vform.risk.dairy_dessert` | Dairy dessert | डेयरी मिठाई | ಡೈರಿ ಸಿಹಿ | ☐ |
 | `vform.risk.raw` | Raw | कच्चा | ಹಸಿ | ☐ |

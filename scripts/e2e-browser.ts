@@ -188,7 +188,7 @@ async function main() {
 
     const buyerCtx = await newCtx();
     const phone = `+9199${String(Date.now()).slice(-8)}`;
-    const su = await buyerCtx.request.post(BASE + "/api/auth/signup", { data: { name: "E2E Buyer", phone, otp: "123456", role: "customer" } });
+    const su = await buyerCtx.request.post(BASE + "/api/auth/signup", { data: { name: "E2E Buyer", phone, password: "Test-pass-2026", mode: "register", role: "customer" } });
     expect((await su.json()).ok, "buyer sign-up failed");
     const buyer = await buyerCtx.newPage();
 

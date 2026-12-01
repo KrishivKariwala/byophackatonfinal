@@ -24,7 +24,7 @@ export function applicationChecks(db: DB, kind: "vendor" | "ngo", rec: Vendor | 
   const today = new Date(nowMs).toISOString().slice(0, 10);
 
   // who is behind it
-  add("phone", owner && owner.demo === false ? "ok" : "warn", { phone: rec.phone });
+  add("phone", normalizePhone(rec.phone ?? "").length === 10 ? "ok" : "warn", { phone: rec.phone }); // a well-formed number; it is not verified by text, and the sentence says so
   if (!rec.email) add("emailNone", "warn", {});
   else add("email", owner?.googleSub && lower(owner.email) === lower(rec.email) ? "ok" : "warn", { email: rec.email });
 

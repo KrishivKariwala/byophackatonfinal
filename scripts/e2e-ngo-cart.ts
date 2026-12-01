@@ -59,7 +59,7 @@ type Row = { id: string; title: string; donationOnly?: boolean; rescuePrice: num
 
     // ---------------- what the customer sees: a brand-new one, who may also pay at pickup
     const cc = await ctx(390, 844);
-    const reg = await (await cc.request.post(base + "/api/auth/signup", { data: { name: "New Person", phone: "+91 94777 88899", otp: "123456", role: "customer", mode: "register" } })).json();
+    const reg = await (await cc.request.post(base + "/api/auth/signup", { data: { name: "New Person", phone: "+91 94777 88899", password: "Test-pass-2026", role: "customer", mode: "register" } })).json();
     ok(reg.ok, `a brand-new customer signs up (${reg.code ?? "ok"})`);
     const c = await cc.newPage();
     const hidden = await c.goto(`${base}/c/listing/${ngo.id}`, { waitUntil: "networkidle" });

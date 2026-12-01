@@ -25,6 +25,7 @@ function input(ownerId = "u_ravi", over: Partial<RequestInput> = {}): RequestInp
     theme: { styles: ["cosy", "rustic"], colors: ["#7a1f1f", "#f3e3c3"], fontFeel: "serif", room: "hall", mood: "warm brass lamps and copper pans", links: ["https://example.com/inspo"] },
     photos: [file(ownerId, 1), file(ownerId, 2), file(ownerId, 3)],
     menu: [{ name: "Masala dosa", price: 120, veg: true, description: "with sambar" }, { name: "Ghee roast", price: 150, veg: true }, { name: "Chicken 65", price: 220, veg: false }],
+    licence: { fssaiNumber: "12345678901234", fssaiExpiry: "2031-03-31" }, documents: [file(ownerId, 9)], declared: true,
     ...over,
   };
 }
@@ -36,6 +37,14 @@ beforeEach(async () => {
 });
 
 describe("restaurant requests: submitting", () => {
+  it("photos and the menu are optional extras; a failed check needs a written reason to approve", async () => {
+    const r = await rr.submitRestaurantRequest(P("u_ravi"), input("u_ravi", { photos: [], menu: [], licence: { fssaiNumber: "12345678901234", fssaiExpiry: "2020-01-01" } }));
+    expect(r).toMatchObject({ status: "Submitted", photos: [], menu: [], declared: true });
+    const { restaurantChecks } = await import("@/lib/restaurant-request-checks");
+    expect(restaurantChecks(store.read(), r, Date.now()).checks.find((c) => c.id === "licence")?.level).toBe("bad");
+    expect(await code(rr.decideRestaurantRequest(P("u_admin"), r.id, "approve"))).toBe("rr_approve_reason");
+    expect((await rr.decideRestaurantRequest(P("u_admin"), r.id, "approve", "Renewal seen in person.")).request.status).toBe("Approved");
+  });
   it("goes to the admins as Submitted, creates NO outlet, and tells every admin", async () => {
     const outlets = store.read().outlets.length;
     const r = await rr.submitRestaurantRequest(P("u_ravi"), input());
@@ -54,9 +63,12 @@ describe("restaurant requests: submitting", () => {
     expect(await bad({ branch: { ...input().branch, neighbourhood: "Mars" } })).toBe("field_required");
     expect(await bad({ contact: { ...input().contact, phone: "123" } })).toBe("phone_invalid");
     expect(await bad({ contact: { ...input().contact, email: "nope" } })).toBe("email_invalid");
-    expect(await bad({ photos: [file("u_ravi", 1)] })).toBe("photos_few");
+    expect(await bad({ licence: { fssaiNumber: "123" } })).toBe("fssai_invalid");
+    expect(await bad({ licence: { fssaiNumber: "12345678901234", gstin: "short" } })).toBe("gstin_invalid");
+    expect(await bad({ documents: [] })).toBe("licence_file");
+    expect(await bad({ documents: [file("u_priya", 9)] })).toBe("file_invalid");
+    expect(await bad({ declared: false })).toBe("declare_required");
     expect(await bad({ photos: [file("u_ravi", 1), file("u_ravi", 2), file("u_priya", 3)] })).toBe("file_invalid");   // someone else's file
-    expect(await bad({ menu: input().menu.slice(0, 2) })).toBe("menu_few");
     expect(await bad({ menu: [...input().menu.slice(0, 2), { name: "Free", price: 0, veg: true }] })).toBe("rr_price_invalid");
     expect(await bad({ theme: { styles: ["neon"] } })).toBe("styles_invalid");
     expect(await bad({ theme: { room: "moon" } })).toBe("theme_invalid");

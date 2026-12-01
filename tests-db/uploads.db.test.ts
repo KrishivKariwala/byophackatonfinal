@@ -6,7 +6,7 @@ import { readDb, resetStore } from "../lib/store";
 import { closePool, pool } from "../lib/pg/db";
 import { deleteUploads, missingUploads, readUpload, saveUpload } from "../lib/uploads";
 import { registerAccount } from "../lib/auth";
-import { closeAccount, finishPhoneChange } from "../lib/account";
+import { closeAccount, changePhone } from "../lib/account";
 
 // scratch schema only (sap_scratch); never the real one
 beforeAll(async () => { await createScratch(false); await resetStore(buildSeed(Date.now())); });
@@ -38,8 +38,10 @@ describe("account changes on the database (migration 0017)", () => {
   it("a new number is stored, and a closed account keeps only an anonymous row", async () => {
     const { profile } = await registerAccount({ name: "Nina Rao", phone: "+91 97111 22233", role: "customer" });
     made.push(profile.id);
-    await finishPhoneChange(profile, "+91 97111 44455", "123456");
-    await closeAccount({ ...profile, phone: "+919711144455" }, "DELETE");
+    const { setCredential } = await import("../lib/credentials"); const { hashPassword } = await import("../lib/passwords");
+    await setCredential(profile.id, await hashPassword("River-stone-81"));
+    await changePhone(profile, "+91 97111 44455", "River-stone-81");
+    await closeAccount({ ...profile, phone: "+919711144455" }, "DELETE", "River-stone-81");
     const p = (await readDb()).profiles.find((x) => x.id === profile.id)!;
     expect(p.deletedAt).toBeTruthy();
     expect([p.name, p.phone, p.email]).toEqual(["Deleted account", undefined, undefined]);

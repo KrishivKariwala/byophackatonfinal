@@ -26,7 +26,7 @@ async function seed(browser: Browser, base: string) {
 
 const quiet = (p: Page, errs: string[]) => { p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource|WebGL|GPU stall|swiftshader/i.test(m.text())) errs.push(m.text()); }); };
 async function signUp(ctx: BrowserContext, base: string, name: string, salt: string) {
-  const r = await ctx.request.post(base + "/api/auth/signup", { data: { name, phone: `+91 7${String(Date.now()).slice(-8)}${salt}`.slice(0, 16), otp: "123456", role: "customer" } });
+  const r = await ctx.request.post(base + "/api/auth/signup", { data: { name, phone: `+91 7${String(Date.now()).slice(-8)}${salt}`.slice(0, 16), password: "Test-pass-2026", mode: "register", role: "customer" } });
   if (!(await r.json()).ok) throw new Error("sign-up");
 }
 

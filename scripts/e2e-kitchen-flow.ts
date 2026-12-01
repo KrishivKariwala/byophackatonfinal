@@ -60,7 +60,7 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
     await v.getByRole("link", { name: "Add a restaurant" }).click(); await v.waitForURL(/\/v\/restaurants\/new$/, { timeout: 15000 });
     ok(await v.getByRole("heading", { name: "Add a restaurant", level: 1 }).isVisible(), "'Add a restaurant' opens the request form (no restaurant is made on the spot)");
-    for (const h of ["Your restaurant", "First branch", "Contact", "Look and theme", "Photos", "Menu"]) ok(await v.getByRole("heading", { name: new RegExp(h) }).first().isVisible(), `the form asks about: ${h}`);
+    for (const h of ["Your restaurant", "First branch", "Contact", "Food licence", "Look and theme", "Photos", "Menu", "Declaration"]) ok(await v.getByRole("heading", { name: new RegExp(h) }).first().isVisible(), `the form asks about: ${h}`);
     await v.getByLabel("Restaurant name").fill("Test Burrito"); await v.getByLabel("Cuisine").fill("Mexican"); await v.getByLabel("Tagline").fill("burritos made to order");
     await v.getByLabel(/^Branch/).fill("Koramangala"); await v.getByLabel("Address").fill("80 Feet Road, Koramangala, Bengaluru (demo)");
     ok((await v.getByLabel("Contact person").inputValue()).includes("Abhijit") && (await v.getByLabel("Mobile number").inputValue()).length >= 10, "the contact details are filled in from the owner's account");
@@ -68,9 +68,15 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     await v.getByRole("button", { name: "Add a colour" }).click(); await v.getByLabel("Lettering").selectOption({ label: "Bold poster letters" }); await v.getByLabel("The room you imagine").selectOption({ label: "A long dining hall" });
     await v.getByLabel("Describe the mood").fill("neon signs, chilli strings, loud music");
     await v.getByRole("button", { name: "Send to the admin" }).click();
-    await v.getByRole("alert").filter({ hasText: /at least 3 photos/i }).waitFor({ timeout: 10000 }); ok(true, "sending without photos is refused with a clear message");
+    await v.getByRole("alert").filter({ hasText: /14-digit FSSAI/i }).waitFor({ timeout: 10000 }); ok(true, "sending without the food licence number is refused with a clear message");
+    await v.getByLabel(/FSSAI licence/).fill("12345678901234"); await v.getByLabel("Licence valid until").fill("2031-03-31");
+    await v.getByRole("button", { name: "Send to the admin" }).click(); await v.getByRole("alert").filter({ hasText: /licence certificate/i }).waitFor({ timeout: 10000 }); ok(true, "...so is a request without the certificate");
+    await v.getByTestId("licence-file").setInputFiles({ name: "licence.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF") }); await v.getByRole("link", { name: "File 1" }).waitFor({ timeout: 15000 }); ok(true, "the certificate uploads");
+    await v.getByRole("button", { name: "Send to the admin" }).click(); await v.getByRole("alert").filter({ hasText: /declaration/i }).waitFor({ timeout: 10000 }); ok(true, "...and the declaration must be ticked");
+    await v.getByLabel(/I confirm that everything above is true/).check();
     await v.locator('input[type=file][multiple]').first().setInputFiles([1, 2, 3].map((n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: png })));
     await v.getByText(/3 added/).waitFor({ timeout: 15000 }); ok(true, "photos upload and show a count");
+    for (let k = 0; k < 2; k++) await v.getByRole("button", { name: "Add a menu item" }).click();
     for (const [n, name, price] of [[1, "Chicken burrito", "260"], [2, "Veg burrito", "220"], [3, "Nachos", "180"]] as const) { await v.getByLabel(`Menu item ${n}`, { exact: true }).fill(name); await v.getByLabel(`Price of item ${n} in rupees`).fill(price); }
     await v.getByRole("button", { name: "Send to the admin" }).click(); await v.waitForURL(/\/v\/restaurants\/requests\/[\w-]+$/, { timeout: 20000 });
     const reqId = v.url().split("/").pop()!;
@@ -82,6 +88,12 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     await ap.goto(srv.base + "/admin/restaurants"); await ap.getByRole("link", { name: /Test Burrito/ }).click(); await ap.waitForURL(/\/admin\/restaurants\/[\w-]+$/); const adminUrl = ap.url();
     ok(await ap.getByText("burritos made to order").isVisible() && await ap.getByText("Chicken burrito").isVisible() && await ap.getByText("neon signs, chilli strings, loud music").isVisible(), "the admin sees everything that was sent: details, theme and menu");
     ok((await ap.locator("section[aria-labelledby=rs-photos] img").count()) === 3, "...and the three photos");
+    await ap.getByTestId("preview-report").first().click(); await ap.waitForURL(/\/report$/, { timeout: 20000 });
+    const sheet = ap.getByTestId("report-sheet"); await sheet.waitFor(); const rep = (await sheet.innerText()).toLowerCase();
+    const absent = ["Registration review report", "REG-RST-", "Test Burrito", "12345678901234", "Food licence certificate", "Chicken burrito", "The declaration is ticked", "Waiting for a decision", "Signature"].filter((w) => !rep.includes(w.toLowerCase()));
+    ok(absent.length === 0, `the admin can preview the restaurant's report (missing: ${absent.join(", ") || "none"})`);
+    await ap.emulateMedia({ media: "print" }); ok(await ap.getByRole("button", { name: "Approve and list it" }).isHidden(), "on paper only the document shows"); await ap.emulateMedia({ media: "screen" });
+    await ap.goto(adminUrl);
     await ap.getByRole("button", { name: "Ask for more details" }).waitFor(); ok(await ap.getByRole("button", { name: "Ask for more details" }).isDisabled(), "asking for details needs a message first");
     await ap.getByLabel("Message to the vendor").fill("Please add your FSSAI number and a photo of the shopfront."); await ap.getByRole("button", { name: "Ask for more details" }).click();
     await ap.getByText("More details asked for").first().waitFor({ timeout: 15000 }); ok(true, "the admin asks for more details (it appears in the chat)");
@@ -100,6 +112,12 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     await sec("Test Burrito").waitFor({ timeout: 15000 }); ok((await sec("Test Burrito").getByText("Kitchen coming soon").count()) === 1 && !(await sec("Test Burrito").evaluate((e) => e.classList.contains("k-root"))), "only now is it listed: a plain box with its first outlet (its own look comes next)");
     const done = await (await vc.request.get(`${srv.base}/api/restaurant-requests/${reqId}`)).json();
     ok(done.data.request.status === "Approved" && !!done.data.request.outletId, "the request is closed as Approved and points at the new outlet");
+    {   // the new restaurant really works: it can list food, and customers see it
+      const at = Date.now(), when = (ms: number) => new Date(ms).toISOString();
+      const nl = await (await vc.request.post(srv.base + "/api/vendor/listings", { data: { title: "Burrito of the day", category: "Meals", diet: "Vegetarian", originalPrice: 260, rescuePrice: 130, qty: 4, outletId: done.data.request.outletId, preparedAt: when(at - 600_000), windowStart: when(at + 1_800_000), windowEnd: when(at + 7_200_000), safetyDeclaration: true } })).json();
+      ok(nl.ok, "the approved restaurant can list food: " + (nl.error ?? "ok"));
+      const pub = await (await vc.request.get(srv.base + "/api/listings")).text(); ok(pub.includes(nl.data.id), "...and customers see it");
+    }
     await v.goto(srv.base + `/v/kitchen?outlet=${done.data.request.outletId}&door=1`); await v.waitForURL(/\/v\/outlets$/, { timeout: 15000 }); ok(true, "a restaurant with no look yet has no kitchen: its link returns to the restaurants page");
     await ap.close(); await ac.close();
 
@@ -139,7 +157,7 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
     await v.getByRole("link", { name: /Scan & hand over/ }).first().click(); await v.waitForURL(/\/v\/scan/);
     await v.getByLabel("4-digit pickup code").fill(code!); await v.getByRole("button", { name: "Verify & hand over" }).click();
     await v.getByText(/VERIFIED/).first().waitFor({ timeout: 15000 }); ok(true, "the pickup code is accepted on the Scan & hand over page");
-    await v.goto(srv.base + "/v"); await v.getByRole("link", { name: "Back to restaurants (test)" }).click(); await v.waitForURL(/\/v\/outlets$/); ok(true, "the dashboard has a way back to the restaurants page");
+    await v.goto(srv.base + "/v"); await v.getByRole("link", { name: "Back to restaurants" }).click(); await v.waitForURL(/\/v\/outlets$/); ok(true, "the dashboard has a way back to the restaurants page");
 
     // the quantity buttons (4 / 8 / 12) must change the quantity of THIS dish, not jump to the next one (taps used to reach the plate behind the card)
     {
@@ -183,7 +201,7 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
         await dlg.getByRole("button", { name: "Add to cart" }).click(); await k.getByText(/12/).first().waitFor({ timeout: 5000 });
         await k.locator("nav button").nth(0).click(); const d2 = k.getByRole("dialog"); await d2.waitFor({ timeout: 15000 });
         ok(/OG Smash/i.test((await d2.getAttribute("aria-label")) ?? ""), "the first dish is OG Smash, a burger");
-        ok(!/\b(shake|cola|mojito|coffee|matcha|juice)\b/i.test(await k.locator("nav").innerText() + (await k.locator("[data-k-ui]").allInnerTexts()).join(" ")), "no drinks anywhere on the counter");
+        ok(!/\b(shake|cola|mojito|coffee|matcha|juice)\b/i.test(await k.locator("nav:has(button)").innerText() + (await k.locator("[data-k-ui]").allInnerTexts()).join(" ")), "no drinks anywhere on the counter");
         await k.keyboard.press("Escape");
         ok(await k.getByRole("link", { name: "Back to outlets" }).isVisible() && await k.getByRole("link", { name: /Live orders/ }).first().isVisible(), "Back to outlets and Live orders are there");
         ok(bad.length === 0, "no page errors and no missing Smash Guys pictures" + (bad.length ? ": " + bad.join("; ") : ""));
@@ -214,7 +232,7 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
         await dlg.getByRole("button", { name: "Add to cart" }).click(); await k.getByText(/12/).first().waitFor({ timeout: 5000 });
         await k.locator("nav button").nth(4).click(); const d2 = k.getByRole("dialog"); await d2.waitFor({ timeout: 15000 });
         ok(/Lamb and Pepp/i.test((await d2.getAttribute("aria-label")) ?? ""), "the fifth dish is Lamb and Pepp, the menu's Must Try");
-        ok(!/\b(shake|cola|mojito|coffee|matcha|juice|wine|beer)\b/i.test(await k.locator("nav").innerText() + (await k.locator("[data-k-ui]").allInnerTexts()).join(" ")), "no drinks anywhere in the hall");
+        ok(!/\b(shake|cola|mojito|coffee|matcha|juice|wine|beer)\b/i.test(await k.locator("nav:has(button)").innerText() + (await k.locator("[data-k-ui]").allInnerTexts()).join(" ")), "no drinks anywhere in the hall");
         await k.keyboard.press("Escape");
         ok(await k.getByRole("link", { name: "Back to outlets" }).isVisible() && await k.getByRole("link", { name: /Live orders/ }).first().isVisible(), "Back to outlets and Live orders are there");
         ok(bad.length === 0, "no page errors and no missing Pizza Bakery pictures" + (bad.length ? ": " + bad.join("; ") : ""));

@@ -41,7 +41,7 @@ async function main() {
     for (let i = 0; i < 120; i += 20) {
       const batch = await Promise.all(Array.from({ length: 20 }, async (_, k) => {
         const n = i + k;
-        const r = await post("/api/auth/signup", { name: `Load Tester ${n}`, phone: `+9197${String(n).padStart(8, "0")}`, otp: "123456", role: "customer" });
+        const r = await post("/api/auth/signup", { name: `Load Tester ${n}`, phone: `+9197${String(n).padStart(8, "0")}`, password: "Test-pass-2026", mode: "register", role: "customer" });
         if (!r.json.ok) throw new Error(r.json.error);
         return cookieOf(r.res);
       }));

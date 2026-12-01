@@ -9,7 +9,7 @@ export function SignOutButton() {
   const router = useRouter();
   return (
     <button type="button" className="btn-outline mt-6 !min-h-[48px] w-full" onClick={async () => { await api("/api/auth/signout"); router.push("/signin"); router.refresh(); }}>
-      <LogOut size={18} aria-hidden="true" />{t("header.switchRole")}
+      <LogOut size={18} aria-hidden="true" />{t("header.signOut")}
     </button>
   );
 }

@@ -37,7 +37,7 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
       await pub.close();
       // a vendor who registered: the form, then waiting, then "more details"
       const v = await mk(); const vp = phone("6");
-      const reg = await (await v.request.post(srv.base + "/api/auth/register", { data: { name: "Sara Khan", phone: vp, otp: "123456", role: "vendor" } })).json(); if (!reg.ok) throw new Error("register " + JSON.stringify(reg));
+      const reg = await (await v.request.post(srv.base + "/api/auth/register", { data: { name: "Sara Khan", phone: vp, password: "Test-pass-2026", role: "vendor" } })).json(); if (!reg.ok) throw new Error("register " + JSON.stringify(reg));
       await check(v, "/v/onboarding", "vendor form");
       const file = (await (await v.request.post(srv.base + "/api/uploads", { multipart: { file: { name: "l.png", mimeType: "image/png", buffer: png } } })).json()).data.url as string;
       const sent = await (await v.request.post(srv.base + "/api/vendor/onboarding", { data: { businessName: `Hot Crust ${locale}${width}`, contactName: "Sara", phone: vp, email: "", address: "12 Church St", neighbourhood: "Indiranagar", lat: 12.97, lng: 77.64, fssaiNumber: "12345678901234", operatingHours: "08:00-21:00", payoutUpi: "sara@okbank", documents: [file], payAtPickup: true, details: { businessType: "bakery", yearsOperating: 6, outletCount: 2, staffCount: 14, dailyCustomers: 200, monthlySales: "5to20", fssaiType: "state", fssaiExpiry: future, surplusKind: "bread and cakes", surplusPerDay: 25, declaration: true } } })).json();
@@ -49,7 +49,7 @@ const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10
       await a.close(); await v.close();
       // an NGO form
       const nc = await mk(); const np = phone("8");
-      const nr = await (await nc.request.post(srv.base + "/api/auth/register", { data: { name: "Joy Mathew", phone: np, otp: "123456", role: "ngo" } })).json(); if (!nr.ok) throw new Error("ngo register " + JSON.stringify(nr));
+      const nr = await (await nc.request.post(srv.base + "/api/auth/register", { data: { name: "Joy Mathew", phone: np, password: "Test-pass-2026", role: "ngo" } })).json(); if (!nr.ok) throw new Error("ngo register " + JSON.stringify(nr));
       await check(nc, "/n/onboarding", "NGO form"); await nc.close();
       // quick list with a photo
       const o = await mk(); await o.request.post(srv.base + "/api/auth/demo", { data: { userId: "u_paris" } });

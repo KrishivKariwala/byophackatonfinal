@@ -9,7 +9,7 @@ import type { DB, Outlet, Vendor } from "../types";
 
 /**
  * The customer side of the TEST version shows five restaurants, not the whole demo list: the three that have their own look and 3D kitchen come first (Paris Panini,
- * Smash Guys, The Pizza Bakery), then two ordinary ones. Everything a customer can browse (Explore, search, the Street, "Decide for me", alerts) is limited to these
+ * Smash Guys, The Pizza Bakery), then two ordinary ones, plus any restaurant an admin has since approved. Everything a customer can browse (Explore, search, the Street, "Decide for me", alerts) is limited to these
  * five. The other demo restaurants are untouched for vendors, charities and admins: this only hides them from customers, and only where the 3D kitchens are on
  * (never on the live site).
  */
@@ -18,9 +18,16 @@ export const SHOWCASE_PLAIN = ["v_1", "v_2"]; // Crumb & Co. Bakery and Masala L
 const plainName = (s: string) => s.replace(/\s*\(Demo\)\s*$/, "").trim();
 
 /** may a customer see this restaurant? (always on the live site; five restaurants on the test version) */
-export function inShowcase(vendor: Pick<Vendor, "id" | "businessName">, outlet: Pick<Outlet, "name" | "address">): boolean {
+export function inShowcase(vendor: Pick<Vendor, "id" | "businessName">, outlet: Pick<Outlet, "id" | "name" | "address">): boolean {
   if (!showcaseOnly()) return true;
-  return plainName(restaurantOf(outlet, vendor.businessName)) in RESTAURANT_THEME || SHOWCASE_PLAIN.some((id) => demoId(id) === vendor.id);
+  return plainName(restaurantOf(outlet, vendor.businessName)) in RESTAURANT_THEME || SHOWCASE_PLAIN.some((id) => demoId(id) === vendor.id) || !SEEDED_PLAIN_OUTLETS().has(outlet.id);
+}
+/** the ready-made demo outlets that are left out. Anything else (a restaurant someone registered or added, and an admin approved) is shown. */
+let seeded: { ids: Set<string>; first: string } | undefined;
+function SEEDED_PLAIN_OUTLETS(): Set<string> {
+  const first = demoId("o_1"); // (the ids differ between the two stores)
+  if (seeded?.first !== first) seeded = { first, ids: new Set([...Array.from({ length: 30 }, (_, i) => demoId(`o_${i + 1}`)), demoId("o_1b")]) };
+  return seeded.ids;
 }
 
 /** one of the five restaurants as the top of Explore shows it: whether or not it has any dish listed today */

@@ -33,8 +33,8 @@ describe("the admin's checklist for a registration", () => {
     const c = applicationChecks(db, "vendor", v, NOW).checks.find((x) => x.id === "licence")!;
     expect(c.level).toBe("warn"); expect(c.vars).toMatchObject({ days: 30 });
   });
-  it("a demo-code phone, an unverified e-mail and a missing e-mail are warnings, not problems", () => {
-    const db = base(); const v = vendorWith(db, {}, true, false);
+  it("a badly formed phone, an unverified e-mail and a missing e-mail are warnings, not problems", () => {
+    const db = base(); const v = vendorWith(db, { phone: "12345" });
     let r = applicationChecks(db, "vendor", v, NOW);
     expect(r.verdict).toBe("check"); expect(level(r, "phone")).toEqual(["warn"]); expect(level(r, "email")).toEqual(["warn"]);
     v.email = ""; r = applicationChecks(db, "vendor", v, NOW); expect(level(r, "emailNone")).toEqual(["warn"]);

@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { hmac, safeEqual } from "./crypto";
+import { hmac, randomToken, safeEqual } from "./crypto";
+import { endSession, sessionEnded } from "./credentials";
 import { readDb, transaction } from "./store";
 import { pgEnabled } from "./pg/db";
 import { ADMIN_COOKIE, adminLocked, adminProof, adminProofOk } from "./admin-lock";
@@ -25,17 +26,21 @@ function secret() {
 /** The secret the app signs and hashes with (sessions, sign-in codes). */
 export const appSecret = () => secret();
 
-export function signSession(userId: string) {
-  return `${userId}.${hmac(secret(), userId)}`;
+/** A session cookie says who, which session, when it began and when it ends, signed so none of that can be changed. */
+export const SESSION_SECONDS = 60 * 60 * 24 * 7;
+export interface Session { userId: string; sessionId: string; issuedAt: number; expiresAt: number }
+
+export function signSession(userId: string, nowMs = Date.now(), sessionId = randomToken()) {
+  const body = [userId, sessionId, nowMs, nowMs + SESSION_SECONDS * 1000].join(".");
+  return `${body}.${hmac(secret(), `session:${body}`)}`;
 }
 
-export function verifySession(value: string | undefined): string | null {
-  if (!value) return null;
-  const i = value.lastIndexOf(".");
-  if (i <= 0) return null;
-  const uid = value.slice(0, i);
-  const sig = value.slice(i + 1);
-  return safeEqual(sig, hmac(secret(), uid)) ? uid : null;
+export function verifySession(value: string | undefined, nowMs = Date.now()): Session | null {
+  const parts = value?.split(".") ?? [];
+  if (parts.length !== 5) return null;
+  const [userId, sessionId, issued, expires, sig] = parts;
+  if (!safeEqual(sig, hmac(secret(), `session:${parts.slice(0, 4).join(".")}`)) || !(Number(expires) > nowMs)) return null;
+  return { userId, sessionId, issuedAt: Number(issued), expiresAt: Number(expires) };
 }
 
 /**
@@ -47,8 +52,10 @@ export function verifySession(value: string | undefined): string | null {
  */
 export async function getActor(): Promise<Profile | null> {
   const jar = await cookies();
-  const uid = verifySession(jar.get(SESSION_COOKIE)?.value);
-  if (!uid) return null;
+  const session = verifySession(jar.get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  const uid = session.userId;
+  if (await sessionEnded(uid, session.sessionId, session.issuedAt)) return null; // signed out, or the password changed since
   const found = (await readDb()).profiles.find((p) => p.id === uid);
   if (found?.deletedAt) return null; // a closed account stays closed, whatever cookie a browser still holds
   // where the admin account is locked, an admin session also needs the proof that the passcode was given (see lib/admin-lock.ts)
@@ -66,7 +73,7 @@ export async function getActor(): Promise<Profile | null> {
 
 export async function setSession(userId: string, newProfile?: Profile) {
   const jar = await cookies();
-  const opts = { httpOnly: true, sameSite: "lax" as const, path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 14 };
+  const opts = { httpOnly: true, sameSite: "lax" as const, path: "/", secure: process.env.NODE_ENV === "production", maxAge: SESSION_SECONDS };
   jar.set(SESSION_COOKIE, signSession(userId), opts);
   if (newProfile && process.env.VERCEL && !pgEnabled() && newProfile.role !== "admin") {
     const body = Buffer.from(JSON.stringify({ id: newProfile.id, name: newProfile.name, phone: newProfile.phone, role: newProfile.role, createdAt: newProfile.createdAt, demo: true })).toString("base64url");
@@ -79,8 +86,11 @@ export async function setAdminProof(userId: string) {
   (await cookies()).set(ADMIN_COOKIE, adminProof(secret(), userId), { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 12 });
 }
 
+/** Signing out ends the session on the server too, so a copy of the cookie stops working at once. */
 export async function clearSession() {
   const jar = await cookies();
+  const session = verifySession(jar.get(SESSION_COOKIE)?.value);
+  if (session) await endSession(session.sessionId, session.expiresAt);
   jar.delete(SESSION_COOKIE);
   jar.delete(PROFILE_COOKIE);
   jar.delete(ADMIN_COOKIE);

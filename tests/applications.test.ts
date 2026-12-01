@@ -42,8 +42,8 @@ const ngoInput = (ownerId: string, over: Record<string, unknown> = {}) => keep({
   registrationDocs: [`/api/uploads/${ownerId}-reg.pdf`], details: ngoDetails(), ...over,
 } as unknown as Parameters<typeof svc.submitNgoApplication>[1]);
 
-async function newVendor() { const r = await auth.registerApplicantAccount({ name: "Sara Khan", phone: "+91 90000 55555", role: "vendor" }); return r.profile; }
-async function newNgo() { const r = await auth.registerApplicantAccount({ name: "Joy Mathew", phone: "+91 90000 66666", role: "ngo" }); return r.profile; }
+async function newVendor() { const r = await auth.registerAccount({ name: "Sara Khan", phone: "+91 90000 55555", role: "vendor" }); return r.profile; }
+async function newNgo() { const r = await auth.registerAccount({ name: "Joy Mathew", phone: "+91 90000 66666", role: "ngo" }); return r.profile; }
 
 beforeEach(async () => {
   if (fs.existsSync(tmp)) fs.rmSync(tmp);

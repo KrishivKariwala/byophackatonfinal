@@ -29,7 +29,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   const phone = kind === "phone";
   const vp = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: "en-IN" });
-  const r = await ctx.request.post(base + "/api/auth/signup", { data: { name: `Walker ${kind}`, phone: `+91 7${String(Date.now()).slice(-8)}${phone ? "1" : "2"}`.slice(0, 16), otp: "123456", role: "customer" } }); if (!(await r.json()).ok) throw new Error("sign-up");
+  const r = await ctx.request.post(base + "/api/auth/signup", { data: { name: `Walker ${kind}`, phone: `+91 7${String(Date.now()).slice(-8)}${phone ? "1" : "2"}`.slice(0, 16), password: "Test-pass-2026", mode: "register", role: "customer" } }); if (!(await r.json()).ok) throw new Error("sign-up");
   const p = await ctx.newPage(); p.on("dialog", (d) => d.accept());
   const errs: string[] = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource|WebGL|GPU stall|swiftshader/i.test(m.text())) errs.push(m.text()); });
   const tag = (m: string) => `[${kind}] ${m}`;

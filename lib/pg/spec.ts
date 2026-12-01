@@ -157,6 +157,8 @@ export const SPECS: Spec[] = [
   { coll: "deliveryRequests", table: "delivery_requests" },
   { coll: "certificates", table: "impact_certificates" },
   { coll: "moderationActions", table: "moderation_actions" },
+  { coll: "restaurantRequests", table: "restaurant_requests" },
+  { coll: "restaurantRequestMessages", table: "restaurant_request_messages", rename: { text: "body", at: "created_at" } },
 ];
 
 /** Settings: the app's `settings` object <-> rows of key / jsonb value (snake_case keys, as the SQL functions read them). */

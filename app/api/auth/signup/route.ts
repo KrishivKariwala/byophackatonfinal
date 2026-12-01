@@ -1,29 +1,22 @@
 import { handle, body } from "@/lib/api";
 import { RuleError } from "@/lib/rules";
-import { checkAccountRules, loginOrSignup, registerAccount, signInExisting } from "@/lib/auth";
-import { verifyOtp } from "@/lib/otp";
+import { clientKey, registerWithPassword, signInWithPassword } from "@/lib/signin";
 import { setSession } from "@/lib/session";
 import { redeemReferralCode } from "@/lib/p2/credits";
 import { deviceId } from "@/lib/p2/device";
 
 /**
- * Step two of phone sign-in / sign-up: the code. `mode` says what the person asked for:
- *   "signin"   an account that exists (a number with no account is told so, and offered to create one)
- *   "register" create an account (a number that already has one is told "you already have an account")
- * The code is checked for real (lib/otp.ts): wrong, expired and too-many-tries each say so. Nothing is created unless the code is right.
- * (Without `mode` the old find-or-create behaviour is kept for scripts that call this directly.)
+ * Sign in ("signin") or create an account ("register") with a mobile number and a password, on one side. Passwords are checked and stored as scrypt hashes
+ * (lib/passwords.ts); wrong attempts are limited (lib/signin.ts). The session is an HttpOnly cookie.
  */
 export async function POST(req: Request) {
   return handle(async () => {
-    const b = await body<{ name?: string; phone: string; otp: string; role: string; mode?: "signin" | "register"; referralCode?: string }>(req);
-    const phone = String(b.phone ?? "");
-    if (!/^\+?\d[\d\s]{9,14}$/.test(phone)) throw new RuleError("phone_invalid", "Enter a valid phone number.");
-    if (b.mode) await checkAccountRules({ phone, role: String(b.role ?? ""), mode: b.mode });
-    await verifyOtp(phone, String(b.otp ?? ""));
-    let profile, home, existing = true;
-    if (b.mode === "signin") ({ profile, home } = await signInExisting({ phone, role: b.role }));
-    else if (b.mode === "register") { ({ profile, home } = await registerAccount({ name: b.name, phone, role: b.role })); existing = false; }
-    else ({ profile, existing, home } = await loginOrSignup({ name: b.name, phone, role: b.role }));
+    const b = await body<{ name?: string; phone: string; password: string; role: string; mode: "signin" | "register"; referralCode?: string }>(req);
+    if (b.mode !== "signin" && b.mode !== "register") throw new RuleError("action_invalid", "Unknown action.");
+    const who = clientKey(req.headers), existing = b.mode === "signin";
+    const { profile, home } = existing
+      ? await signInWithPassword({ phone: b.phone, password: b.password, role: b.role, who })
+      : await registerWithPassword({ name: b.name, phone: b.phone, password: b.password, role: b.role, who });
     await setSession(profile.id, profile);
     // A referral code typed at sign-up applies to a brand-new customer. A bad code never blocks the sign-up: the reason is returned instead.
     let referral: { ok: boolean; error?: string } | undefined;

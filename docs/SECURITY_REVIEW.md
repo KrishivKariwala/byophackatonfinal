@@ -1,5 +1,22 @@
 # Security review (issue #25)
 
+## Update, 1 December 2026
+| Finding | Status |
+|---|---|
+| Anyone who knew a phone number could sign in with the fixed code 123456 | **Fixed**: mobile number + password, scrypt hashes; the code and the one-time-code routes are removed |
+| A copied session cookie kept working after sign-out | **Fixed**: sessions expire after 7 days, sign-out ends them on the server, a password change ends all earlier ones |
+| Demo accounts were open to anyone | **Fixed**: behind a judge code on the live site; the admin keeps its own passcode |
+| Any signed-in user could move the server clock; reset was available on the database | **Fixed**: admin only; reset refused on the database |
+| Some privileged database functions could be called with the public key without signing in | **Fixed** (migration 0022): the public database roles have no privileges on tables, sequences or functions |
+| Sign-in limits were kept per server | **Fixed** for passwords and the judge code: counted in the database |
+| No Content-Security-Policy | Open |
+| Phone numbers are not verified by text message; no password reset | Open (known limit) |
+| `npm audit`: PostCSS inside Next.js | Open, not exploitable here |
+
+---
+
+The earlier review, as written on 25 November, follows. Parts of it are out of date.
+
 Reviewed on 25 Nov 2026 against the demo build. Method: reading the code for sign-in, sessions, uploads, webhooks, rate limits and every API route;
 the automated route sweep (`npm run security:check`, 126 calls); `npm audit --omit=dev`. This is a self-review, not a penetration test by an outside
 party. Re-run the sweep after any change to the API.

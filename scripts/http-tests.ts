@@ -30,7 +30,7 @@ async function login(userId: string) {
   return cookieFrom(res);
 }
 async function signup(i: number) {
-  const { res, json } = await post("/api/auth/signup", { name: `HTTP Tester ${i}`, phone: `+9198${String(i).padStart(8, "0")}`, otp: "123456", role: "customer" });
+  const { res, json } = await post("/api/auth/signup", { name: `HTTP Tester ${i}`, phone: `+9198${String(i).padStart(8, "0")}`, password: "Test-pass-2026", mode: "register", role: "customer" });
   if (!json.ok) throw new Error(json.error);
   return cookieFrom(res);
 }
@@ -157,7 +157,7 @@ async function main() {
     const pendingNgo = await login("u_ngo4");
     const openBatch = db.donationBatches.find((b: any) => b.status === "Open"); // (the charity side starts empty: a pending charity is refused before any batch is looked up)
     neg.pendingNgoClaim = (await post(`/api/ngo/batches/${openBatch?.id ?? "d_none"}`, { action: "claim" }, pendingNgo)).json.code;
-    neg.adminSelfSignup = (await post("/api/auth/signup", { name: "Mallory", phone: "+919811111111", otp: "123456", role: "admin" })).json.code;
+    neg.adminSelfSignup = (await post("/api/auth/signup", { name: "Mallory", phone: "+919811111111", password: "Test-pass-2026", mode: "register", role: "admin" })).json.code;
     const ok1 = await post("/api/vendor/handover", { token: "sap:demo-token-r_1" }, ravi);
     neg.firstScanOk = ok1.json.ok ? "ok" : ok1.json.code;
     neg.reuseScan = (await post("/api/vendor/handover", { token: "sap:demo-token-r_1" }, ravi)).json.code;

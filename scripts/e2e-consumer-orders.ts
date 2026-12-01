@@ -30,7 +30,7 @@ async function run(browser: Browser, base: string, kind: "phone" | "laptop") {
   };
 
   const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: "en-IN", acceptDownloads: true });
-  await ctx.request.post(base + "/api/auth/signup", { data: { name: `Orders ${kind}`, phone: `+91 7${String(Date.now()).slice(-8)}${phone ? "5" : "6"}`.slice(0, 16), otp: "123456", role: "customer" } });
+  await ctx.request.post(base + "/api/auth/signup", { data: { name: `Orders ${kind}`, phone: `+91 7${String(Date.now()).slice(-8)}${phone ? "5" : "6"}`.slice(0, 16), password: "Test-pass-2026", mode: "register", role: "customer" } });
   await ctx.addInitScript(`
     // a fake microphone: "ok" hears "Margherita pizza.", "denied" is blocked
     window.__speech = { mode: "ok" };

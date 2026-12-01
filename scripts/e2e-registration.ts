@@ -17,6 +17,7 @@ const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); console.log(
 const SHOTS = process.env.SHOTS || "/tmp/sap-registration-shots"; fs.mkdirSync(SHOTS, { recursive: true });
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const RUN = String(Math.floor(Math.random() * 9000) + 1000); // (a running dev server keeps its database between runs)
+const PASS = "Test-pass-2026";
 const future = new Date(Date.now() + 500 * 86_400_000).toISOString().slice(0, 10);
 
 // a stand-in for the address search (Nominatim's answer format): one known street, nothing for anything else
@@ -41,24 +42,23 @@ const geo = http.createServer((req, res) => {
     ok(await tabs.getByRole("button", { name: "Sign in" }).isVisible() && await tabs.getByRole("button", { name: "Register" }).isVisible(), "the vendor page has two options: Sign in and Register");
     ok(await v.getByRole("button", { name: /Skip, use demo vendor/ }).isVisible(), "the demo Skip account is still there");
     await shot(v, "01-signin");
-    // a new number typed on the Sign in tab is told there is no account (nothing is sent) and offered Register instead; then the code, the name and the questions
-    await v.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77001`.replace(/\s/g, "").slice(0, 13)); await v.getByRole("button", { name: "Send code" }).click();
+    // an unknown number on the Sign in tab is refused and offered Register instead; then a name and a password lead straight to the questions
+    await v.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77001`.replace(/\s/g, "").slice(0, 13)); await v.getByLabel("Password", { exact: true }).fill(PASS); await v.locator("form").getByRole("button", { name: "Sign in" }).click();
     await alertOf(v).waitFor({ timeout: 10000 });
-    ok(/no account/i.test(await alertOf(v).innerText()), "an unknown vendor number on Sign in is told it has no account yet");
+    ok(/Wrong mobile number or password/i.test(await alertOf(v).innerText()), "an unknown vendor number on Sign in is refused");
     await shot(v, "02-no-account");
     await v.getByRole("button", { name: "Register instead" }).click();
-    await v.getByLabel(/Your name/).fill("Rahul Menon"); await v.getByRole("button", { name: "Send code" }).click();
-    await v.getByLabel(/code/i).first().fill("123456"); // (six digits submit by themselves)
-    await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(await v.getByText("Staff").count() >= 0 && await v.getByLabel(/Kind of FSSAI licence/).isVisible(), "...Register instead, a name and the code lead straight to the registration questions");
+    await v.getByLabel(/Your name/).fill("Rahul Menon"); await v.getByLabel("Password", { exact: true }).fill(PASS); await v.locator("form").getByRole("button", { name: "Create account" }).click();
+    await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(await v.getByLabel(/Kind of FSSAI licence/).isVisible(), "...Register instead, a name and a password lead straight to the registration questions");
     await v.context().clearCookies();
 
     // ---- register as a vendor
     await v.goto(srv.base + "/signin?role=vendor", { waitUntil: "networkidle" });
     await tabs.getByRole("button", { name: "Register" }).click();
     await v.getByLabel(/Your name/).fill("Sara Khan"); await v.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77002`);
+    await v.getByLabel("Password", { exact: true }).fill(PASS);
     await shot(v, "03-register-tab");
-    await v.getByRole("button", { name: "Send code" }).click();
-    await v.getByLabel(/code/i).first().fill("123456"); // (six digits submit by themselves)
+    await v.locator("form").getByRole("button", { name: "Create account" }).click();
     await v.waitForURL(/\/v\/onboarding$/, { timeout: 20000 }); ok(true, "registering lands on the vendor registration page");
     ok(await v.getByText("Business name").first().isVisible(), "the registration questions are shown");
     await shot(v, "04-vendor-form");
@@ -104,7 +104,7 @@ const geo = http.createServer((req, res) => {
     const checks = a.getByTestId("app-checks"); await checks.waitFor({ timeout: 10000 });
     const ct = await checks.innerText();
     ok(/FSSAI number has 14 digits/.test(ct) && /Food licence valid until/.test(ct) && /1 document|document\(s\) attached/.test(ct) && /No other registration shares/.test(ct), "the admin's review page lists automatic checks: FSSAI, licence date, documents, duplicates");
-    ok(/demo code/i.test(ct), "...and warns that the phone was confirmed with the demo code, not a real text message");
+    ok(/not verified by text message/i.test(ct), "...and says plainly that the phone number is not verified by text message");
     ok(await checks.locator('[data-check="place"][data-level="ok"]').count() === 1, "...and that the owner confirmed the spot on a map");
     const mapHref = decodeURIComponent((await a.getByTestId("admin-maps-link").getAttribute("href")) ?? "");
     ok(/query=12\.9753,77\.6068/.test(mapHref), `the admin's Google Maps link goes to the confirmed coordinates (${mapHref.slice(-40)})`);
@@ -150,7 +150,7 @@ const geo = http.createServer((req, res) => {
     await n.goto(srv.base + "/signin?role=ngo", { waitUntil: "networkidle" });
     await n.getByRole("group", { name: /Sign in or register/ }).getByRole("button", { name: "Register" }).click();
     await n.getByLabel(/Your name/).fill("Joy Mathew"); await n.getByLabel(/Mobile number/).fill(`+91 9${RUN} 77003`);
-    await n.getByRole("button", { name: "Send code" }).click(); await n.getByLabel(/code/i).first().fill("123456");
+    await n.getByLabel("Password", { exact: true }).fill(PASS); await n.locator("form").getByRole("button", { name: "Create account" }).click();
     await n.waitForURL(/\/n\/onboarding$/, { timeout: 20000 }); ok(true, "an NGO registers and lands on its registration page");
     await shot(n, "11-ngo-form");
     await fill(n, /Organisation name/, "Hope Home"); await fill(n, /Contact person/, "Joy Mathew");
